@@ -339,13 +339,21 @@ router.post(
     requireValidObjectId,
     asyncHandler(async (req, res) => {
 
-        const stats = await LeetCodeStats.findOne({
+        let stats = await LeetCodeStats.findOne({
             userId: req.params.id
         });
 
         if (!stats) {
-            return res.status(404).json({
-                message: "LeetCode stats not found for this student."
+            const user = await User.findById(req.params.id);
+            if (!user || !user.leetcodeUsername) {
+                return res.status(404).json({
+                    message: "LeetCode stats not found for this student."
+                });
+            }
+
+            stats = await LeetCodeStats.create({
+                userId: user._id,
+                leetcodeUsername: user.leetcodeUsername
             });
         }
 
@@ -361,14 +369,14 @@ router.post(
 
 // ======================================================
 // POST /api/admin/sync/all
-// Batch sync every student. Respects the 2-hour cache
-// unless { "force": true } is sent in the body.
+// Batch sync every student. Defaults to force: true for
+// manual admin runs so fresh data is fetched.
 // ======================================================
 router.post(
     "/sync/all",
     asyncHandler(async (req, res) => {
 
-        const force = req.body?.force === true;
+        const force = req.body?.force !== undefined ? Boolean(req.body.force) : true;
 
         const { summary, failures } = await syncAllStudents({ force });
 

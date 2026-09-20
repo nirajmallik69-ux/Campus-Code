@@ -1,4 +1,5 @@
 const LeetCodeStats = require("../models/LeetCodeStats");
+const User = require("../models/User");
 const { getLeetCodeUserData } = require("./leetcodeService");
 
 // How long a student's synced stats are considered "fresh" before
@@ -31,7 +32,7 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
     const username = statsDoc.leetcodeUsername;
 
     if (!force && statsDoc.lastUpdated) {
-        const age = Date.now() - statsDoc.lastUpdated.getTime();
+        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
         if (age < CACHE_DURATION) {
             return {
                 userId: statsDoc.userId,
@@ -67,6 +68,10 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
         };
 
     } catch (error) {
+        // Record lastUpdated on failure so invalid usernames do not monopolize the queue
+        statsDoc.lastUpdated = new Date();
+        await statsDoc.save().catch(() => {});
+
         return {
             userId: statsDoc.userId,
             username,
@@ -122,20 +127,30 @@ const summarize = (results) => ({
 */
 const syncAllStudents = async ({ force = false } = {}) => {
 
-    // Stream documents via a cursor instead of loading the entire
-    // collection into memory at once - keeps memory usage flat
-    // regardless of how many students the university has.
-    const cursor = LeetCodeStats.find({}).cursor();
+    // Ensure all registered students who have a leetcodeUsername in User
+    // have a corresponding up-to-date document in LeetCodeStats.
+    const students = await User.find({
+        role: "student",
+        leetcodeUsername: { $exists: true, $ne: null, $ne: "" }
+    });
 
-    const docs = [];
-    for await (const doc of cursor) {
-        docs.push(doc);
+    for (const student of students) {
+        await LeetCodeStats.updateOne(
+            { userId: student._id },
+            {
+                $setOnInsert: { userId: student._id },
+                $set: { leetcodeUsername: student.leetcodeUsername }
+            },
+            { upsert: true }
+        );
     }
+
+    const docs = await LeetCodeStats.find({});
 
     const results = await runInGroups(docs, {
         force,
-        concurrency: 1,
-        delayMs: 4000
+        concurrency: 2,
+        delayMs: 1000
     });
 
     return {
@@ -175,8 +190,8 @@ const syncAllStudents = async ({ force = false } = {}) => {
 */
 const syncStaleStudentsChunk = async () => {
     const chunkSize = Number(process.env.SYNC_CHUNK_SIZE) || 50;
-    const concurrency = Number(process.env.SYNC_CONCURRENCY) || 1;
-    const delayMs = Number(process.env.SYNC_BATCH_DELAY_MS) || 4000;
+    const concurrency = Number(process.env.SYNC_CONCURRENCY) || 2;
+    const delayMs = Number(process.env.SYNC_BATCH_DELAY_MS) || 1500;
 
     const cutoff = new Date(Date.now() - CACHE_DURATION);
 

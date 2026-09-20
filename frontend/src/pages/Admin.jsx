@@ -183,7 +183,7 @@ export default function Admin() {
   const handleSyncAll = async () => {
     setSyncAllRunning(true);
     try {
-      const { summary } = await adminApi.syncAll(false);
+      const { summary } = await adminApi.syncAll(true);
       toast.success(
         `Sync complete — ${summary.synced} synced, ${summary.skippedCached} cached, ${summary.failed} failed`
       );
@@ -373,7 +373,7 @@ export default function Admin() {
       <ConfirmDialog
         open={syncAllOpen}
         title="Sync all students?"
-        description="This re-checks every student's LeetCode stats in small batches. It can take a while for a large university and cannot be undone once started."
+        description="This fetches fresh LeetCode stats for every registered student in small batches. Depending on the student count, this may take a moment."
         confirmLabel="Start Sync"
         loading={syncAllRunning}
         onConfirm={handleSyncAll}
