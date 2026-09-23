@@ -127,10 +127,10 @@ const summarize = (results) => ({
 */
 const syncAllStudents = async ({ force = false } = {}) => {
 
-    // Ensure all registered students who have a leetcodeUsername in User
+    // Ensure all registered students and admins who have a leetcodeUsername in User
     // have a corresponding up-to-date document in LeetCodeStats.
     const students = await User.find({
-        role: "student",
+        role: { $in: ["student", "admin"] },
         leetcodeUsername: { $exists: true, $ne: null, $ne: "" }
     });
 

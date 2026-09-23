@@ -19,7 +19,7 @@ const { getCampusRank, getYearRank } = require("../services/rankService");
 
 const buildBasePipeline = (year = null, search = "") => {
     const matchFilter = {
-        "user.role": "student",
+        "user.role": { $in: ["student", "admin"] },
         "user.name": { $exists: true, $ne: null },
         "user.sicId": { $exists: true, $ne: null }
     };

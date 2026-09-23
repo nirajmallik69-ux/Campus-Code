@@ -19,6 +19,9 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const getRankAhead = async (stats, user, { year = null } = {}) => {
 
     const matchStage = {
+        "user.role": { $in: ["student", "admin"] },
+        "user.name": { $exists: true, $ne: null },
+        "user.sicId": { $exists: true, $ne: null },
         $or: [
             { leetcodePoints: { $gt: stats.leetcodePoints } },
             {

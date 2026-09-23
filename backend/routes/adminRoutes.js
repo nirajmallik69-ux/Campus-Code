@@ -53,10 +53,10 @@ router.get(
             totalWithStats,
             lastSynced
         ] = await Promise.all([
-            User.countDocuments({ role: "student" }),
+            User.countDocuments({ role: { $in: ["student", "admin"] } }),
 
             User.aggregate([
-                { $match: { role: "student" } },
+                { $match: { role: { $in: ["student", "admin"] } } },
                 { $group: { _id: "$year", count: { $sum: 1 } } },
                 { $sort: { _id: 1 } }
             ]),
@@ -107,7 +107,7 @@ router.get(
 
         const { page, limit, search, year } = result.data;
 
-        const filter = { role: "student" };
+        const filter = { role: { $in: ["student", "admin"] } };
 
         if (year !== undefined) {
             filter.year = year;
