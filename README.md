@@ -350,11 +350,6 @@ The application will be running at `http://localhost:5173`!
 ## 👨‍💻 Developer & Credits
 
 - **Developer**: [Niraj Mallik](https://linkedin.com/in/nirajmallik)
-- **Institution**: Silicon University
 - **Repository**: [nirajmallik69-ux/Campus-Code](https://github.com/nirajmallik69-ux/Campus-Code)
 
 ---
-
-<div align="center">
-  <sub>Built with ❤️ for the competitive programmers of Silicon University.</sub>
-</div>
