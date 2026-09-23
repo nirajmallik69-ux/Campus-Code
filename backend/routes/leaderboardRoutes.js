@@ -17,13 +17,30 @@ const { getCampusRank, getYearRank } = require("../services/rankService");
 // LEADERBOARD FUNCTION
 // ==========================================
 
-const getLeaderboard = async (year = null, page = 1, limit = 20) => {
+const buildBasePipeline = (year = null, search = "") => {
+    const matchFilter = {
+        "user.role": "student",
+        "user.name": { $exists: true, $ne: null },
+        "user.sicId": { $exists: true, $ne: null }
+    };
 
-    const skip = (page - 1) * limit;
+    if (year !== null) {
+        matchFilter["user.year"] = year;
+    }
 
-    const pipeline = [
+    if (search && search.trim()) {
+        const pattern = new RegExp(
+            search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+            "i"
+        );
+        matchFilter.$or = [
+            { "user.name": pattern },
+            { "user.sicId": pattern },
+            { leetcodeUsername: pattern }
+        ];
+    }
 
-        // Connect LeetCodeStats with User
+    return [
         {
             $lookup: {
                 from: "users",
@@ -32,78 +49,51 @@ const getLeaderboard = async (year = null, page = 1, limit = 20) => {
                 as: "user"
             }
         },
-
         {
             $unwind: "$user"
+        },
+        {
+            $match: matchFilter
         }
     ];
+};
 
+const getLeaderboard = async (year = null, page = 1, limit = 10, search = "") => {
+    const skip = (page - 1) * limit;
 
-    // Year filter
-    if (year !== null) {
-
-        pipeline.push({
-            $match: {
-                "user.year": year
+    const pipeline = [
+        ...buildBasePipeline(year, search),
+        {
+            $sort: {
+                leetcodePoints: -1,
+                "user.name": 1,
+                "user.sicId": 1
             }
-        });
-    }
-
-
-    // Sort
-    pipeline.push({
-        $sort: {
-            leetcodePoints: -1,
-            "user.name": 1,
-            "user.sicId": 1
+        },
+        {
+            $skip: skip
+        },
+        {
+            $limit: limit
+        },
+        {
+            $project: {
+                _id: 0,
+                userId: 1,
+                name: "$user.name",
+                sicId: "$user.sicId",
+                year: "$user.year",
+                profilePicture: "$user.profilePicture",
+                leetcodeUsername: 1,
+                totalSolved: 1,
+                easySolved: 1,
+                mediumSolved: 1,
+                hardSolved: 1,
+                leetcodePoints: 1,
+                leetcodeRank: 1
+            }
         }
-    });
-
-
-    // Skip students from previous pages
-    pipeline.push({
-        $skip: skip
-    });
-
-
-    // Get only students for this page
-    pipeline.push({
-        $limit: limit
-    });
-
-
-    // Select required fields
-    pipeline.push({
-        $project: {
-
-            _id: 0,
-
-            userId: 1,
-
-            name: "$user.name",
-
-            sicId: "$user.sicId",
-
-            year: "$user.year",
-
-            profilePicture: "$user.profilePicture",
-
-            leetcodeUsername: 1,
-
-            totalSolved: 1,
-
-            easySolved: 1,
-
-            mediumSolved: 1,
-
-            hardSolved: 1,
-
-            leetcodePoints: 1,
-
-            leetcodeRank: 1
-        }
-    });
-
+    ];
 
     const leaderboard = await LeetCodeStats
         .aggregate(pipeline)
@@ -112,51 +102,35 @@ const getLeaderboard = async (year = null, page = 1, limit = 20) => {
             strength: 2
         });
 
+    if (search && search.trim()) {
+        return Promise.all(
+            leaderboard.map(async (student) => {
+                const rank = year !== null
+                    ? await getYearRank(student, student)
+                    : await getCampusRank(student, student);
+                return {
+                    rank,
+                    ...student
+                };
+            })
+        );
+    }
 
-    // Unique rank based on page position
     return leaderboard.map((student, index) => ({
         rank: skip + index + 1,
         ...student
     }));
 };
 
-
-const getLeaderboardCount = async (year = null) => {
-
+const getLeaderboardCount = async (year = null, search = "") => {
     const pipeline = [
-
+        ...buildBasePipeline(year, search),
         {
-            $lookup: {
-                from: "users",
-                localField: "userId",
-                foreignField: "_id",
-                as: "user"
-            }
-        },
-
-        {
-            $unwind: "$user"
+            $count: "total"
         }
     ];
 
-
-    if (year !== null) {
-
-        pipeline.push({
-            $match: {
-                "user.year": year
-            }
-        });
-    }
-
-
-    pipeline.push({
-        $count: "total"
-    });
-
-
     const result = await LeetCodeStats.aggregate(pipeline);
-
     return result.length > 0 ? result[0].total : 0;
 };
 
@@ -170,53 +144,31 @@ router.get(
     "/campus",
     asyncHandler(async (req, res) => {
 
-        let page = Number(req.query.page) || 1;
-        let limit = Number(req.query.limit) || 20;
+        let page = Math.max(1, Number(req.query.page) || 1);
+        let limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
+        let search = req.query.search ? String(req.query.search).trim() : "";
 
-
-        // Prevent invalid values
-        if (page < 1) {
-            page = 1;
-        }
-
-        if (limit < 1) {
-            limit = 20;
-        }
-
-        // Prevent someone requesting thousands of students
-        if (limit > 100) {
-            limit = 100;
-        }
-
-
-        const totalStudents = await getLeaderboardCount();
+        const totalStudents = await getLeaderboardCount(null, search);
 
         const totalPages = Math.ceil(
             totalStudents / limit
         );
 
-
         const leaderboard = await getLeaderboard(
             null,
             page,
-            limit
+            limit,
+            search
         );
 
-
         return res.json({
-
             message: "Campus leaderboard fetched successfully.",
-
             page,
-
             limit,
-
+            search,
             totalStudents,
-
             totalPages,
-
             leaderboard
-
         });
     })
 );
@@ -281,64 +233,38 @@ router.get(
 
         const year = Number(req.params.year);
 
-
         if (![1, 2, 3, 4].includes(year)) {
-
             return res.status(400).json({
                 message: "Year must be between 1 and 4."
             });
         }
 
+        let page = Math.max(1, Number(req.query.page) || 1);
+        let limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
+        let search = req.query.search ? String(req.query.search).trim() : "";
 
-        let page = Number(req.query.page) || 1;
-        let limit = Number(req.query.limit) || 20;
-
-
-        if (page < 1) {
-            page = 1;
-        }
-
-        if (limit < 1) {
-            limit = 20;
-        }
-
-        if (limit > 100) {
-            limit = 100;
-        }
-
-
-        const totalStudents =
-            await getLeaderboardCount(year);
-
+        const totalStudents = await getLeaderboardCount(year, search);
 
         const totalPages = Math.ceil(
             totalStudents / limit
         );
 
-
         const leaderboard = await getLeaderboard(
             year,
             page,
-            limit
+            limit,
+            search
         );
 
-
         return res.json({
-
             message: `Year ${year} leaderboard fetched successfully.`,
-
             year,
-
             page,
-
             limit,
-
+            search,
             totalStudents,
-
             totalPages,
-
             leaderboard
-
         });
     })
 );

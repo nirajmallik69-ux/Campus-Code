@@ -9,9 +9,10 @@ import Button from "../components/Button";
 import { ConfirmDialog } from "../components/Modal";
 import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
+import { generatePagination } from "../components/Leaderboard";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 10;
 
 const ACTION_LABELS = {
   edit_student: "Edited a student",
@@ -136,6 +137,9 @@ export default function Admin() {
     try {
       const data = await adminApi.listStudents({ page, limit: PAGE_SIZE, search, year: year || undefined });
       setList(data);
+      if (data.totalPages > 0 && page > data.totalPages) {
+        setPage(1);
+      }
     } catch (err) {
       setListError(friendlyErrorMessage(err, "Unable to load the student list."));
     } finally {
@@ -358,13 +362,39 @@ export default function Admin() {
 
       {list && list.totalPages > 1 && (
         <div className="pagination">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+          <button
+            type="button"
+            disabled={page <= 1 || listLoading}
+            onClick={() => setPage((p) => p - 1)}
+            aria-label="Previous page"
+          >
             ‹
           </button>
-          <span className="text-secondary" style={{ fontSize: 13, padding: "0 8px" }}>
-            Page {page} of {list.totalPages}
-          </span>
-          <button disabled={page >= list.totalPages} onClick={() => setPage((p) => p + 1)}>
+          {generatePagination(page, list.totalPages).map((p, idx) =>
+            p === "..." ? (
+              <span key={`gap-${idx}`} style={{ color: "var(--text-muted)", padding: "0 4px" }}>
+                …
+              </span>
+            ) : (
+              <button
+                type="button"
+                key={p}
+                className={p === page ? "active" : ""}
+                disabled={listLoading}
+                onClick={() => setPage(p)}
+                aria-label={`Page ${p}`}
+                aria-current={p === page ? "page" : undefined}
+              >
+                {p}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            disabled={page >= list.totalPages || listLoading}
+            onClick={() => setPage((p) => p + 1)}
+            aria-label="Next page"
+          >
             ›
           </button>
         </div>

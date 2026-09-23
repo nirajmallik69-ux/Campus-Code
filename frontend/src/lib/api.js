@@ -179,11 +179,17 @@ export const leetcodeApi = {
 // ------------------------------------------------------------
 
 export const leaderboardApi = {
-  campus: ({ page = 1, limit = 20 } = {}) =>
-    request(`/leaderboard/campus?page=${page}&limit=${limit}`, { auth: false }),
+  campus: ({ page = 1, limit = 10, search = "" } = {}) => {
+    const params = new URLSearchParams({ page, limit });
+    if (search) params.set("search", search);
+    return request(`/leaderboard/campus?${params.toString()}`, { auth: false });
+  },
 
-  year: (year, { page = 1, limit = 20 } = {}) =>
-    request(`/leaderboard/campus/year/${year}?page=${page}&limit=${limit}`, { auth: false }),
+  year: (year, { page = 1, limit = 10, search = "" } = {}) => {
+    const params = new URLSearchParams({ page, limit });
+    if (search) params.set("search", search);
+    return request(`/leaderboard/campus/year/${year}?${params.toString()}`, { auth: false });
+  },
 
   me: () => request("/leaderboard/me")
 };
@@ -214,7 +220,7 @@ export const studentApi = {
 export const adminApi = {
   stats: () => request("/admin/stats"),
 
-  listStudents: ({ page = 1, limit = 20, search = "", year } = {}) => {
+  listStudents: ({ page = 1, limit = 10, search = "", year } = {}) => {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set("search", search);
     if (year) params.set("year", year);

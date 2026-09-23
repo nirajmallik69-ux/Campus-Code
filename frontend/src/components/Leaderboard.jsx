@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Search, Trophy } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, Trophy, X } from "lucide-react";
 import { leaderboardApi } from "../lib/api";
 import { friendlyErrorMessage } from "../lib/utils";
 import LeaderboardRow, { StudentCardRow } from "./LeaderboardRow";
@@ -7,50 +7,87 @@ import { LeaderboardRowSkeleton } from "./LoadingSkeleton";
 import EmptyState, { ErrorState } from "./EmptyState";
 import Podium from "./Podium";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
+
+export function generatePagination(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  if (currentPage <= 4) {
+    return [1, 2, 3, 4, 5, "...", totalPages];
+  }
+  if (currentPage >= totalPages - 3) {
+    return [1, "...", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+  }
+  return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages];
+}
 
 /**
  * The heart of Campus Code. Fetches either the overall campus
- * leaderboard or a single year's leaderboard from the real backend
- * (GET /leaderboard/campus or GET /leaderboard/campus/year/:year)
- * and renders it with a podium, search, pagination, and every
- * loading/empty/error state.
- *
- * NOTE ON SEARCH: the backend's public leaderboard endpoints only
- * accept `page`/`limit` - there is no server-side search parameter
- * (unlike the admin student list, which does support one). Search
- * here filters the page of results already loaded from the API,
- * it does not silently call an endpoint that doesn't exist. See the
- * README's "Known backend gaps" section.
+ * leaderboard or a single year's leaderboard from the backend
+ * with server-side pagination, search, podium, and smooth page transitions.
  */
 export default function Leaderboard({ year = null, showPodium = true }) {
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [result, setResult] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const containerRef = useRef(null);
+
+  // Debounce search input changes so we don't query on every keystroke
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setSearch(searchInput.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Reset page and search when year tab changes
   useEffect(() => {
     setPage(1);
+    setSearchInput("");
     setSearch("");
   }, [year]);
 
+  // Fetch leaderboard data from API
   useEffect(() => {
     let cancelled = false;
 
     async function load() {
-      setLoading(true);
+      if (result) {
+        setIsUpdating(true);
+      } else {
+        setInitialLoading(true);
+      }
       setError(null);
+
       try {
         const data = year
-          ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE })
-          : await leaderboardApi.campus({ page, limit: PAGE_SIZE });
-        if (!cancelled) setResult(data);
+          ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE, search })
+          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search });
+
+        if (!cancelled) {
+          setResult(data);
+          // If current page is beyond total pages (e.g. after search filter), clamp to page 1
+          if (data.totalPages > 0 && page > data.totalPages) {
+            setPage(1);
+          }
+        }
       } catch (err) {
-        if (!cancelled) setError(friendlyErrorMessage(err, "Something went wrong while loading the leaderboard."));
+        if (!cancelled) {
+          setError(friendlyErrorMessage(err, "Something went wrong while loading the leaderboard."));
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setInitialLoading(false);
+          setIsUpdating(false);
+        }
       }
     }
 
@@ -58,22 +95,32 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     return () => {
       cancelled = true;
     };
-  }, [year, page, reloadKey]);
+  }, [year, page, search, reloadKey]);
 
-  const filtered = useMemo(() => {
-    if (!result?.leaderboard) return [];
-    const q = search.trim().toLowerCase();
-    if (!q) return result.leaderboard;
-    return result.leaderboard.filter(
-      (s) => s.name?.toLowerCase().includes(q) || s.sicId?.toLowerCase().includes(q)
-    );
-  }, [result, search]);
+  const handlePageChange = (newPage) => {
+    if (newPage < 1 || (result?.totalPages && newPage > result.totalPages) || newPage === page) {
+      return;
+    }
+    setPage(newPage);
+    if (containerRef.current) {
+      containerRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
-  const topThree = page === 1 && !search ? result?.leaderboard?.slice(0, 3) : null;
+  const clearSearch = () => {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  };
 
-  if (loading) {
+  const topThree = page === 1 && !search && result?.leaderboard?.length ? result.leaderboard.slice(0, 3) : null;
+  const totalPages = result?.totalPages || 0;
+  const totalStudents = result?.totalStudents || 0;
+  const students = result?.leaderboard || [];
+
+  if (initialLoading) {
     return (
-      <div>
+      <div ref={containerRef}>
         {showPodium && (
           <div className="podium" aria-hidden="true">
             <div className="podium-card rank-1" style={{ minHeight: 260 }}>
@@ -96,7 +143,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
         <div className="leaderboard-toolbar">
           <div className="search-box">
             <Search size={16} />
-            <input className="input" placeholder="Search by name or SIC ID..." disabled />
+            <input className="input" placeholder="Search by name, SIC ID, or LeetCode username..." disabled />
           </div>
         </div>
         <div className="card card-padded desktop-only">
@@ -127,44 +174,56 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     return <ErrorState description={error} onRetry={() => setReloadKey((k) => k + 1)} />;
   }
 
-  if (!result || result.leaderboard.length === 0) {
-    return (
-      <EmptyState
-        icon={Trophy}
-        title="No leaderboard data available yet"
-        description="Once students sync their LeetCode stats, rankings will appear here."
-      />
-    );
-  }
-
-  const totalPages = result.totalPages || 1;
-
   return (
-    <div>
+    <div ref={containerRef}>
       {topThree && showPodium && <Podium topThree={topThree} />}
 
       <div className="leaderboard-toolbar">
-        <div className="search-box">
+        <div className="search-box" style={{ position: "relative" }}>
           <Search size={16} />
           <input
             className="input"
-            placeholder="Search this page by name or SIC ID..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, SIC ID, or LeetCode username..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
           />
+          {searchInput && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={clearSearch}
+              style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", padding: 4 }}
+              aria-label="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
         <span className="text-secondary" style={{ fontSize: 13 }}>
-          {result.totalStudents} student{result.totalStudents === 1 ? "" : "s"} ranked
+          {totalStudents} student{totalStudents === 1 ? "" : "s"} {search ? "found" : "ranked"}
         </span>
       </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No matches on this page"
-          description="Try clearing your search, or check another page — search only looks within the currently loaded page."
-        />
+      {students.length === 0 ? (
+        search ? (
+          <EmptyState
+            title="No matching students found"
+            description={`No student rankings matched "${search}". Try searching by another name, SIC ID, or LeetCode username.`}
+            action={
+              <button type="button" className="btn btn-secondary btn-sm" onClick={clearSearch}>
+                Clear search
+              </button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={Trophy}
+            title="No leaderboard data available yet"
+            description="Once students sync their LeetCode stats, rankings will appear here."
+          />
+        )
       ) : (
-        <>
+        <div style={{ opacity: isUpdating ? 0.6 : 1, transition: "opacity 0.15s ease" }}>
           <div className="card card-padded desktop-only">
             <table className="leaderboard-table">
               <thead>
@@ -179,45 +238,56 @@ export default function Leaderboard({ year = null, showPodium = true }) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((student, i) => (
-                  <LeaderboardRow key={student.userId} student={student} index={i} />
+                {students.map((student, i) => (
+                  <LeaderboardRow key={student.userId || `${student.sicId}-${i}`} student={student} index={i} />
                 ))}
               </tbody>
             </table>
           </div>
 
           <div className="student-card-list mobile-only">
-            {filtered.map((student, i) => (
-              <StudentCardRow key={student.userId} student={student} index={i} />
+            {students.map((student, i) => (
+              <StudentCardRow key={student.userId || `${student.sicId}-${i}`} student={student} index={i} />
             ))}
           </div>
-        </>
+        </div>
       )}
 
       {totalPages > 1 && (
         <div className="pagination">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+          <button
+            type="button"
+            disabled={page <= 1 || isUpdating}
+            onClick={() => handlePageChange(page - 1)}
+            aria-label="Previous page"
+          >
             ‹
           </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1)
-            .reduce((acc, p, idx, arr) => {
-              if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
-              acc.push(p);
-              return acc;
-            }, [])
-            .map((p, idx) =>
-              p === "..." ? (
-                <span key={`gap-${idx}`} style={{ color: "var(--text-muted)", padding: "0 4px" }}>
-                  …
-                </span>
-              ) : (
-                <button key={p} className={p === page ? "active" : ""} onClick={() => setPage(p)}>
-                  {p}
-                </button>
-              )
-            )}
-          <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+          {generatePagination(page, totalPages).map((p, idx) =>
+            p === "..." ? (
+              <span key={`gap-${idx}`} style={{ color: "var(--text-muted)", padding: "0 4px" }}>
+                …
+              </span>
+            ) : (
+              <button
+                type="button"
+                key={p}
+                className={p === page ? "active" : ""}
+                disabled={isUpdating}
+                onClick={() => handlePageChange(p)}
+                aria-label={`Page ${p}`}
+                aria-current={p === page ? "page" : undefined}
+              >
+                {p}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            disabled={page >= totalPages || isUpdating}
+            onClick={() => handlePageChange(page + 1)}
+            aria-label="Next page"
+          >
             ›
           </button>
         </div>

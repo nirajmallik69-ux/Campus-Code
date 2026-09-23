@@ -46,7 +46,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 ---
 
 ### 🏆 3. Leaderboards & Podium
-- **Overall Campus Leaderboard**: Comprehensive campus-wide rankings with pagination and client-side instant search filtering.
+- **Overall Campus Leaderboard**: Comprehensive campus-wide rankings with server-side pagination, instant debounced search filtering (name, SIC ID, LeetCode username), and smooth transitions.
 - **Year-Wise Batches (1st to 4th Year)**: Dedicated year tabs allowing students to compare themselves against their peers in the same graduation batch.
 - **Top 3 Podium**: Visual podium showcase featuring custom avatars, animated crowns, and real-time point badges for the top 3 coders.
 - **Strict Tiebreaker Algorithm**:
@@ -208,8 +208,8 @@ Campus-Code/
 ### 🏆 Leaderboard (`/api/leaderboard`)
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| `GET` | `/api/leaderboard/campus` | Public | Paginated overall campus leaderboard (`?page=1&limit=20`). |
-| `GET` | `/api/leaderboard/campus/year/:year` | Public | Paginated leaderboard filtered by academic year (1, 2, 3, or 4). |
+| `GET` | `/api/leaderboard/campus` | Public | Paginated overall campus leaderboard (`?page=1&limit=10&search=`). |
+| `GET` | `/api/leaderboard/campus/year/:year` | Public | Paginated leaderboard filtered by academic year (1, 2, 3, or 4; `?page=1&limit=10&search=`). |
 | `GET` | `/api/leaderboard/me` | Authenticated | Returns logged-in student's campus and year rank. |
 
 ### 👨‍🎓 Students (`/api/students`)
