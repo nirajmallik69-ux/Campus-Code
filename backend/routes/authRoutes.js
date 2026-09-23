@@ -11,6 +11,7 @@ const User = require("../models/User");
 const OTP = require("../models/OTP");
 const RefreshToken = require("../models/RefreshToken");
 const LeetCodeStats = require("../models/LeetCodeStats");
+const { syncStudentStats } = require("../services/syncService");
 
 const {
     sendOtpSchema,
@@ -522,10 +523,20 @@ router.post(
 
         await user.save();
 
-        await LeetCodeStats.create({
+        const stats = await LeetCodeStats.create({
             userId: user._id,
             leetcodeUsername: user.leetcodeUsername
         });
+
+        // Immediately sync the newly registered student's stats
+        try {
+            await syncStudentStats(stats, { force: true });
+        } catch (syncError) {
+            console.error(
+                `Immediate sync failed for new student ${user.leetcodeUsername}:`,
+                syncError.message
+            );
+        }
 
         return res.status(201).json({
             message: "Profile created successfully.",

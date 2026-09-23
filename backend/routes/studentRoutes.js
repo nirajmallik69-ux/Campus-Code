@@ -11,6 +11,7 @@ const cloudinary = require("../config/cloudinary");
 const upload = require("../middleware/upload");
 const authenticateToken = require("../middleware/authMiddleware");
 const { getCampusRank, getYearRank } = require("../services/rankService");
+const { syncStudentStats } = require("../services/syncService");
 
 
 // ======================================================
@@ -200,6 +201,11 @@ router.get(
                 message:
                     "LeetCode stats not found."
             });
+        }
+
+        // If newly registered student has not been synced yet, sync now
+        if (!stats.lastUpdated) {
+            await syncStudentStats(stats, { force: true });
         }
 
 
