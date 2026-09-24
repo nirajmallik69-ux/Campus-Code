@@ -17,7 +17,7 @@
 
 ---
 
-## 📌 Overview
+##  Overview
 
 **Campus Code** is the official competitive programming leaderboard platform designed exclusively for **Silicon University**. It connects students' public LeetCode profiles to an interactive, real-time campus leaderboard.
 
@@ -25,9 +25,9 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-## ✨ Key Features & Capabilities
+##  Key Features & Capabilities
 
-### 🎓 1. Institutional Authentication & Onboarding
+###  1. Institutional Authentication & Onboarding
 - **Silicon University Restricted**: Only verified `@silicon.ac.in` institutional email addresses are permitted.
 - **Passwordless OTP Login**: 6-digit cryptographic OTP generated and delivered via email (Nodemailer / Brevo API), hashed with `bcrypt` in MongoDB with a 5-minute expiration.
 - **Dedicated Rate Limiting**: Max 5 OTP requests per 15 minutes per IP, with a 60-second cooldown per individual email.
@@ -36,7 +36,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-### 📊 2. LeetCode Integration & Scoring Engine
+###  2. LeetCode Integration & Scoring Engine
 - **Direct GraphQL Queries**: Queries LeetCode's official GraphQL gateway (`matchedUser`, `profile.ranking`, `submitStatsGlobal.acSubmissionNum`) with browser headers and exponential backoff retry on 429 rate limits.
 - **Difficulty-Weighted Points System**:
   $$\text{LeetCode Points} = (\text{Easy Solved} \times 1) + (\text{Medium Solved} \times 2) + (\text{Hard Solved} \times 3)$$
@@ -45,7 +45,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-### 🏆 3. Leaderboards & Podium
+###  3. Leaderboards & Podium
 - **Overall Campus Leaderboard**: Comprehensive campus-wide rankings with server-side pagination, instant debounced search filtering (name, SIC ID, LeetCode username), and smooth transitions.
 - **Year-Wise Batches (1st to 4th Year)**: Dedicated year tabs allowing students to compare themselves against their peers in the same graduation batch.
 - **Top 3 Podium**: Visual podium showcase featuring custom avatars, animated crowns, and real-time point badges for the top 3 coders.
@@ -57,7 +57,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-### ⏱️ 4. Robust Sync Architecture
+###  4. Robust Sync Architecture
 - **Automatic Background Sync**: A scheduled `node-cron` daemon runs every 2 hours, fetching a chunk of the stalest student profiles (`syncStaleStudentsChunk`).
 - **In-Process Concurrency Guard**: Ensures sync runs never overlap or hammer external endpoints.
 - **Failure-Tolerant Queue**: Stamped timestamps on failure prevent broken or changed LeetCode usernames from starving subsequent students in the queue.
@@ -66,7 +66,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-### 📅 5. Automated Year Progression & Graduation
+###  5. Automated Year Progression & Graduation
 - **Daily Progression Job**: Runs once daily at `03:15` (`yearProgressionService.js`).
 - **Automatic Year Promotion**: Promotes Year 1, 2, and 3 students to the next year once 365 days have passed since their `yearUpdatedAt` timestamp.
 - **Graduation Cleanup**: When Year 4 students complete their final year (365 days as Year 4), they are graduated and permanently removed:
@@ -79,7 +79,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-### 🛡️ 6. Admin Control Room (`/admin`)
+###  6. Admin Control Room (`/admin`)
 - **Metric Overview**: Total registered students, total synced students, last sync timestamp, and breakdown by academic year.
 - **Searchable Student Table**: Fast, anchored regex search across Name, SIC ID, LeetCode Username, and Email.
 - **Full Student Detail View (`/admin/students/:id`)**: Inspect solve breakdown (Easy, Medium, Hard), points, global rank, contact info, and terms acceptance timestamp.
@@ -88,7 +88,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-### 🎨 7. Modern UI/UX Design System
+###  7. Modern UI/UX Design System
 - **Dark Theme Aesthetic**: Built with modern CSS custom properties, glassmorphism (`backdrop-filter`), card elevations, and custom responsive layouts.
 - **Animated Number Counter**: Smooth incrementing animations for points and problem solve counts.
 - **Cloudinary Avatar Uploads**: Secure profile picture uploads capped at 500 KB, automatically cropped to 400×400 with facial centering.
@@ -96,7 +96,7 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-## 🏗️ Project Architecture
+##  Project Architecture
 
 ```
 Campus-Code/
