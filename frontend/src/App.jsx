@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
+import SplashScreen from "./components/SplashScreen";
 import ProtectedRoute, { AdminRoute, GuestOnlyRoute, OnboardingRoute } from "./components/ProtectedRoute";
 
 import Home from "./pages/Home";
@@ -20,6 +21,7 @@ import NotFound from "./pages/NotFound";
 export default function App() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+      <SplashScreen />
       <ScrollToTop />
       <Navbar />
 

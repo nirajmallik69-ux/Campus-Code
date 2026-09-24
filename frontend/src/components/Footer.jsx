@@ -12,7 +12,6 @@ const FOOTER_COLUMNS = [
   {
     heading: "Account",
     links: [
-      { to: "/auth", label: "Student Login" },
       { to: "/dashboard", label: "Dashboard" },
       { to: "/profile", label: "My Profile" }
     ]

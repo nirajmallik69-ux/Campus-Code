@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
@@ -12,8 +12,10 @@ const publicLinks = [
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { isAuthenticated, isAdmin, user, logout } = useAuth();
+  const { isAuthenticated, isAdmin, user, logout, isCheckingSession } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthPage = location.pathname === "/auth";
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 8);
@@ -85,11 +87,11 @@ export default function Navbar() {
                 Logout
               </button>
             </>
-          ) : (
+          ) : !isAuthPage && !isCheckingSession ? (
             <NavLink to="/auth" className="btn btn-primary btn-sm">
               Student Login
             </NavLink>
-          )}
+          ) : null}
 
           <button
             className="nav-toggle"
@@ -139,7 +141,7 @@ export default function Navbar() {
                 Admin
               </NavLink>
             )}
-            {!isAuthenticated && (
+            {!isAuthenticated && !isAuthPage && !isCheckingSession && (
               <NavLink to="/auth" className="nav-link" onClick={closeMenu}>
                 Student Login
               </NavLink>

@@ -2520,3 +2520,74 @@ img {
     display: none;
   }
 }
+
+/* ==========================================================
+   SPLASH SCREEN / INTRO ANIMATION
+   ========================================================== */
+
+.splash-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.25s ease-out;
+  user-select: none;
+}
+
+.splash-overlay.splash-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-content {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.splash-letter {
+  display: inline-block;
+  color: var(--text-primary);
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  filter: blur(0px);
+  animation: splashLetterFade 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation-delay: var(--delay);
+  will-change: transform, opacity, filter;
+}
+
+.splash-letter.splash-letter-accent {
+  color: var(--accent);
+}
+
+@keyframes splashLetterFade {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx), var(--dy), 0);
+    filter: blur(var(--blur));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-overlay {
+    display: none !important;
+  }
+}
+
