@@ -3,16 +3,15 @@ import { useEffect, useRef, useState } from "react";
 const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 /**
- * Animates counting up from 0 to `value` over `duration` ms the
- * first time it scrolls into view. Falls back to rendering the
- * already-formatted string as-is for non-numeric values (ordinal
- * ranks like "3rd", placeholders like "—", multi-part strings like
- * "Y1: 5  ·  Y2: 3") - only genuinely animates a clean integer.
+ * Animates counting up from 0 to `value` over `duration` ms when scrolled into view.
+ * Handles value updates and viewport re-entry smoothly.
  */
-export default function AnimatedNumber({ value, duration = 900, formatter }) {
+export default function AnimatedNumber({ value, duration = 1200, formatter, replay = false }) {
   const ref = useRef(null);
-  const [display, setDisplay] = useState(null);
-  const hasAnimated = useRef(false);
+  const [display, setDisplay] = useState(0);
+  const isIntersecting = useRef(false);
+  const animFrameId = useRef(null);
+  const lastTarget = useRef(null);
 
   const numeric =
     typeof value === "number" && Number.isFinite(value)
@@ -23,45 +22,75 @@ export default function AnimatedNumber({ value, duration = 900, formatter }) {
 
   useEffect(() => {
     if (numeric === null) return;
+
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
       setDisplay(numeric);
       return;
     }
 
+    // Respect reduced motion preference
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplay(numeric);
+      return;
+    }
+
+    const animateCount = (target) => {
+      if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
+      if (target === 0) {
+        setDisplay(0);
+        return;
+      }
+
+      const start = performance.now();
+      const tick = (now) => {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        setDisplay(Math.round(target * easeOutExpo(progress)));
+        if (progress < 1) {
+          animFrameId.current = requestAnimationFrame(tick);
+        }
+      };
+      animFrameId.current = requestAnimationFrame(tick);
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !hasAnimated.current) {
-          hasAnimated.current = true;
-          const start = performance.now();
-
-          const tick = (now) => {
-            const progress = Math.min((now - start) / duration, 1);
-            setDisplay(Math.round(numeric * easeOutExpo(progress)));
-            if (progress < 1) requestAnimationFrame(tick);
-          };
-
-          requestAnimationFrame(tick);
-          observer.disconnect();
+        if (entry.isIntersecting) {
+          isIntersecting.current = true;
+          animateCount(numeric);
+        } else {
+          isIntersecting.current = false;
+          if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
+          if (replay) {
+            setDisplay(0);
+          }
         }
       },
-      { threshold: 0, rootMargin: "0px 0px -10px 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -20px 0px" }
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [numeric]);
+
+    // If already in view and value changed from initial (e.g. data loaded from API)
+    if (isIntersecting.current && lastTarget.current !== numeric) {
+      animateCount(numeric);
+    }
+    lastTarget.current = numeric;
+
+    return () => {
+      observer.disconnect();
+      if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
+    };
+  }, [numeric, duration, replay]);
 
   if (numeric === null) {
-    return <span>{value}</span>;
+    return <span>{value ?? "—"}</span>;
   }
-
-  const shown = display === null ? 0 : display;
 
   return (
     <span ref={ref} className="animated-number">
-      {formatter ? formatter(shown) : shown.toLocaleString("en-US")}
+      {formatter ? formatter(display) : display.toLocaleString("en-US")}
     </span>
   );
 }

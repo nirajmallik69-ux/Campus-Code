@@ -86,7 +86,12 @@
   box-sizing: border-box;
 }
 
-html,
+html {
+  scroll-behavior: smooth;
+  padding: 0;
+  margin: 0;
+}
+
 body {
   padding: 0;
   margin: 0;
@@ -869,8 +874,17 @@ img {
   clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%);
 }
 
-.preview-row:nth-child(3) .preview-rank { background: var(--silver); }
-.preview-row:nth-child(4) .preview-rank { background: var(--bronze); }
+.preview-row.rank-1 .preview-rank {
+  background: var(--gold) !important;
+}
+
+.preview-row.rank-2 .preview-rank {
+  background: var(--silver) !important;
+}
+
+.preview-row.rank-3 .preview-rank {
+  background: var(--bronze) !important;
+}
 
 .preview-info {
   flex: 1;
@@ -1133,7 +1147,8 @@ img {
   grid-template-columns: 1fr 1fr 1fr;
   gap: 16px;
   align-items: end;
-  margin-bottom: 36px;
+  margin-bottom: 28px;
+  padding-top: 20px;
 }
 
 .podium-card {
@@ -1143,15 +1158,16 @@ img {
   position: relative;
   border: 1px solid var(--border);
   background: var(--surface);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .podium-card.rank-1 {
   order: 2;
-  padding-top: 32px;
+  padding-top: 36px;
   padding-bottom: 32px;
   border-color: var(--gold-strong);
-  background: linear-gradient(180deg, rgba(245, 196, 81, 0.1), var(--surface) 65%);
-  box-shadow: 0 0 0 1px var(--gold-strong), 0 12px 28px rgba(212, 160, 23, 0.18);
+  background: linear-gradient(180deg, rgba(245, 196, 81, 0.12), var(--surface) 70%);
+  box-shadow: 0 0 0 1px var(--gold-strong), 0 8px 24px rgba(212, 160, 23, 0.16);
 }
 
 .podium-card.rank-2 {
@@ -2319,6 +2335,8 @@ img {
 .podium-wrap {
   position: relative;
   overflow: hidden; /* clip flight paths so they can't cause horizontal scroll */
+  padding: 20px 8px 12px;
+  margin-top: 8px;
 }
 
 .podium {
