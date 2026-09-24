@@ -7,6 +7,8 @@ import Reveal from "../components/Reveal";
 import { StatCardSkeleton, SkeletonBlock } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatOrdinalRank, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
+import Button from "../components/Button";
+import { useToast } from "../context/ToastContext";
 
 function ProgressBar({ targetPct, color }) {
   // Starts at 0 and animates up to the real value just after mount,
@@ -30,6 +32,21 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const toast = useToast();
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleSync = async ()=>{
+    setIsSyncing(true);
+    try {
+      const result = await studentApi.sync();
+      setData(result);
+      toast.success("Leetcode Status Successfully synced")
+    } catch (err) {
+      toast.error(friendlyErrorMessage(err, "Something went wrong while syncing leetcode status"))
+    } finally {
+      setIsSyncing(false);
+    }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -141,15 +158,24 @@ export default function Dashboard() {
           </div>
 
           <div className="card sync-panel">
-            <RefreshCw size={28} color="var(--accent)" className="sync-icon-pulse" />
+            <RefreshCw size={28} color="var(--accent)" className={isSyncing ? "spin" : "sync-icon-pulse"} />
             <div>
               <h2 style={{ fontSize: 17, marginBottom: 4 }}>Auto-Sync</h2>
               <p className="sync-last">Last synced {formatRelativeTime(leetcode?.lastUpdated)}</p>
             </div>
             <p className="field-hint">
-              Your stats sync automatically every 2 hours — nothing to click. Just
-              keep solving and check back after your next sync window.
+              Your stats sync automatically every 2 hours, or click below to pull your latest solves right now.
             </p>
+            <Button
+              variant="primary"
+              size="sm"
+              loading={isSyncing}
+              onClick={handleSync}
+              style={{ marginTop: 4 }}
+            >
+              <RefreshCw size={14} className={isSyncing ? "spin" : ""} />
+              <span>Sync</span>
+            </Button>
           </div>
         </div>
       </Reveal>

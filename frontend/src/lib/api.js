@@ -201,6 +201,8 @@ export const leaderboardApi = {
 export const studentApi = {
   me: () => request("/students/me"),
 
+  sync: () => request("/students/me/sync", { method: "POST" }),
+
   publicProfile: (sicId) => request(`/students/${encodeURIComponent(sicId)}`, { auth: false }),
 
   uploadProfilePicture: (sicId, file) => {
