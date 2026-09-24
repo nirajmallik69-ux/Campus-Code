@@ -62,8 +62,8 @@ function HeroPreview() {
 
       {rows &&
         rows.map((student, i) => (
-          <div key={student.userId} className="preview-row" style={{ "--i": i }} onClick={() => navigate(`/student/${student.sicId}`)}>
-            <span className="preview-rank">{String(student.rank).padStart(2, "0")}</span>
+          <div key={student.userId} className={`preview-row rank-${student.rank || i + 1}`} style={{ "--i": i }} onClick={() => navigate(`/student/${student.sicId}`)}>
+            <span className="preview-rank">{String(student.rank || i + 1).padStart(2, "0")}</span>
             <div className="preview-info">
               <div className="preview-name">{student.name}</div>
             </div>
@@ -106,13 +106,21 @@ function LiveNumbers() {
     <div className="numbers-strip numbers-strip-2">
       <div className="numbers-strip-item">
         <div className="numbers-strip-value" style={{ color: "#ffffff" }}>
-          <AnimatedNumber value={totalStudents ?? 0} />
+          {totalStudents === null ? (
+            <div className="skeleton" style={{ width: 80, height: 44, margin: "0 auto", background: "rgba(255,255,255,0.25)", borderRadius: "var(--radius-md)" }} />
+          ) : (
+            <AnimatedNumber value={totalStudents} replay={true} />
+          )}
         </div>
         <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Students Ranked</div>
       </div>
       <div className="numbers-strip-item">
         <div className="numbers-strip-value" style={{ color: "#ffffff" }}>
-          <AnimatedNumber value={topScore ?? 0} />
+          {topScore === null ? (
+            <div className="skeleton" style={{ width: 80, height: 44, margin: "0 auto", background: "rgba(255,255,255,0.25)", borderRadius: "var(--radius-md)" }} />
+          ) : (
+            <AnimatedNumber value={topScore} replay={true} />
+          )}
         </div>
         <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Top Score This Term</div>
       </div>
@@ -194,7 +202,14 @@ export default function Home() {
               against everyone else on campus.
             </p>
             <div className="hero-actions">
-              <a href="#leaderboard" className="btn btn-primary btn-lg">
+              <a
+                href="#leaderboard"
+                className="btn btn-primary btn-lg"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById("leaderboard")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
                 View Leaderboard <ArrowRight size={17} />
               </a>
               {!isAuthenticated && (
@@ -278,10 +293,10 @@ export default function Home() {
       <section
         className="container"
         id="leaderboard"
-        style={{ paddingTop: 24, paddingBottom: 80, scrollMarginTop: "var(--nav-height)" }}
+        style={{ paddingTop: 24, paddingBottom: 80, scrollMarginTop: "calc(var(--nav-height) + 16px)" }}
       >
         <Reveal>
-          <div className="flex-between" style={{ flexWrap: "wrap", gap: 16, marginBottom: 8 }}>
+          <div className="flex-between" style={{ flexWrap: "wrap", gap: 16, marginBottom: 24 }}>
             <div className="flag-heading">
               <h2>
                 <strong>Campus</strong> Leaderboard
