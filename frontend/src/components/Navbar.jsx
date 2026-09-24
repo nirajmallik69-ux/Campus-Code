@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
 
 const publicLinks = [
-  { to: "/", label: "Leaderboard", end: true },
+  { to: "/", label: "Home", end: true },
   { to: "/about", label: "About" }
 ];
 
@@ -48,57 +48,82 @@ export default function Navbar() {
               key={link.to}
               to={link.to}
               end={link.end}
-                className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-              >
-                {link.label}
-              </NavLink>
-            ))}
-            {isAuthenticated && (
-              <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-                Dashboard
-              </NavLink>
-            )}
-            {isAdmin && (
-              <NavLink to="/admin" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-                Admin
-              </NavLink>
-            )}
-          </nav>
-
-          <div className="nav-actions">
-            {isAuthenticated ? (
-              <>
-                <NavLink to="/profile" className="nav-link" title="My profile" style={{ display: "flex" }}>
-                  <Avatar src={user?.profilePicture} name={user?.name} size={32} />
-                </NavLink>
-                <button className="btn btn-ghost btn-sm" onClick={handleLogout}>
-                  Logout
-                </button>
-              </>
-            ) : (
-              <NavLink to="/auth" className="btn btn-primary btn-sm">
-                Student Login
-              </NavLink>
-            )}
-
-            <button
-              className="nav-toggle"
-              onClick={() => setOpen((v) => !v)}
-              aria-label={open ? "Close menu" : "Open menu"}
-              aria-expanded={open}
+              className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+              onClick={(e) => {
+                closeMenu();
+                if (link.to === "/" && window.location.pathname === "/") {
+                  const el = document.getElementById("leaderboard");
+                  if (el) {
+                    e.preventDefault();
+                    el.scrollIntoView({ behavior: "smooth" });
+                  }
+                }
+              }}
             >
-              {open ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
+              {link.label}
+            </NavLink>
+          ))}
+          {isAuthenticated && (
+            <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+              Dashboard
+            </NavLink>
+          )}
+          {isAdmin && (
+            <NavLink to="/admin" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+              Admin
+            </NavLink>
+          )}
+        </nav>
 
-        {open && (
-          <div className="mobile-menu">
-            {publicLinks.map((link) => (
-              <NavLink key={link.to} to={link.to} end={link.end} className="nav-link" onClick={closeMenu}>
-                {link.label}
+        <div className="nav-actions">
+          {isAuthenticated ? (
+            <>
+              <NavLink to="/profile" className="nav-link" title="My profile" style={{ display: "flex" }}>
+                <Avatar src={user?.profilePicture} name={user?.name} size={32} />
               </NavLink>
-            ))}
+              <button className="btn btn-ghost btn-sm" onClick={handleLogout}>
+                Logout
+              </button>
+            </>
+          ) : (
+            <NavLink to="/auth" className="btn btn-primary btn-sm">
+              Student Login
+            </NavLink>
+          )}
+
+          <button
+            className="nav-toggle"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+          >
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {open && (
+        <div className="mobile-menu">
+          {publicLinks.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.end}
+              className="nav-link"
+              onClick={(e) => {
+                closeMenu();
+                if (link.to === "/" && window.location.pathname === "/") {
+                  const el = document.getElementById("leaderboard");
+                  if (el) {
+                    e.preventDefault();
+                    el.scrollIntoView({ behavior: "smooth" });
+                  }
+                }
+              }}
+            >
+              {link.label}
+            </NavLink>
+          ))}
             {isAuthenticated && (
               <NavLink to="/dashboard" className="nav-link" onClick={closeMenu}>
                 Dashboard
