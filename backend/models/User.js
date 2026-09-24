@@ -6,7 +6,16 @@ const userSchema = new mongoose.Schema(
             type: String,
             required: false,
             trim: true,
-            index: true
+            index: true,
+            set: (val) => {
+                if (!val || typeof val !== "string") return val;
+                return val
+                    .trim()
+                    .replace(/\s+/g, " ")
+                    .split(" ")
+                    .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : ""))
+                    .join(" ");
+            }
         },
 
         email: {

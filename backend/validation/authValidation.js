@@ -27,7 +27,14 @@ const completeProfileSchema = z.object({
     name: z
         .string()
         .trim()
-        .min(2, "Name must be at least 2 characters long"),
+        .min(2, "Name must be at least 2 characters long")
+        .transform((val) =>
+            val
+                .replace(/\s+/g, " ")
+                .split(" ")
+                .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : ""))
+                .join(" ")
+        ),
 
     sicId: z
         .string()
@@ -56,6 +63,13 @@ const updateProfileSchema = z.object({
         .string()
         .trim()
         .min(2, "Name must be at least 2 characters long")
+        .transform((val) =>
+            val
+                .replace(/\s+/g, " ")
+                .split(" ")
+                .map((word) => (word ? word.charAt(0).toUpperCase() + word.slice(1) : ""))
+                .join(" ")
+        )
         .optional(),
 
     year: z

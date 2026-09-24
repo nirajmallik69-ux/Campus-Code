@@ -27,7 +27,17 @@ export default function Profile() {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
 
-  const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const capitalizeName = (str) => {
+    return str.replace(/(?:^|\s)\S/g, (char) => char.toUpperCase());
+  };
+
+  const update = (field) => (e) => {
+    let value = e.target.value;
+    if (field === "name") {
+      value = capitalizeName(value);
+    }
+    setForm((f) => ({ ...f, [field]: value }));
+  };
 
   const dirty =
     form.name !== (user?.name || "") ||
@@ -50,7 +60,7 @@ export default function Profile() {
     setSaving(true);
     try {
       await updateProfile({
-        name: form.name.trim(),
+        name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
         year: Number(form.year),
         whatsappNumber: form.whatsappNumber.trim()
       });
@@ -146,7 +156,13 @@ export default function Profile() {
               />
             </div>
 
-            <Input label="Full name" value={form.name} onChange={update("name")} error={errors.name} />
+            <Input
+              label="Full name"
+              value={form.name}
+              onChange={update("name")}
+              error={errors.name}
+              autoCapitalize="words"
+            />
 
             <div className="field">
               <label htmlFor="year">Year</label>

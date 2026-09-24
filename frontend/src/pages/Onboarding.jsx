@@ -30,7 +30,17 @@ export default function Onboarding() {
     leetcodeUsername: ""
   });
 
-  const update = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const capitalizeName = (str) => {
+    return str.replace(/(?:^|\s)\S/g, (char) => char.toUpperCase());
+  };
+
+  const update = (field) => (e) => {
+    let value = e.target.value;
+    if (field === "name") {
+      value = capitalizeName(value);
+    }
+    setForm((f) => ({ ...f, [field]: value }));
+  };
 
   const validateStep1 = () => {
     const next = {};
@@ -68,8 +78,8 @@ export default function Onboarding() {
     setApiError("");
     try {
       await completeProfile({
-        name: form.name.trim(),
-        sicId: form.sicId.trim(),
+        name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
+        sicId: form.sicId.trim().toUpperCase(),
         year: Number(form.year),
         whatsappNumber: form.whatsappNumber.trim(),
         leetcodeUsername: form.leetcodeUsername.trim(),
@@ -113,7 +123,14 @@ export default function Onboarding() {
 
           {step === 0 && (
             <>
-              <Input label="Full name" placeholder="Your full name" value={form.name} onChange={update("name")} error={errors.name} />
+              <Input
+                label="Full name"
+                placeholder="Your full name"
+                value={form.name}
+                onChange={update("name")}
+                error={errors.name}
+                autoCapitalize="words"
+              />
               <Input label="SIC ID" placeholder="e.g. 23CSE045" value={form.sicId} onChange={update("sicId")} error={errors.sicId} hint="This cannot be changed after saving." />
               <div className="field">
                 <label htmlFor="year">Year</label>
