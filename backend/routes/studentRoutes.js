@@ -387,5 +387,87 @@ router.get(
     })
 );
 
+// ======================================================
+// POST /api/students/me/sync
+// Allows the logged-in student to sync their own LeetCode stats on demand
+// ======================================================
+router.post(
+    "/me/sync",
+    authenticateToken,
+    asyncHandler(async (req, res) => {
+        // 1. Identify the logged-in student from their JWT token
+        const user = await User.findById(req.user.userId);
+        if (!user) {
+            return res.status(404).json({ message: "Student not found." });
+        }
+
+        if (!user.leetcodeUsername) {
+            return res.status(400).json({ message: "Please link your LeetCode username first." });
+        }
+
+        // 2. Find or create their LeetCodeStats document (same fallback as admin logic)
+        let stats = await LeetCodeStats.findOne({ userId: user._id });
+        if (!stats) {
+            stats = await LeetCodeStats.create({
+                userId: user._id,
+                leetcodeUsername: user.leetcodeUsername
+            });
+        }
+
+        // 3. Cooldown check: Prevent spamming LeetCode (5 minutes cooldown)
+        const COOLDOWN_MS = 5 * 60 * 1000;
+        if (stats.lastUpdated) {
+            const elapsed = Date.now() - new Date(stats.lastUpdated).getTime();
+            if (elapsed < COOLDOWN_MS) {
+                const remainingSeconds = Math.ceil((COOLDOWN_MS - elapsed) / 1000);
+                const remainingMinutes = Math.ceil(remainingSeconds / 60);
+                return res.status(429).json({
+                    message: `Please wait ${remainingMinutes} more minute(s) before syncing again.`
+                });
+            }
+        }
+
+        // 4. Force sync with LeetCode
+        const result = await syncStudentStats(stats, { force: true });
+        if (result.status === "failed") {
+            return res.status(502).json({
+                message: `Failed to fetch data from LeetCode: ${result.error || "Please try again later."}`
+            });
+        }
+
+        // 5. Recalculate campus and year ranks dynamically
+        const [campusRank, yearRank] = await Promise.all([
+            getCampusRank(stats, user),
+            getYearRank(stats, user)
+        ]);
+
+        // 6. Return fresh data matching the format expected by Dashboard
+        return res.json({
+            message: "Synced successfully!",
+            user: {
+                name: user.name,
+                email: user.email,
+                sicId: user.sicId,
+                year: user.year,
+                whatsappNumber: user.whatsappNumber,
+                profilePicture: user.profilePicture,
+                role: user.role
+            },
+            leetcode: {
+                totalSolved: stats.totalSolved,
+                easySolved: stats.easySolved,
+                mediumSolved: stats.mediumSolved,
+                hardSolved: stats.hardSolved,
+                points: stats.leetcodePoints,
+                leetcodeRank: stats.leetcodeRank,
+                lastUpdated: stats.lastUpdated
+            },
+            ranking: {
+                campusRank,
+                yearRank
+            }
+        });
+    })
+);
 
 module.exports = router;
