@@ -31,8 +31,8 @@ export default function SplashScreen() {
   const letters = useMemo(() => {
     const text = "Campus-Code";
     return text.split("").map((char, index) => {
-      // Delay between 0s and 0.5s for randomized fade-out order
-      const delay = (Math.random() * 0.5).toFixed(3);
+      // Delay between 0s and 1.0s for randomized fade-out order over a 2-second sequence
+      const delay = (Math.random() * 1.0).toFixed(3);
       // Slight drift up, down, or sideways (-18px to +18px)
       const dx = (Math.random() * 36 - 18).toFixed(1);
       const dy = (Math.random() * 36 - 18).toFixed(1);
@@ -57,16 +57,16 @@ export default function SplashScreen() {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // Begin overlay fade-out as letters finish fading out
+    // Begin overlay fade-out as letters finish fading out around 1.6s
     const fadeTimer = setTimeout(() => {
       setFading(true);
-    }, 800);
+    }, 1600);
 
-    // Completely remove the overlay from the DOM after ~1 second
+    // Completely remove the overlay from the DOM after 2 seconds
     const unmountTimer = setTimeout(() => {
       setMounted(false);
       document.body.style.overflow = originalOverflow;
-    }, 1050);
+    }, 2000);
 
     return () => {
       clearTimeout(fadeTimer);
