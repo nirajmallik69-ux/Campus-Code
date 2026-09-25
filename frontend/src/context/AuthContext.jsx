@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { authApi } from "../lib/api";
-import { setTokens, clearTokens, hasSession, getRefreshToken } from "../lib/auth";
+import { setTokens, clearTokens, hasSession, getRefreshToken, getCachedUser, setCachedUser } from "../lib/auth";
 import { useToast } from "./ToastContext";
 
 const AuthContext = createContext(null);
@@ -8,31 +8,55 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const toast = useToast();
 
+  const cachedUser = getCachedUser();
+
   // "checking" | "guest" | "authenticated"
-  const [status, setStatus] = useState(hasSession() ? "checking" : "guest");
-  const [user, setUser] = useState(null);
+  const [status, setStatus] = useState(() => {
+    if (!hasSession()) return "guest";
+    return cachedUser ? "authenticated" : "checking";
+  });
+  const [user, setUser] = useState(cachedUser);
   const [leetcode, setLeetcode] = useState(null);
 
   const loadCurrentUser = useCallback(async () => {
     try {
       const data = await authApi.me();
       setUser(data.user);
+      setCachedUser(data.user);
       setLeetcode(data.leetcode);
       setStatus("authenticated");
       return data;
     } catch (err) {
-      clearTokens();
-      setUser(null);
-      setLeetcode(null);
-      setStatus("guest");
+      // ONLY clear tokens if the session is genuinely rejected (401 or 403)
+      if (err?.status === 401 || err?.status === 403) {
+        clearTokens();
+        setUser(null);
+        setLeetcode(null);
+        setStatus("guest");
+      } else {
+        // Network drop / offline / cold start: do NOT clear tokens!
+        if (cachedUser) {
+          setStatus("authenticated");
+        } else {
+          setStatus("guest");
+        }
+      }
       throw err;
     }
-  }, []);
+  }, [cachedUser]);
 
   useEffect(() => {
     if (hasSession()) {
       loadCurrentUser().catch(() => {});
     }
+
+    const handleOnline = () => {
+      if (hasSession()) {
+        loadCurrentUser().catch(() => {});
+      }
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -23,6 +23,8 @@ const {
 const asyncHandler = require("../middleware/asyncHandler");
 
 
+const REFRESH_TOKEN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
 const createRefreshToken = async (userId) => {
 
     const refreshToken = crypto.randomBytes(64).toString("hex");
@@ -36,7 +38,7 @@ const createRefreshToken = async (userId) => {
         userId,
         tokenHash,
         expiresAt: new Date(
-            Date.now() + 7 * 24 * 60 * 60 * 1000
+            Date.now() + REFRESH_TOKEN_LIFETIME_MS
         )
     });
 
@@ -718,6 +720,10 @@ router.post(
 
         );
 
+
+        // Sliding window: extend the refresh token's expiration date by another 30 days on active use
+        storedToken.expiresAt = new Date(Date.now() + REFRESH_TOKEN_LIFETIME_MS);
+        await storedToken.save();
 
         return res.json({
             accessToken

@@ -42,7 +42,7 @@ let refreshPromise = null;
 
 async function performRefresh() {
   const refreshToken = getRefreshToken();
-  if (!refreshToken) return null;
+  if (!refreshToken) return { ok: false, reason: "NO_TOKEN" };
 
   // Multiple 401s can land at once (e.g. a page firing several
   // requests on mount) - make sure we only ever refresh once.
@@ -53,15 +53,23 @@ async function performRefresh() {
       body: JSON.stringify({ refreshToken })
     })
       .then(async (res) => {
-        if (!res.ok) return null;
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, reason: "EXPIRED" };
+        }
+        if (!res.ok) {
+          return { ok: false, reason: "SERVER_ERROR" };
+        }
         const data = await res.json();
         if (data?.accessToken) {
           setAccessToken(data.accessToken);
-          return data.accessToken;
+          return { ok: true, accessToken: data.accessToken };
         }
-        return null;
+        return { ok: false, reason: "INVALID_RESPONSE" };
       })
-      .catch(() => null)
+      .catch(() => {
+        // Network drop / device offline
+        return { ok: false, reason: "NETWORK_ERROR" };
+      })
       .finally(() => {
         refreshPromise = null;
       });
@@ -122,13 +130,18 @@ export async function request(
   // Expired/invalid access token on an authenticated call -> try a
   // single silent refresh, then retry the original request once.
   if ((res.status === 401 || res.status === 403) && auth && token && !isRetry) {
-    const newToken = await performRefresh();
-    if (newToken) {
+    const refreshResult = await performRefresh();
+    if (refreshResult.ok) {
       return request(path, { method, body, formData, auth, isRetry: true });
     }
-    clearTokens();
-    announceSessionExpired();
-    throw new ApiError("Your session has expired. Please log in again.", { status: 401 });
+    // Only wipe stored session if the refresh token was explicitly rejected or missing
+    if (refreshResult.reason === "EXPIRED" || refreshResult.reason === "NO_TOKEN") {
+      clearTokens();
+      announceSessionExpired();
+      throw new ApiError("Your session has expired. Please log in again.", { status: 401 });
+    }
+    // Temporary network drop / server error: preserve tokens and throw connection error
+    throw new ApiError("Unable to connect to Campus Code. Check your connection and try again.", { status: 503 });
   }
 
   const data = await parseBody(res);
