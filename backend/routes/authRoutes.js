@@ -261,7 +261,7 @@ router.post(
                             font-size: 12px;
                             color: #64748b;
                         ">
-                            CAMPUS CODE • 2026
+                            CAMPUS CODE • ${new Date().getFullYear()}
                         </div>
 
                     </div>
