@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe } from "lucide-react";
+import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe,Whatsapp } from "lucide-react";
 import Avatar from "../components/Avatar";
 
 // ------------------------------------------------------------
@@ -13,7 +13,7 @@ const DEVELOPER = {
   photo: null, // e.g. "/developer.jpg" — falls back to initials if left null
   linkedin: "https://linkedin.com/in/nirajmallik",
   github: "", // optional — leave blank to hide
-  website: "https://wa.me/+919337237089" // optional — leave blank to hide
+  whatsapp: "https://wa.me/+919337237089" // optional — leave blank to hide
 };
 
 export default function About() {
