@@ -141,7 +141,7 @@ router.get(
         const [students, total] = await Promise.all([
             User.find(filter)
                 .select(
-                    "name email sicId year whatsappNumber leetcodeUsername codeforcesUsername hackerrankUsername profilePicture role createdAt"
+                    "name email sicId year branch whatsappNumber leetcodeUsername codeforcesUsername hackerrankUsername profilePicture role createdAt"
                 )
                 .sort({ createdAt: -1 })
                 .skip(skip)
@@ -210,6 +210,7 @@ router.patch(
         const {
             name,
             year,
+            branch,
             whatsappNumber,
             leetcodeUsername,
             codeforcesUsername,
@@ -358,6 +359,10 @@ router.patch(
             changes.year = { from: user.year, to: year };
             user.year = year;
             user.yearUpdatedAt = new Date();
+        }
+        if (branch !== undefined && branch !== user.branch) {
+            changes.branch = { from: user.branch, to: branch };
+            user.branch = branch;
         }
         if (whatsappNumber !== undefined && whatsappNumber !== user.whatsappNumber) {
             changes.whatsappNumber = { from: user.whatsappNumber, to: whatsappNumber };

@@ -330,7 +330,12 @@ export default function Admin() {
                     </div>
                   </td>
                   <td className="mono">{s.sicId}</td>
-                  <td>Year {s.year}</td>
+                  <td>
+                    <div>Year {s.year}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", maxWidth: 180, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={s.branch || "Computer Science and Engineering"}>
+                      {s.branch || "Computer Science and Engineering"}
+                    </div>
+                  </td>
                   <td>{s.leetcodeUsername}</td>
                   <td>
                     <div style={{ display: "flex", gap: 8 }}>

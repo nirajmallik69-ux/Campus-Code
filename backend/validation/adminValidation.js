@@ -34,6 +34,19 @@ const adminUpdateStudentSchema = z.object({
         .max(4, "Year must be between 1 and 4")
         .optional(),
 
+    branch: z
+        .enum([
+            "Computer Science and Engineering",
+            "Electrical and Electronics Engineering",
+            "VLSI",
+            "Electronics and Communication Engineering",
+            "IMCA",
+            "MCA"
+        ], {
+            errorMap: () => ({ message: "Please select a valid branch." })
+        })
+        .optional(),
+
     whatsappNumber: z
         .string()
         .trim()

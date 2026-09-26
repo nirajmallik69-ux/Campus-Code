@@ -477,6 +477,7 @@ router.post(
             name,
             sicId,
             year,
+            branch,
             whatsappNumber,
             leetcodeUsername,
             codeforcesUsername,
@@ -567,6 +568,7 @@ router.post(
         user.name = name;
         user.sicId = sicId;
         user.year = year;
+        user.branch = branch || "Computer Science and Engineering";
         user.yearUpdatedAt = new Date();
         user.whatsappNumber = whatsappNumber;
         if (leetcodeUsername) user.leetcodeUsername = leetcodeUsername;
@@ -621,6 +623,7 @@ router.post(
                 email: user.email,
                 sicId: user.sicId,
                 year: user.year,
+                branch: user.branch || "Computer Science and Engineering",
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
@@ -680,6 +683,7 @@ router.patch(
         const {
             name,
             year,
+            branch,
             whatsappNumber,
             leetcodeUsername,
             codeforcesUsername,
@@ -693,6 +697,10 @@ router.patch(
         if (year !== undefined && year !== user.year) {
             user.year = year;
             user.yearUpdatedAt = new Date();
+        }
+
+        if (branch !== undefined) {
+            user.branch = branch;
         }
 
         if (whatsappNumber !== undefined) {
@@ -769,6 +777,7 @@ router.patch(
                 email: user.email,
                 sicId: user.sicId,
                 year: user.year,
+                branch: user.branch || "Computer Science and Engineering",
                 whatsappNumber: user.whatsappNumber,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
@@ -956,6 +965,7 @@ router.get(
                 email: user.email,
                 sicId: user.sicId,
                 year: user.year,
+                branch: user.branch || "Computer Science and Engineering",
                 whatsappNumber: user.whatsappNumber,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,

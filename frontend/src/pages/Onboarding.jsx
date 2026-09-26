@@ -8,6 +8,7 @@ import LockedField from "../components/LockedField";
 import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage } from "../lib/utils";
+import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 
 const STEPS = ["Your Identity", "Your Coding Profile", "Finish"];
 
@@ -28,6 +29,7 @@ export default function Onboarding() {
     name: "",
     sicId: "",
     year: "",
+    branch: DEFAULT_BRANCH,
     whatsappNumber: "",
     leetcodeUsername: "",
     codeforcesUsername: "",
@@ -51,6 +53,7 @@ export default function Onboarding() {
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!form.sicId.trim()) next.sicId = "SIC ID is required.";
     if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose your year.";
+    if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -97,6 +100,7 @@ export default function Onboarding() {
         name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
         sicId: form.sicId.trim().toUpperCase(),
         year: Number(form.year),
+        branch: form.branch || DEFAULT_BRANCH,
         whatsappNumber: form.whatsappNumber.trim(),
         leetcodeUsername: form.leetcodeUsername.trim() || undefined,
         codeforcesUsername: form.codeforcesUsername.trim() || undefined,
@@ -161,6 +165,17 @@ export default function Onboarding() {
                 </select>
                 {errors.year && <span className="field-error">{errors.year}</span>}
               </div>
+              <div className="field">
+                <label htmlFor="branch">Branch</label>
+                <select id="branch" className="input" value={form.branch} onChange={update("branch")}>
+                  {BRANCHES.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+                {errors.branch && <span className="field-error">{errors.branch}</span>}
+              </div>
               <Input
                 label="WhatsApp number"
                 placeholder="e.g. 9876543210"
@@ -221,6 +236,10 @@ export default function Onboarding() {
               <div className="summary-row">
                 <span>Year</span>
                 <span>Year {form.year}</span>
+              </div>
+              <div className="summary-row">
+                <span>Branch</span>
+                <span>{form.branch}</span>
               </div>
               <div className="summary-row">
                 <span>WhatsApp</span>

@@ -9,6 +9,7 @@ import LockedField from "../components/LockedField";
 import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
+import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 
 const CONTACT_ADMIN_MESSAGE =
   "This can't be changed here. Please contact an admin via the About page to make this change.";
@@ -21,6 +22,7 @@ export default function Profile() {
   const [form, setForm] = useState({
     name: user?.name || "",
     year: user?.year ? String(user.year) : "",
+    branch: user?.branch || DEFAULT_BRANCH,
     whatsappNumber: user?.whatsappNumber || "",
     leetcodeUsername: user?.leetcodeUsername || "",
     codeforcesUsername: user?.codeforcesUsername || "",
@@ -38,6 +40,7 @@ export default function Profile() {
       setForm({
         name: user.name || "",
         year: user.year ? String(user.year) : "",
+        branch: user.branch || DEFAULT_BRANCH,
         whatsappNumber: user.whatsappNumber || "",
         leetcodeUsername: user.leetcodeUsername || "",
         codeforcesUsername: user.codeforcesUsername || "",
@@ -61,6 +64,7 @@ export default function Profile() {
   const dirty =
     form.name !== (user?.name || "") ||
     form.year !== (user?.year ? String(user.year) : "") ||
+    form.branch !== (user?.branch || DEFAULT_BRANCH) ||
     form.whatsappNumber !== (user?.whatsappNumber || "") ||
     (!user?.leetcodeUsername && form.leetcodeUsername !== (user?.leetcodeUsername || "")) ||
     (!user?.codeforcesUsername && form.codeforcesUsername !== (user?.codeforcesUsername || "")) ||
@@ -70,6 +74,7 @@ export default function Profile() {
     const next = {};
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose your year.";
+    if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -81,6 +86,7 @@ export default function Profile() {
       const payload = {
         name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
         year: Number(form.year),
+        branch: form.branch || DEFAULT_BRANCH,
         whatsappNumber: form.whatsappNumber.trim()
       };
       if (!user?.leetcodeUsername && form.leetcodeUsername?.trim()) {
@@ -275,6 +281,18 @@ export default function Profile() {
                 <option value="4">Year 4</option>
               </select>
               {errors.year && <span className="field-error">{errors.year}</span>}
+            </div>
+
+            <div className="field">
+              <label htmlFor="branch">Branch</label>
+              <select id="branch" className="input" value={form.branch} onChange={update("branch")}>
+                {BRANCHES.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+              {errors.branch && <span className="field-error">{errors.branch}</span>}
             </div>
 
             <Input

@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../components/Modal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
+import { BRANCHES } from "../lib/constants";
 
 export default function AdminStudentDetail() {
   const { id } = useParams();
@@ -70,6 +71,7 @@ export default function AdminStudentDetail() {
     setForm({
       name: data.user.name || "",
       year: String(data.user.year || ""),
+      branch: data.user.branch || "Computer Science and Engineering",
       whatsappNumber: data.user.whatsappNumber || "",
       leetcodeUsername: data.user.leetcodeUsername || "",
       codeforcesUsername: data.user.codeforcesUsername || "",
@@ -101,6 +103,7 @@ export default function AdminStudentDetail() {
       await adminApi.updateStudent(id, {
         name: form.name.trim(),
         year: Number(form.year),
+        branch: form.branch,
         whatsappNumber: form.whatsappNumber.trim(),
         leetcodeUsername: form.leetcodeUsername.trim() || null,
         codeforcesUsername: form.codeforcesUsername.trim() || null,
@@ -159,7 +162,7 @@ export default function AdminStudentDetail() {
           <div style={{ flex: 1 }}>
             <h2 style={{ fontSize: 20 }}>{user.name}</h2>
             <p className="text-secondary" style={{ fontSize: 13.5 }}>
-              {user.sicId} · Year {user.year} · {user.role}
+              {user.sicId} · Year {user.year} · {user.branch || "Computer Science and Engineering"} · {user.role}
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -188,6 +191,16 @@ export default function AdminStudentDetail() {
                 <option value="4">Year 4</option>
               </select>
               {errors.year && <span className="field-error">{errors.year}</span>}
+            </div>
+            <div className="field">
+              <label htmlFor="edit-branch">Branch</label>
+              <select id="edit-branch" className="input" value={form.branch} onChange={updateField("branch")}>
+                {BRANCHES.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
             </div>
             <Input
               label="WhatsApp number"
@@ -235,6 +248,10 @@ export default function AdminStudentDetail() {
                 <Mail size={13} style={{ marginRight: 6 }} /> Email
               </span>
               <span>{user.email}</span>
+            </div>
+            <div className="summary-row">
+              <span>Branch</span>
+              <span>{user.branch || "Computer Science and Engineering"}</span>
             </div>
             <div className="summary-row">
               <span>

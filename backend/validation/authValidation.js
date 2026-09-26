@@ -23,6 +23,15 @@ const verifyOtpSchema = z.object({
         })
 });
 
+const ALLOWED_BRANCHES = [
+    "Computer Science and Engineering",
+    "Electrical and Electronics Engineering",
+    "VLSI",
+    "Electronics and Communication Engineering",
+    "IMCA",
+    "MCA"
+];
+
 const completeProfileSchema = z.object({
     name: z
         .string()
@@ -46,6 +55,12 @@ const completeProfileSchema = z.object({
         .int("Year must be an integer")
         .min(1, "Year must be between 1 and 4")
         .max(4, "Year must be between 1 and 4"),
+
+    branch: z
+        .enum(ALLOWED_BRANCHES, {
+            errorMap: () => ({ message: "Please select a valid branch." })
+        })
+        .default("Computer Science and Engineering"),
 
     whatsappNumber: z
         .string()
@@ -98,6 +113,12 @@ const updateProfileSchema = z.object({
         .max(4, "Year must be between 1 and 4")
         .optional(),
 
+    branch: z
+        .enum(ALLOWED_BRANCHES, {
+            errorMap: () => ({ message: "Please select a valid branch." })
+        })
+        .optional(),
+
     whatsappNumber: z
         .string()
         .trim()
@@ -124,6 +145,7 @@ const updateProfileSchema = z.object({
 });
 
 module.exports = {
+    ALLOWED_BRANCHES,
     sendOtpSchema,
     verifyOtpSchema,
     completeProfileSchema,

@@ -70,6 +70,7 @@ export default function PublicStudent() {
   const {
     name,
     year,
+    branch = data.user?.branch || "Computer Science and Engineering",
     leetcodeUsername,
     codeforcesUsername,
     hackerrankUsername,
@@ -93,15 +94,15 @@ export default function PublicStudent() {
           <Avatar src={profilePicture} name={name} size={72} />
           <h1 style={{ marginTop: 12 }}>{name}</h1>
           <p className="sic-tag">
-            {sicId} · Year {year}
+            {sicId} · Year {year} · {branch}
           </p>
 
           <div className="rank-badges" style={{ marginTop: 14 }}>
             <span className="badge badge-gold">
-              <Trophy size={13} /> Campus {formatOrdinalRank(ranking?.campusRank)}
+              <Trophy size={13} /> Campus Rank #{ranking?.campusRank || "—"} ({formatOrdinalRank(ranking?.campusRank)})
             </span>
             <span className="badge badge-accent">
-              <Users size={13} /> Year {formatOrdinalRank(ranking?.yearRank)}
+              <Users size={13} /> Batch Rank #{ranking?.yearRank || "—"} (in Year {year})
             </span>
           </div>
 
@@ -160,7 +161,7 @@ export default function PublicStudent() {
             />
             <StatCard
               icon={Users}
-              label="Year Rank"
+              label={`Year ${year} Batch Rank`}
               value={formatOrdinalRank(ranking?.yearRank)}
               accent="var(--accent)"
             />

@@ -124,7 +124,7 @@ export default function Dashboard() {
       <Reveal delay={60}>
         <div className="stat-grid">
           <StatCard icon={Trophy} label="Campus Rank" value={formatOrdinalRank(ranking?.campusRank)} accent="var(--gold)" />
-          <StatCard icon={Users} label="Year Rank" value={formatOrdinalRank(ranking?.yearRank)} accent="var(--violet)" />
+          <StatCard icon={Users} label={user?.year ? `Year ${user.year} Batch Rank` : "Batch Rank"} value={formatOrdinalRank(ranking?.yearRank)} accent="var(--violet)" />
           <StatCard icon={Zap} label="Campus Points" value={formatNumber(totalPoints)} accent="var(--accent)" />
           <StatCard icon={ListChecks} label="Total Solved" value={formatNumber(totalSolved)} accent="var(--success)" />
         </div>

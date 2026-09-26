@@ -53,6 +53,20 @@ const userSchema = new mongoose.Schema(
             default: null
         },
 
+        branch: {
+            type: String,
+            required: false,
+            enum: [
+                "Computer Science and Engineering",
+                "Electrical and Electronics Engineering",
+                "VLSI",
+                "Electronics and Communication Engineering",
+                "IMCA",
+                "MCA"
+            ],
+            default: "Computer Science and Engineering"
+        },
+
         whatsappNumber: {
             type: String,
             required: false,

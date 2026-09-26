@@ -113,8 +113,14 @@ const syncUserIndexes = async () => {
 const connectDB = async () => {
     try {
         await mongoose.connect(process.env.MONGO_URI);
-        console.log("MongoDB connected successfully.");
         await syncUserIndexes();
+
+        // Ensure all existing students have default branch set to "Computer Science and Engineering"
+        const User = require("../models/User");
+        await User.updateMany(
+            { $or: [{ branch: { $exists: false } }, { branch: null }, { branch: "" }] },
+            { $set: { branch: "Computer Science and Engineering" } }
+        ).catch(() => {});
     } catch (error) {
         console.error("MongoDB connection failed:", error.message);
         process.exit(1);
