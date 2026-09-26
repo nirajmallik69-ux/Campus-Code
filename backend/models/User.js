@@ -29,8 +29,6 @@ const userSchema = new mongoose.Schema(
         sicId: {
             type: String,
             required: false,
-            unique: true,
-            sparse: true,
             uppercase: true,
             trim: true
         },
@@ -64,8 +62,6 @@ const userSchema = new mongoose.Schema(
         leetcodeUsername: {
             type: String,
             required: false,
-            unique: true,
-            sparse: true,
             trim: true
         },
 
@@ -89,6 +85,23 @@ const userSchema = new mongoose.Schema(
             type: Date,
             default: Date.now
         }
+    }
+);
+
+// Use partial unique indexes so null/missing values during onboarding do not collide
+userSchema.index(
+    { sicId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { sicId: { $type: "string" } }
+    }
+);
+
+userSchema.index(
+    { leetcodeUsername: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { leetcodeUsername: { $type: "string" } }
     }
 );
 

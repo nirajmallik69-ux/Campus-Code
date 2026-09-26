@@ -401,10 +401,18 @@ router.post(
 
 
         if (!user) {
-
-            user = await User.create({
-                email
-            });
+            try {
+                user = await User.create({
+                    email
+                });
+            } catch (createErr) {
+                if (createErr.code === 11000) {
+                    user = await User.findOne({ email });
+                }
+                if (!user) {
+                    throw createErr;
+                }
+            }
         }
 
 
