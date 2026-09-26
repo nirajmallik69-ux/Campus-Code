@@ -80,6 +80,15 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
         },
         {
             $addFields: {
+                lcEasy: { $ifNull: ["$lcDoc.easySolved", 0] },
+                lcMed: { $ifNull: ["$lcDoc.mediumSolved", 0] },
+                lcHard: { $ifNull: ["$lcDoc.hardSolved", 0] },
+                cfEasy: { $ifNull: ["$cfDoc.easySolved", 0] },
+                cfMed: { $ifNull: ["$cfDoc.mediumSolved", 0] },
+                cfHard: { $ifNull: ["$cfDoc.hardSolved", 0] },
+                hrEasy: { $ifNull: ["$hrDoc.easySolved", 0] },
+                hrMed: { $ifNull: ["$hrDoc.mediumSolved", 0] },
+                hrHard: { $ifNull: ["$hrDoc.hardSolved", 0] },
                 leetcodePoints: { $ifNull: ["$lcDoc.leetcodePoints", 0] },
                 codeforcesPoints: { $ifNull: ["$cfDoc.codeforcesPoints", 0] },
                 hackerrankPoints: { $ifNull: ["$hrDoc.hackerrankPoints", 0] },
@@ -95,6 +104,15 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
                 },
                 totalSolved: {
                     $add: ["$leetcodeSolved", "$codeforcesSolved", "$hackerrankSolved"]
+                },
+                totalEasy: {
+                    $add: ["$lcEasy", "$cfEasy", "$hrEasy"]
+                },
+                totalMed: {
+                    $add: ["$lcMed", "$cfMed", "$hrMed"]
+                },
+                totalHard: {
+                    $add: ["$lcHard", "$cfHard", "$hrHard"]
                 }
             }
         }
@@ -139,41 +157,76 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                 leetcodeUsername: 1,
                 codeforcesUsername: 1,
                 hackerrankUsername: 1,
-                totalSolved: 1,
-                totalPoints: 1,
-                points: "$totalPoints", // backwards-compatible alias
+                totalSolved: platform === "codeforces"
+                    ? "$codeforcesSolved"
+                    : platform === "hackerrank"
+                    ? "$hackerrankSolved"
+                    : platform === "leetcode"
+                    ? "$leetcodeSolved"
+                    : "$totalSolved",
+                totalPoints: platform === "codeforces"
+                    ? "$codeforcesPoints"
+                    : platform === "hackerrank"
+                    ? "$hackerrankPoints"
+                    : platform === "leetcode"
+                    ? "$leetcodePoints"
+                    : "$totalPoints",
+                points: platform === "codeforces"
+                    ? "$codeforcesPoints"
+                    : platform === "hackerrank"
+                    ? "$hackerrankPoints"
+                    : platform === "leetcode"
+                    ? "$leetcodePoints"
+                    : "$totalPoints",
                 leetcodePoints: 1,
                 codeforcesPoints: 1,
                 hackerrankPoints: 1,
+                easySolved: platform === "codeforces"
+                    ? "$cfEasy"
+                    : platform === "hackerrank"
+                    ? "$hrEasy"
+                    : platform === "leetcode"
+                    ? "$lcEasy"
+                    : "$totalEasy",
+                mediumSolved: platform === "codeforces"
+                    ? "$cfMed"
+                    : platform === "hackerrank"
+                    ? "$hrMed"
+                    : platform === "leetcode"
+                    ? "$lcMed"
+                    : "$totalMed",
+                hardSolved: platform === "codeforces"
+                    ? "$cfHard"
+                    : platform === "hackerrank"
+                    ? "$hrHard"
+                    : platform === "leetcode"
+                    ? "$lcHard"
+                    : "$totalHard",
                 leetcode: {
-                    totalSolved: { $ifNull: ["$lcDoc.totalSolved", 0] },
-                    easySolved: { $ifNull: ["$lcDoc.easySolved", 0] },
-                    mediumSolved: { $ifNull: ["$lcDoc.mediumSolved", 0] },
-                    hardSolved: { $ifNull: ["$lcDoc.hardSolved", 0] },
-                    points: { $ifNull: ["$lcDoc.leetcodePoints", 0] },
+                    totalSolved: "$leetcodeSolved",
+                    easySolved: "$lcEasy",
+                    mediumSolved: "$lcMed",
+                    hardSolved: "$lcHard",
+                    points: "$leetcodePoints",
                     rank: "$lcDoc.leetcodeRank"
                 },
                 codeforces: {
-                    totalSolved: { $ifNull: ["$cfDoc.totalSolved", 0] },
-                    easySolved: { $ifNull: ["$cfDoc.easySolved", 0] },
-                    mediumSolved: { $ifNull: ["$cfDoc.mediumSolved", 0] },
-                    hardSolved: { $ifNull: ["$cfDoc.hardSolved", 0] },
-                    points: { $ifNull: ["$cfDoc.codeforcesPoints", 0] },
+                    totalSolved: "$codeforcesSolved",
+                    easySolved: "$cfEasy",
+                    mediumSolved: "$cfMed",
+                    hardSolved: "$cfHard",
+                    points: "$codeforcesPoints",
                     rating: { $ifNull: ["$cfDoc.rating", 0] },
                     rank: "$cfDoc.rank"
                 },
                 hackerrank: {
-                    totalSolved: { $ifNull: ["$hrDoc.totalSolved", 0] },
-                    easySolved: { $ifNull: ["$hrDoc.easySolved", 0] },
-                    mediumSolved: { $ifNull: ["$hrDoc.mediumSolved", 0] },
-                    hardSolved: { $ifNull: ["$hrDoc.hardSolved", 0] },
-                    points: { $ifNull: ["$hrDoc.hackerrankPoints", 0] },
+                    totalSolved: "$hackerrankSolved",
+                    easySolved: "$hrEasy",
+                    mediumSolved: "$hrMed",
+                    hardSolved: "$hrHard",
+                    points: "$hackerrankPoints",
                     badgesCount: { $ifNull: ["$hrDoc.badgesCount", 0] }
                 },
-                // Backwards-compatible LeetCode stats for existing UI rows:
-                easySolved: { $ifNull: ["$lcDoc.easySolved", 0] },
-                mediumSolved: { $ifNull: ["$lcDoc.mediumSolved", 0] },
-                hardSolved: { $ifNull: ["$lcDoc.hardSolved", 0] },
                 leetcodeRank: "$lcDoc.leetcodeRank"
             }
         }

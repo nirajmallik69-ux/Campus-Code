@@ -190,93 +190,99 @@ router.get(
             });
         }
 
-
-        // Find LeetCode statistics
-        const stats =
-            await LeetCodeStats.findOne({
-                userId: user._id
-            }).select("-__v");
-
-
-        if (!stats) {
-            return res.status(404).json({
-                message:
-                    "LeetCode stats not found."
-            });
-        }
-
-        // If newly registered student has not been synced yet, sync now
-        if (!stats.lastUpdated) {
-            await syncStudentStats(stats, { force: true });
-        }
-
-
-        // Dashboard needs campus + year rank alongside the raw
-        // stats - reuse the same rank logic the public profile
-        // and leaderboard /me endpoint use, instead of
-        // duplicating the aggregation here.
-        const [campusRank, yearRank] = await Promise.all([
-            getCampusRank(stats, user),
-            getYearRank(stats, user)
+        // Find stats for all platforms
+        let [lcStats, cfStats, hrStats] = await Promise.all([
+            LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
+            CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
+            HackerRankStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
+        // If handles are set but stats doc does not exist yet or never synced, create and sync
+        if (user.leetcodeUsername && !lcStats) {
+            lcStats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
+            await syncStudentStats(lcStats, { force: true }).catch(() => {});
+        } else if (lcStats && !lcStats.lastUpdated) {
+            await syncStudentStats(lcStats, { force: true }).catch(() => {});
+        }
+
+        if (user.codeforcesUsername && !cfStats) {
+            cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
+            await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
+        } else if (cfStats && !cfStats.lastUpdated) {
+            await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
+        }
+
+        if (user.hackerrankUsername && !hrStats) {
+            hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
+            await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
+        } else if (hrStats && !hrStats.lastUpdated) {
+            await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
+        }
+
+        const lcPoints = lcStats?.leetcodePoints || 0;
+        const cfPoints = cfStats?.codeforcesPoints || 0;
+        const hrPoints = hrStats?.hackerrankPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints;
+        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0);
+
+        // Dashboard ranks using composite points
+        const [campusRank, yearRank] = await Promise.all([
+            getCampusRank(null, user),
+            getYearRank(null, user)
+        ]);
 
         return res.json({
-
             user: {
-
                 name: user.name,
-
                 email: user.email,
-
                 sicId: user.sicId,
-
                 year: user.year,
-
-                whatsappNumber:
-                    user.whatsappNumber,
-
-                leetcodeUsername:
-                    user.leetcodeUsername,
-
-                profilePicture:
-                    user.profilePicture,
-
+                whatsappNumber: user.whatsappNumber,
+                leetcodeUsername: user.leetcodeUsername,
+                codeforcesUsername: user.codeforcesUsername,
+                hackerrankUsername: user.hackerrankUsername,
+                profilePicture: user.profilePicture,
                 role: user.role
             },
-
-
-            leetcode: {
-
-                totalSolved:
-                    stats.totalSolved,
-
-                easySolved:
-                    stats.easySolved,
-
-                mediumSolved:
-                    stats.mediumSolved,
-
-                hardSolved:
-                    stats.hardSolved,
-
-                points:
-                    stats.leetcodePoints,
-
-                leetcodeRank:
-                    stats.leetcodeRank,
-
-                lastUpdated:
-                    stats.lastUpdated
-            },
-
-
+            totalPoints,
+            totalSolved,
+            points: totalPoints,
             ranking: {
-
                 campusRank,
-
                 yearRank
-            }
+            },
+            leetcode: lcStats ? {
+                totalSolved: lcStats.totalSolved,
+                easySolved: lcStats.easySolved,
+                mediumSolved: lcStats.mediumSolved,
+                hardSolved: lcStats.hardSolved,
+                points: lcStats.leetcodePoints,
+                leetcodeRank: lcStats.leetcodeRank,
+                lastUpdated: lcStats.lastUpdated
+            } : null,
+            codeforces: cfStats ? {
+                totalSolved: cfStats.totalSolved,
+                easySolved: cfStats.easySolved,
+                mediumSolved: cfStats.mediumSolved,
+                hardSolved: cfStats.hardSolved,
+                points: cfStats.codeforcesPoints,
+                rating: cfStats.rating,
+                maxRating: cfStats.maxRating,
+                rank: cfStats.rank,
+                maxRank: cfStats.maxRank,
+                lastUpdated: cfStats.lastUpdated
+            } : null,
+            hackerrank: hrStats ? {
+                totalSolved: hrStats.totalSolved,
+                easySolved: hrStats.easySolved,
+                mediumSolved: hrStats.mediumSolved,
+                hardSolved: hrStats.hardSolved,
+                points: hrStats.hackerrankPoints,
+                badgesCount: hrStats.badgesCount,
+                starsCount: hrStats.starsCount,
+                ranking: hrStats.ranking,
+                lastUpdated: hrStats.lastUpdated
+            } : null
         });
     })
 );

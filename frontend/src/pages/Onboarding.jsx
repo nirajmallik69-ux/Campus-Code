@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Check, ChevronRight, ChevronLeft } from "lucide-react";
+import { Check, ChevronRight, ChevronLeft, AlertTriangle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import Input from "../components/Input";
 import LockedField from "../components/LockedField";
 import Button from "../components/Button";
+import Modal from "../components/Modal";
 import { friendlyErrorMessage } from "../lib/utils";
 
 const STEPS = ["Your Identity", "Your Coding Profile", "Finish"];
@@ -21,6 +22,7 @@ export default function Onboarding() {
   const [apiError, setApiError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState("");
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -77,12 +79,17 @@ export default function Onboarding() {
 
   const goBack = () => setStep((s) => Math.max(s - 1, 0));
 
-  const handleSubmit = async () => {
+  const handleInitiateSubmit = () => {
     if (!termsAccepted) {
       setTermsError("You must agree to the Terms & Conditions to continue.");
       return;
     }
     setTermsError("");
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmSubmit = async () => {
+    setConfirmOpen(false);
     setSubmitting(true);
     setApiError("");
     try {
@@ -279,13 +286,96 @@ export default function Onboarding() {
                 Continue <ChevronRight size={16} />
               </Button>
             ) : (
-              <Button variant="primary" onClick={handleSubmit} loading={submitting}>
+              <Button variant="primary" onClick={handleInitiateSubmit} loading={submitting}>
                 Complete Profile
               </Button>
             )}
           </div>
         </div>
       </div>
+
+      <Modal open={confirmOpen} onClose={() => !submitting && setConfirmOpen(false)}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "50%",
+              background: "rgba(234, 179, 8, 0.15)",
+              color: "#eab308",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0
+            }}
+          >
+            <AlertTriangle size={24} />
+          </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Confirm Coding Usernames</h3>
+            <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-muted)" }}>Please verify your handles carefully</p>
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: "rgba(234, 179, 8, 0.08)",
+            border: "1px solid rgba(234, 179, 8, 0.25)",
+            borderRadius: "var(--radius-md)",
+            padding: "12px 14px",
+            marginBottom: 16,
+            fontSize: 13,
+            color: "var(--text-primary)",
+            lineHeight: 1.55
+          }}
+        >
+          ⚠️ <strong>Permanent Lock Warning:</strong> Once submitted, your coding usernames are <strong>permanently locked</strong> to your account. You will not be able to edit them yourself, and any changes will require contacting an administrator.
+        </div>
+
+        <div
+          style={{
+            background: "var(--surface-3)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "var(--radius-md)",
+            padding: "12px 16px",
+            marginBottom: 20
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
+              <span>🟧</span> LeetCode
+            </span>
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.leetcodeUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {form.leetcodeUsername.trim() || "(None)"}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
+              <span>🟦</span> Codeforces
+            </span>
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.codeforcesUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {form.codeforcesUsername.trim() || "(None)"}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5 }}>
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
+              <span>🟩</span> HackerRank
+            </span>
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.hackerrankUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {form.hackerrankUsername.trim() || "(None)"}
+            </span>
+          </div>
+        </div>
+
+        <div className="modal-actions">
+          <Button variant="ghost" onClick={() => setConfirmOpen(false)} disabled={submitting}>
+            Back to Edit
+          </Button>
+          <Button variant="primary" onClick={handleConfirmSubmit} loading={submitting}>
+            Confirm & Submit
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

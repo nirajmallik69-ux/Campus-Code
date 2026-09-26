@@ -68,7 +68,7 @@ function HeroPreview() {
               <div className="preview-name">{student.name}</div>
             </div>
             <span className="preview-points">
-              <AnimatedNumber value={student.leetcodePoints} /> pts
+              <AnimatedNumber value={student.totalPoints ?? student.points ?? student.leetcodePoints} /> pts
             </span>
           </div>
         ))}
@@ -88,7 +88,7 @@ function LiveNumbers() {
       .then((data) => {
         if (cancelled) return;
         setTotalStudents(data.totalStudents ?? 0);
-        setTopScore(data.leaderboard?.[0]?.leetcodePoints ?? 0);
+        setTopScore(data.leaderboard?.[0]?.totalPoints ?? data.leaderboard?.[0]?.points ?? data.leaderboard?.[0]?.leetcodePoints ?? 0);
       })
       .catch(() => {
         if (!cancelled) {

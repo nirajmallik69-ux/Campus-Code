@@ -45,13 +45,14 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 - **Codeforces REST API Integration**:
   - Official Codeforces API (`user.info`, `user.status`) with deduplicated AC problem tracking and rating tier classification.
   - Points:
-    $$\text{Codeforces Points} = (\text{Easy [<1200]} \times 1) + (\text{Medium [1200–1699]} \times 2) + (\text{Hard [\ge 1700]} \times 3)$$
-- **HackerRank Profile Integration**:
-  - Public profile scraping for solved challenges, earned badges, stars, and verified certificates.
+    $$\text{Codeforces Points} = (\text{Easy [\le 1200]} \times 1) + (\text{Medium [1201–1699]} \times 2) + (\text{Hard [\ge 1700]} \times 3)$$
+- **HackerRank REST API Integration**:
+  - Direct HackerRank REST API (`/badges`, `/scores_elo`, `/profile`) for verified challenges, badges, and stars.
   - Points:
     $$\text{HackerRank Points} = (\text{Easy} \times 1) + (\text{Medium} \times 2) + (\text{Hard} \times 3) + (\text{Badges} \times 5) + (\text{Stars} \times 2)$$
 - **Composite Score**: Overall leaderboard rank is determined by the total points across all linked platforms.
 - **Immediate First-Time Sync**: When a student links a profile, their stats sync immediately so their profile and dashboard display live numbers from day one.
+- **Pre-Registration Confirmation**: Onboarding and profile settings feature verification modals warning that platform handles are locked and can only be altered by an admin.
 
 ---
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Save } from "lucide-react";
+import { Camera, Save, AlertTriangle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { studentApi } from "../lib/api";
@@ -7,6 +7,7 @@ import Avatar from "../components/Avatar";
 import Input from "../components/Input";
 import LockedField from "../components/LockedField";
 import Button from "../components/Button";
+import Modal from "../components/Modal";
 import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
 
 const CONTACT_ADMIN_MESSAGE =
@@ -29,6 +30,8 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingHandles, setPendingHandles] = useState([]);
 
   useEffect(() => {
     if (user) {
@@ -72,10 +75,7 @@ export default function Profile() {
     return Object.keys(next).length === 0;
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-
+  const performSave = async () => {
     setSaving(true);
     try {
       const payload = {
@@ -100,7 +100,32 @@ export default function Profile() {
       toast.error(friendlyErrorMessage(err, "Unable to update your profile right now."));
     } finally {
       setSaving(false);
+      setConfirmOpen(false);
     }
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+
+    const newHandles = [];
+    if (!user?.leetcodeUsername && form.leetcodeUsername?.trim()) {
+      newHandles.push({ platform: "LeetCode", icon: "🟧", username: form.leetcodeUsername.trim() });
+    }
+    if (!user?.codeforcesUsername && form.codeforcesUsername?.trim()) {
+      newHandles.push({ platform: "Codeforces", icon: "🟦", username: form.codeforcesUsername.trim() });
+    }
+    if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
+      newHandles.push({ platform: "HackerRank", icon: "🟩", username: form.hackerrankUsername.trim() });
+    }
+
+    if (newHandles.length > 0) {
+      setPendingHandles(newHandles);
+      setConfirmOpen(true);
+      return;
+    }
+
+    performSave();
   };
 
   const handlePickFile = () => fileInputRef.current?.click();
@@ -265,6 +290,85 @@ export default function Profile() {
           </Button>
         </form>
       </div>
+
+      <Modal open={confirmOpen} onClose={() => !saving && setConfirmOpen(false)}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "50%",
+              background: "rgba(234, 179, 8, 0.15)",
+              color: "#eab308",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0
+            }}
+          >
+            <AlertTriangle size={24} />
+          </div>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Confirm Coding Usernames</h3>
+            <p style={{ margin: 0, fontSize: 12.5, color: "var(--text-muted)" }}>Permanent lock confirmation</p>
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: "rgba(234, 179, 8, 0.08)",
+            border: "1px solid rgba(234, 179, 8, 0.25)",
+            borderRadius: "var(--radius-md)",
+            padding: "12px 14px",
+            marginBottom: 16,
+            fontSize: 13,
+            color: "var(--text-primary)",
+            lineHeight: 1.55
+          }}
+        >
+          ⚠️ <strong>Permanent Lock Warning:</strong> Once saved, these newly entered username(s) will be <strong>permanently locked</strong> to your account. You will not be able to edit them yourself, and any changes will require contacting an administrator.
+        </div>
+
+        <div
+          style={{
+            background: "var(--surface-3)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "var(--radius-md)",
+            padding: "12px 16px",
+            marginBottom: 20
+          }}
+        >
+          {pendingHandles.map((h, idx) => (
+            <div
+              key={h.platform}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                padding: "8px 0",
+                fontSize: 13.5,
+                borderBottom: idx < pendingHandles.length - 1 ? "1px solid var(--border-subtle)" : "none"
+              }}
+            >
+              <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
+                <span>{h.icon}</span> {h.platform}
+              </span>
+              <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}>
+                {h.username}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="modal-actions">
+          <Button variant="ghost" onClick={() => setConfirmOpen(false)} disabled={saving}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={performSave} loading={saving}>
+            Confirm & Save
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

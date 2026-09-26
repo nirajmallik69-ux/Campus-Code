@@ -575,33 +575,43 @@ router.post(
 
         await user.save();
 
-        // Initialize and sync stats documents asynchronously
+        // Initialize and sync stats documents across platforms
+        const syncPromises = [];
+
         if (user.leetcodeUsername) {
-            LeetCodeStats.create({
-                userId: user._id,
-                leetcodeUsername: user.leetcodeUsername
-            }).then((stats) => syncStudentStats(stats, { force: true })).catch((e) => {
-                console.error(`Initial LeetCode sync error for ${user.leetcodeUsername}:`, e.message);
-            });
+            syncPromises.push(
+                LeetCodeStats.create({
+                    userId: user._id,
+                    leetcodeUsername: user.leetcodeUsername
+                }).then((stats) => syncStudentStats(stats, { force: true })).catch((e) => {
+                    console.error(`Initial LeetCode sync error for ${user.leetcodeUsername}:`, e.message);
+                })
+            );
         }
 
         if (user.codeforcesUsername) {
-            CodeforcesStats.create({
-                userId: user._id,
-                codeforcesUsername: user.codeforcesUsername
-            }).then((stats) => syncStudentCodeforcesStats(stats, { force: true })).catch((e) => {
-                console.error(`Initial Codeforces sync error for ${user.codeforcesUsername}:`, e.message);
-            });
+            syncPromises.push(
+                CodeforcesStats.create({
+                    userId: user._id,
+                    codeforcesUsername: user.codeforcesUsername
+                }).then((stats) => syncStudentCodeforcesStats(stats, { force: true })).catch((e) => {
+                    console.error(`Initial Codeforces sync error for ${user.codeforcesUsername}:`, e.message);
+                })
+            );
         }
 
         if (user.hackerrankUsername) {
-            HackerRankStats.create({
-                userId: user._id,
-                hackerrankUsername: user.hackerrankUsername
-            }).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
-                console.error(`Initial HackerRank sync error for ${user.hackerrankUsername}:`, e.message);
-            });
+            syncPromises.push(
+                HackerRankStats.create({
+                    userId: user._id,
+                    hackerrankUsername: user.hackerrankUsername
+                }).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
+                    console.error(`Initial HackerRank sync error for ${user.hackerrankUsername}:`, e.message);
+                })
+            );
         }
+
+        await Promise.allSettled(syncPromises);
 
         return res.status(201).json({
             message: "Profile created successfully.",
@@ -689,6 +699,8 @@ router.patch(
             user.whatsappNumber = whatsappNumber;
         }
 
+        const syncPromises = [];
+
         // If LeetCode username wasn't set yet, allow initial link
         if (!user.leetcodeUsername && leetcodeUsername) {
             const existingLc = await User.findOne({
@@ -699,11 +711,13 @@ router.patch(
                 return res.status(409).json({ message: "LeetCode username is already registered." });
             }
             user.leetcodeUsername = leetcodeUsername;
-            LeetCodeStats.findOneAndUpdate(
-                { userId: user._id },
-                { $set: { leetcodeUsername } },
-                { upsert: true, new: true }
-            ).then((doc) => syncStudentStats(doc, { force: true })).catch(() => {});
+            syncPromises.push(
+                LeetCodeStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { leetcodeUsername } },
+                    { upsert: true, new: true }
+                ).then((doc) => syncStudentStats(doc, { force: true })).catch(() => {})
+            );
         }
 
         // If Codeforces username wasn't set yet, allow initial link
@@ -716,11 +730,13 @@ router.patch(
                 return res.status(409).json({ message: "Codeforces username is already registered." });
             }
             user.codeforcesUsername = codeforcesUsername;
-            CodeforcesStats.findOneAndUpdate(
-                { userId: user._id },
-                { $set: { codeforcesUsername } },
-                { upsert: true, new: true }
-            ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {});
+            syncPromises.push(
+                CodeforcesStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { codeforcesUsername } },
+                    { upsert: true, new: true }
+                ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {})
+            );
         }
 
         // If HackerRank username wasn't set yet, allow initial link
@@ -733,14 +749,17 @@ router.patch(
                 return res.status(409).json({ message: "HackerRank username is already registered." });
             }
             user.hackerrankUsername = hackerrankUsername;
-            HackerRankStats.findOneAndUpdate(
-                { userId: user._id },
-                { $set: { hackerrankUsername } },
-                { upsert: true, new: true }
-            ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {});
+            syncPromises.push(
+                HackerRankStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { hackerrankUsername } },
+                    { upsert: true, new: true }
+                ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {})
+            );
         }
 
         await user.save();
+        await Promise.allSettled(syncPromises);
 
         return res.json({
             message: "Profile updated successfully.",

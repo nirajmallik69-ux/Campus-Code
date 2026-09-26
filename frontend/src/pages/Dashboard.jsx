@@ -34,19 +34,20 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
   const toast = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
+  const [activePlatform, setActivePlatform] = useState("leetcode");
 
-  const handleSync = async ()=>{
+  const handleSync = async () => {
     setIsSyncing(true);
     try {
       const result = await studentApi.sync();
       setData(result);
-      toast.success("Leetcode Status Successfully synced")
+      toast.success("Stats successfully synced!");
     } catch (err) {
-      toast.error(friendlyErrorMessage(err, "Something went wrong while syncing leetcode status"))
+      toast.error(friendlyErrorMessage(err, "Something went wrong while syncing your stats"));
     } finally {
       setIsSyncing(false);
     }
-  }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,6 +55,11 @@ export default function Dashboard() {
     try {
       const result = await studentApi.me();
       setData(result);
+      if (!result?.leetcode && result?.codeforces) {
+        setActivePlatform("codeforces");
+      } else if (!result?.leetcode && !result?.codeforces && result?.hackerrank) {
+        setActivePlatform("hackerrank");
+      }
     } catch (err) {
       setError(friendlyErrorMessage(err, "Something went wrong while loading your dashboard."));
     } finally {
@@ -86,13 +92,24 @@ export default function Dashboard() {
     );
   }
 
-  const { user, leetcode, ranking } = data;
-  const totalSolved = leetcode?.totalSolved || 0;
-  const easy = leetcode?.easySolved || 0;
-  const medium = leetcode?.mediumSolved || 0;
-  const hard = leetcode?.hardSolved || 0;
+  const { user, leetcode, codeforces, hackerrank, ranking } = data;
+  const totalSolved = data.totalSolved != null ? data.totalSolved : (leetcode?.totalSolved || 0);
+  const totalPoints = data.totalPoints ?? data.points ?? leetcode?.points ?? 0;
 
-  const pct = (n) => (totalSolved > 0 ? Math.round((n / totalSolved) * 100) : 0);
+  const platforms = [
+    leetcode && { id: "leetcode", label: "LeetCode", icon: "🟧", stats: leetcode },
+    codeforces && { id: "codeforces", label: "Codeforces", icon: "🟦", stats: codeforces },
+    hackerrank && { id: "hackerrank", label: "HackerRank", icon: "🟩", stats: hackerrank }
+  ].filter(Boolean);
+
+  const currentPlatform = platforms.find((p) => p.id === activePlatform) || platforms[0];
+  const pStats = currentPlatform?.stats;
+  const pTotal = pStats?.totalSolved || 0;
+  const pEasy = pStats?.easySolved || 0;
+  const pMedium = pStats?.mediumSolved || 0;
+  const pHard = pStats?.hardSolved || 0;
+  const pct = (n) => (pTotal > 0 ? Math.round((n / pTotal) * 100) : 0);
+  const lastSyncTime = leetcode?.lastUpdated || codeforces?.lastUpdated || hackerrank?.lastUpdated;
 
   return (
     <div className="page container">
@@ -108,7 +125,7 @@ export default function Dashboard() {
         <div className="stat-grid">
           <StatCard icon={Trophy} label="Campus Rank" value={formatOrdinalRank(ranking?.campusRank)} accent="var(--gold)" />
           <StatCard icon={Users} label="Year Rank" value={formatOrdinalRank(ranking?.yearRank)} accent="var(--violet)" />
-          <StatCard icon={Zap} label="LeetCode Points" value={formatNumber(leetcode?.points)} accent="var(--accent)" />
+          <StatCard icon={Zap} label="Campus Points" value={formatNumber(totalPoints)} accent="var(--accent)" />
           <StatCard icon={ListChecks} label="Total Solved" value={formatNumber(totalSolved)} accent="var(--success)" />
         </div>
       </Reveal>
@@ -116,11 +133,45 @@ export default function Dashboard() {
       <Reveal delay={120}>
         <div className="dashboard-grid">
           <div className="card card-padded">
-            <div className="flex-between">
-              <h2 style={{ fontSize: 18 }}>LeetCode Statistics</h2>
-              {leetcode?.leetcodeRank != null && (
+            <div className="flex-between" style={{ flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+              {platforms.length > 1 ? (
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  {platforms.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setActivePlatform(p.id)}
+                      className={`btn btn-sm ${activePlatform === p.id ? "btn-primary" : "btn-secondary"}`}
+                      style={{
+                        borderRadius: 9999,
+                        padding: "5px 14px",
+                        fontSize: 13,
+                        fontWeight: activePlatform === p.id ? 600 : 400
+                      }}
+                    >
+                      <span>{p.icon}</span> {p.label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <h2 style={{ fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}>
+                  <span>{currentPlatform?.icon || "🟧"}</span> {currentPlatform?.label || "LeetCode"} Statistics
+                </h2>
+              )}
+
+              {activePlatform === "leetcode" && leetcode?.leetcodeRank != null && (
                 <span className="badge">
                   <Globe2 size={12} /> Global Rank #{formatNumber(leetcode.leetcodeRank)}
+                </span>
+              )}
+              {activePlatform === "codeforces" && codeforces?.rating != null && (
+                <span className="badge">
+                  Rating: {codeforces.rating} {codeforces.rank ? `(${codeforces.rank})` : ""}
+                </span>
+              )}
+              {activePlatform === "hackerrank" && (hackerrank?.badgesCount != null || hackerrank?.starsCount != null) && (
+                <span className="badge">
+                  {hackerrank.badgesCount || 0} Badges · {hackerrank.starsCount || 0} Stars
                 </span>
               )}
             </div>
@@ -128,28 +179,28 @@ export default function Dashboard() {
             <div className="leetcode-stats-grid">
               <div className="card solved-stat easy">
                 <div className="solved-value">
-                  <AnimatedNumber value={easy} />
+                  <AnimatedNumber value={pEasy} />
                 </div>
                 <div className="solved-label">Easy</div>
-                <ProgressBar targetPct={pct(easy)} color="var(--success)" />
+                <ProgressBar targetPct={pct(pEasy)} color="var(--success)" />
               </div>
               <div className="card solved-stat medium">
                 <div className="solved-value">
-                  <AnimatedNumber value={medium} />
+                  <AnimatedNumber value={pMedium} />
                 </div>
                 <div className="solved-label">Medium</div>
-                <ProgressBar targetPct={pct(medium)} color="var(--warning)" />
+                <ProgressBar targetPct={pct(pMedium)} color="var(--warning)" />
               </div>
               <div className="card solved-stat hard">
                 <div className="solved-value">
-                  <AnimatedNumber value={hard} />
+                  <AnimatedNumber value={pHard} />
                 </div>
                 <div className="solved-label">Hard</div>
-                <ProgressBar targetPct={pct(hard)} color="var(--danger)" />
+                <ProgressBar targetPct={pct(pHard)} color="var(--danger)" />
               </div>
               <div className="card solved-stat total">
                 <div className="solved-value">
-                  <AnimatedNumber value={totalSolved} />
+                  <AnimatedNumber value={pTotal} />
                 </div>
                 <div className="solved-label">Total</div>
                 <ProgressBar targetPct={100} color="var(--accent)" />
@@ -161,10 +212,10 @@ export default function Dashboard() {
             <RefreshCw size={28} color="var(--accent)" className={isSyncing ? "spin" : "sync-icon-pulse"} />
             <div>
               <h2 style={{ fontSize: 17, marginBottom: 4 }}>Auto-Sync</h2>
-              <p className="sync-last">Last synced {formatRelativeTime(leetcode?.lastUpdated)}</p>
+              <p className="sync-last">Last synced {formatRelativeTime(lastSyncTime)}</p>
             </div>
             <p className="field-hint">
-              Your stats sync automatically every 2 hours, or click below to pull your latest solves right now.
+              Your stats sync automatically every 2 hours, or click below to pull your latest solves across all platforms right now.
             </p>
             <Button
               variant="primary"

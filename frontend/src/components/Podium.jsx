@@ -95,10 +95,10 @@ function PodiumCard({ student, rank }) {
 
         <div className="podium-stats">
           <div className="podium-points">
-            <AnimatedNumber value={student.leetcodePoints} /> pts
+            <AnimatedNumber value={student.totalPoints ?? student.points ?? student.leetcodePoints ?? 0} /> pts
           </div>
           <div className="podium-solved">
-            <AnimatedNumber value={student.totalSolved} /> solved
+            <AnimatedNumber value={student.totalSolved ?? 0} /> solved
           </div>
         </div>
       </div>

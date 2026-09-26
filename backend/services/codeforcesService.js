@@ -65,17 +65,17 @@ const getCodeforcesUserData = async (username) => {
                 if (typeof rating === "number") {
                     if (rating <= 1200) {
                         easySolved++;
-                    } else if (rating <= 1800) {
+                    } else if (rating < 1700) {
                         mediumSolved++;
                     } else {
                         hardSolved++;
                     }
                 } else {
-                    // Fallback based on problem index (Div 2 A/B are easy, C/D medium, E+ hard)
+                    // Fallback based on problem index (Div 2 A/B are easy, C medium, D+ hard)
                     const idx = (sub.problem.index || "A").toUpperCase();
                     if (idx.startsWith("A") || idx.startsWith("B")) {
                         easySolved++;
-                    } else if (idx.startsWith("C") || idx.startsWith("D")) {
+                    } else if (idx.startsWith("C")) {
                         mediumSolved++;
                     } else {
                         hardSolved++;
