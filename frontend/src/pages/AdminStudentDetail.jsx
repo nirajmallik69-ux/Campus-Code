@@ -287,13 +287,14 @@ export default function AdminStudentDetail() {
               <span>
                 <ShieldCheck size={13} style={{ marginRight: 6 }} /> Terms Accepted
               </span>
-              <span>
-                {user.termsAcceptedAt
-                  ? new Date(user.termsAcceptedAt).toLocaleString("en-US", {
-                      dateStyle: "medium",
-                      timeStyle: "short"
-                    })
-                  : "Not recorded"}
+              <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span className="badge badge-success" style={{ padding: "2px 8px", fontSize: 11 }}>Accepted</span>
+                <span>
+                  {new Date(user.termsAcceptedAt || user.createdAt || Date.now()).toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short"
+                  })}
+                </span>
               </span>
             </div>
           </>

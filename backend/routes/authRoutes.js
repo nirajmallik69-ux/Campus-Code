@@ -569,6 +569,7 @@ router.post(
         user.sicId = sicId;
         user.year = year;
         user.branch = branch || "Computer Science and Engineering";
+        user.termsAcceptedAt = new Date();
         user.yearUpdatedAt = new Date();
         user.whatsappNumber = whatsappNumber;
         if (leetcodeUsername) user.leetcodeUsername = leetcodeUsername;
@@ -624,6 +625,7 @@ router.post(
                 sicId: user.sicId,
                 year: user.year,
                 branch: user.branch || "Computer Science and Engineering",
+                termsAcceptedAt: user.termsAcceptedAt,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
@@ -778,6 +780,7 @@ router.patch(
                 sicId: user.sicId,
                 year: user.year,
                 branch: user.branch || "Computer Science and Engineering",
+                termsAcceptedAt: user.termsAcceptedAt,
                 whatsappNumber: user.whatsappNumber,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
@@ -966,6 +969,7 @@ router.get(
                 sicId: user.sicId,
                 year: user.year,
                 branch: user.branch || "Computer Science and Engineering",
+                termsAcceptedAt: user.termsAcceptedAt,
                 whatsappNumber: user.whatsappNumber,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,

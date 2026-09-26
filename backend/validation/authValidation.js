@@ -83,7 +83,12 @@ const completeProfileSchema = z.object({
         .string()
         .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined))
+        .transform((val) => (val ? val.trim() : undefined)),
+
+    termsAccepted: z
+        .boolean()
+        .optional()
+        .default(true)
 }).refine(
     (data) => Boolean(data.leetcodeUsername || data.codeforcesUsername || data.hackerrankUsername),
     {

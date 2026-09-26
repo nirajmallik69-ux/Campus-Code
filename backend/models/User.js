@@ -53,6 +53,11 @@ const userSchema = new mongoose.Schema(
             default: null
         },
 
+        termsAcceptedAt: {
+            type: Date,
+            default: null
+        },
+
         branch: {
             type: String,
             required: false,

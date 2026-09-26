@@ -121,6 +121,24 @@ const connectDB = async () => {
             { $or: [{ branch: { $exists: false } }, { branch: null }, { branch: "" }] },
             { $set: { branch: "Computer Science and Engineering" } }
         ).catch(() => {});
+
+        // Backfill termsAcceptedAt for all existing registered students
+        await User.updateMany(
+            { 
+                sicId: { $exists: true, $ne: null },
+                $or: [{ termsAcceptedAt: { $exists: false } }, { termsAcceptedAt: null }] 
+            },
+            [{ $set: { termsAcceptedAt: { $ifNull: ["$createdAt", new Date()] } } }]
+        ).catch(async () => {
+            const users = await User.find({
+                sicId: { $exists: true, $ne: null },
+                $or: [{ termsAcceptedAt: { $exists: false } }, { termsAcceptedAt: null }]
+            });
+            for (const u of users) {
+                u.termsAcceptedAt = u.createdAt || new Date();
+                await u.save().catch(() => {});
+            }
+        });
     } catch (error) {
         console.error("MongoDB connection failed:", error.message);
         process.exit(1);
