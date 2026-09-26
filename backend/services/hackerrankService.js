@@ -32,7 +32,7 @@ const validateHackerRankUser = async (username) => {
 
 /**
  * Fetches HackerRank user data including solved challenges and badges.
- * Points formula: Easy 1, Medium 2, Hard 3, Badges 5 each, Stars 2 each.
+ * Points formula: Easy 1, Medium 2, Hard 3.
  */
 const getHackerRankUserData = async (username) => {
     const cleanUsername = username.trim();
@@ -104,10 +104,10 @@ const getHackerRankUserData = async (username) => {
     }
 
     // Difficulty points: Easy 1, Medium 2, Hard 3
-    // Bonus points: Badges 5 pts, Stars 2 pts
-    let hackerrankPoints = (easySolved * 1) + (mediumSolved * 2) + (hardSolved * 3) + (badgesCount * 5) + (starsCount * 2);
+    // Badges and stars are tracked for profile accolades but excluded from points
+    let hackerrankPoints = (easySolved * 1) + (mediumSolved * 2) + (hardSolved * 3);
     if (hackerrankPoints === 0 && totalSolved > 0) {
-        hackerrankPoints = totalSolved * 2;
+        hackerrankPoints = totalSolved * 1;
     }
 
     return {

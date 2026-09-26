@@ -50,8 +50,7 @@ export default function About() {
           <div>
             <strong>Points that reward difficulty</strong>
             <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-              Easy problems are worth 1 point, Medium 2, and Hard 3 across LeetCode and Codeforces,
-              alongside bonuses for HackerRank challenges, badges, and stars.
+              Easy problems are worth 1 point, Medium 2, and Hard 3 across LeetCode, Codeforces, and HackerRank.
             </p>
           </div>
         </div>
