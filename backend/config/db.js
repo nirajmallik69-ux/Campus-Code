@@ -115,30 +115,31 @@ const connectDB = async () => {
         await mongoose.connect(process.env.MONGO_URI);
         await syncUserIndexes();
 
-        // Ensure all existing students have default branch set to "Computer Science and Engineering"
-        const User = require("../models/User");
-        await User.updateMany(
-            { $or: [{ branch: { $exists: false } }, { branch: null }, { branch: "" }] },
-            { $set: { branch: "Computer Science and Engineering" } }
-        ).catch(() => {});
+        // Non-blocking safe backfill for existing registered students
+        try {
+            const User = require("../models/User");
+            await User.updateMany(
+                { $or: [{ branch: { $exists: false } }, { branch: null }, { branch: "" }] },
+                { $set: { branch: "Computer Science and Engineering" } }
+            );
 
-        // Backfill termsAcceptedAt for all existing registered students
-        await User.updateMany(
-            { 
-                sicId: { $exists: true, $ne: null },
-                $or: [{ termsAcceptedAt: { $exists: false } }, { termsAcceptedAt: null }] 
-            },
-            [{ $set: { termsAcceptedAt: { $ifNull: ["$createdAt", new Date()] } } }]
-        ).catch(async () => {
-            const users = await User.find({
+            const studentsWithoutTerms = await User.find({
                 sicId: { $exists: true, $ne: null },
                 $or: [{ termsAcceptedAt: { $exists: false } }, { termsAcceptedAt: null }]
-            });
-            for (const u of users) {
-                u.termsAcceptedAt = u.createdAt || new Date();
-                await u.save().catch(() => {});
+            }).select("_id createdAt");
+
+            if (studentsWithoutTerms.length > 0) {
+                const bulkOps = studentsWithoutTerms.map((s) => ({
+                    updateOne: {
+                        filter: { _id: s._id },
+                        update: { $set: { termsAcceptedAt: s.createdAt || new Date() } }
+                    }
+                }));
+                await User.bulkWrite(bulkOps);
             }
-        });
+        } catch (migrationErr) {
+            console.warn("[db] Startup migration notice:", migrationErr.message);
+        }
     } catch (error) {
         console.error("MongoDB connection failed:", error.message);
         process.exit(1);
