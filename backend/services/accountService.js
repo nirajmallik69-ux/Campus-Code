@@ -1,10 +1,12 @@
 const LeetCodeStats = require("../models/LeetCodeStats");
+const CodeforcesStats = require("../models/CodeforcesStats");
+const HackerRankStats = require("../models/HackerRankStats");
 const RefreshToken = require("../models/RefreshToken");
 const cloudinary = require("../config/cloudinary");
 
 /*
     Permanently removes a student: their user document, cached
-    LeetCode stats, active sessions, and Cloudinary profile picture.
+    coding stats across all platforms, active sessions, and Cloudinary profile picture.
 
     This is genuinely irreversible - used by the admin's explicit
     "Delete Account" button (routes/adminRoutes.js) and by the
@@ -26,6 +28,8 @@ const permanentlyDeleteStudent = async (user) => {
 
     await Promise.all([
         LeetCodeStats.deleteOne({ userId: user._id }),
+        CodeforcesStats.deleteOne({ userId: user._id }),
+        HackerRankStats.deleteOne({ userId: user._id }),
         RefreshToken.deleteMany({ userId: user._id }),
         user.deleteOne()
     ]);

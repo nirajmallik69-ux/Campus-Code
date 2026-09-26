@@ -104,6 +104,12 @@ const updateProfileSchema = z.object({
         .min(10, "Invalid WhatsApp number")
         .optional(),
 
+    leetcodeUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined)),
+
     codeforcesUsername: z
         .string()
         .trim()

@@ -71,7 +71,9 @@ export default function AdminStudentDetail() {
       name: data.user.name || "",
       year: String(data.user.year || ""),
       whatsappNumber: data.user.whatsappNumber || "",
-      leetcodeUsername: data.user.leetcodeUsername || ""
+      leetcodeUsername: data.user.leetcodeUsername || "",
+      codeforcesUsername: data.user.codeforcesUsername || "",
+      hackerrankUsername: data.user.hackerrankUsername || ""
     });
     setErrors({});
     setEditing(true);
@@ -84,7 +86,10 @@ export default function AdminStudentDetail() {
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose a year between 1 and 4.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
-    if (!form.leetcodeUsername.trim()) next.leetcodeUsername = "LeetCode username is required.";
+    const hasPlatform = form.leetcodeUsername.trim() || form.codeforcesUsername.trim() || form.hackerrankUsername.trim();
+    if (!hasPlatform) {
+      next.leetcodeUsername = "At least one platform username (LeetCode, Codeforces, or HackerRank) is required.";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -97,7 +102,9 @@ export default function AdminStudentDetail() {
         name: form.name.trim(),
         year: Number(form.year),
         whatsappNumber: form.whatsappNumber.trim(),
-        leetcodeUsername: form.leetcodeUsername.trim()
+        leetcodeUsername: form.leetcodeUsername.trim() || null,
+        codeforcesUsername: form.codeforcesUsername.trim() || null,
+        hackerrankUsername: form.hackerrankUsername.trim() || null
       });
       toast.success("Student updated");
       setEditing(false);
@@ -193,7 +200,24 @@ export default function AdminStudentDetail() {
               value={form.leetcodeUsername}
               onChange={updateField("leetcodeUsername")}
               error={errors.leetcodeUsername}
-              hint="Changing this resets this student's cached stats until the next sync."
+              placeholder="e.g. neetcode"
+              hint="Changing this resets this student's cached LeetCode stats until the next sync."
+            />
+            <Input
+              label="Codeforces username"
+              value={form.codeforcesUsername}
+              onChange={updateField("codeforcesUsername")}
+              error={errors.codeforcesUsername}
+              placeholder="e.g. tourist"
+              hint="Changing this resets this student's cached Codeforces stats until the next sync."
+            />
+            <Input
+              label="HackerRank username"
+              value={form.hackerrankUsername}
+              onChange={updateField("hackerrankUsername")}
+              error={errors.hackerrankUsername}
+              placeholder="e.g. coder_99"
+              hint="Changing this resets this student's cached HackerRank stats until the next sync."
             />
             <div className="form-actions">
               <Button variant="ghost" onClick={() => setEditing(false)} disabled={saving}>
@@ -223,6 +247,18 @@ export default function AdminStudentDetail() {
                 <Code2 size={13} style={{ marginRight: 6 }} /> LeetCode Username
               </span>
               <span>{user.leetcodeUsername || "—"}</span>
+            </div>
+            <div className="summary-row">
+              <span>
+                <Code2 size={13} style={{ marginRight: 6 }} /> Codeforces Username
+              </span>
+              <span>{user.codeforcesUsername || "—"}</span>
+            </div>
+            <div className="summary-row">
+              <span>
+                <Code2 size={13} style={{ marginRight: 6 }} /> HackerRank Username
+              </span>
+              <span>{user.hackerrankUsername || "—"}</span>
             </div>
             <div className="summary-row">
               <span>

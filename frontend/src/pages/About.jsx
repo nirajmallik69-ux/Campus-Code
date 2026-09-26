@@ -38,9 +38,9 @@ export default function About() {
         <span className="eyebrow">About</span>
         <h1>What is Campus Code?</h1>
         <p>
-          Campus Code is Silicon University's competitive coding leaderboard. It tracks every
-          registered student's LeetCode progress and turns it into a single, live, campus-wide
-          ranking — by points, by year, and head-to-head.
+          Campus Code is Silicon University's competitive coding leaderboard. It tracks registered students'
+          progress across LeetCode, Codeforces, and HackerRank, combining them into live campus-wide and
+          year-wise rankings — by composite points, by platform, and head-to-head.
         </p>
       </div>
 
@@ -50,8 +50,8 @@ export default function About() {
           <div>
             <strong>Points that reward difficulty</strong>
             <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-              Easy problems are worth 1 point, Medium 2, and Hard 3 — so grinding harder problems
-              actually moves the needle.
+              Easy problems are worth 1 point, Medium 2, and Hard 3 across LeetCode and Codeforces,
+              alongside bonuses for HackerRank challenges, badges, and stars.
             </p>
           </div>
         </div>
@@ -60,18 +60,18 @@ export default function About() {
           <div>
             <strong>Synced, not scraped live</strong>
             <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-              Stats refresh from LeetCode at most once every 2 hours, so the leaderboard stays
-              accurate without hammering LeetCode's servers.
+              Stats refresh across all platforms at most once every 2 hours, keeping the leaderboard
+              accurate while respecting platform rate limits.
             </p>
           </div>
         </div>
         <div style={{ display: "flex", gap: 14 }}>
           <ShieldCheck size={20} color="var(--success)" />
           <div>
-            <strong>Silicon University only</strong>
+            <strong>Silicon University only & Locked Profiles</strong>
             <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-              Sign-in is restricted to <code>@silicon.ac.in</code> email addresses via a one-time
-              code, so the leaderboard stays exclusive to the campus.
+              Sign-in is restricted to <code>@silicon.ac.in</code> emails. To maintain competitive integrity,
+              platform handles lock once linked — only an administrator can change or unlock handles.
             </p>
           </div>
         </div>

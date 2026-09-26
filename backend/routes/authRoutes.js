@@ -627,13 +627,35 @@ router.patch(
     "/update-profile",
     authenticateToken,
     asyncHandler(async (req, res) => {
+        const user = await User.findOne({
+            email: req.user.email
+        });
 
-        // Checked before schema validation so the message is specific
-        // to this field, rather than a generic "unrecognized key"
-        if (req.body?.leetcodeUsername !== undefined) {
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found."
+            });
+        }
+
+        // Locked field checks: once set, handles can only be updated by an admin
+        if (user.leetcodeUsername && req.body?.leetcodeUsername !== undefined && req.body.leetcodeUsername !== user.leetcodeUsername) {
             return res.status(403).json({
                 message:
                     "Your LeetCode username is locked. Please contact an admin via the About page to change it."
+            });
+        }
+
+        if (user.codeforcesUsername && req.body?.codeforcesUsername !== undefined && req.body.codeforcesUsername !== user.codeforcesUsername) {
+            return res.status(403).json({
+                message:
+                    "Your Codeforces username is locked. Please contact an admin via the About page to change it."
+            });
+        }
+
+        if (user.hackerrankUsername && req.body?.hackerrankUsername !== undefined && req.body.hackerrankUsername !== user.hackerrankUsername) {
+            return res.status(403).json({
+                message:
+                    "Your HackerRank username is locked. Please contact an admin via the About page to change it."
             });
         }
 
@@ -649,19 +671,10 @@ router.patch(
             name,
             year,
             whatsappNumber,
+            leetcodeUsername,
             codeforcesUsername,
             hackerrankUsername
         } = result.data;
-
-        const user = await User.findOne({
-            email: req.user.email
-        });
-
-        if (!user) {
-            return res.status(404).json({
-                message: "User not found."
-            });
-        }
 
         if (name !== undefined) {
             user.name = name;
@@ -676,46 +689,55 @@ router.patch(
             user.whatsappNumber = whatsappNumber;
         }
 
-        // Update Codeforces username if provided
-        if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
-            if (codeforcesUsername) {
-                const existingCf = await User.findOne({
-                    codeforcesUsername,
-                    _id: { $ne: user._id }
-                });
-                if (existingCf) {
-                    return res.status(409).json({ message: "Codeforces username is already registered." });
-                }
+        // If LeetCode username wasn't set yet, allow initial link
+        if (!user.leetcodeUsername && leetcodeUsername) {
+            const existingLc = await User.findOne({
+                leetcodeUsername,
+                _id: { $ne: user._id }
+            });
+            if (existingLc) {
+                return res.status(409).json({ message: "LeetCode username is already registered." });
             }
-            user.codeforcesUsername = codeforcesUsername || undefined;
-            if (codeforcesUsername) {
-                CodeforcesStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { codeforcesUsername } },
-                    { upsert: true, new: true }
-                ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {});
-            }
+            user.leetcodeUsername = leetcodeUsername;
+            LeetCodeStats.findOneAndUpdate(
+                { userId: user._id },
+                { $set: { leetcodeUsername } },
+                { upsert: true, new: true }
+            ).then((doc) => syncStudentStats(doc, { force: true })).catch(() => {});
         }
 
-        // Update HackerRank username if provided
-        if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
-            if (hackerrankUsername) {
-                const existingHr = await User.findOne({
-                    hackerrankUsername,
-                    _id: { $ne: user._id }
-                });
-                if (existingHr) {
-                    return res.status(409).json({ message: "HackerRank username is already registered." });
-                }
+        // If Codeforces username wasn't set yet, allow initial link
+        if (!user.codeforcesUsername && codeforcesUsername) {
+            const existingCf = await User.findOne({
+                codeforcesUsername,
+                _id: { $ne: user._id }
+            });
+            if (existingCf) {
+                return res.status(409).json({ message: "Codeforces username is already registered." });
             }
-            user.hackerrankUsername = hackerrankUsername || undefined;
-            if (hackerrankUsername) {
-                HackerRankStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { hackerrankUsername } },
-                    { upsert: true, new: true }
-                ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {});
+            user.codeforcesUsername = codeforcesUsername;
+            CodeforcesStats.findOneAndUpdate(
+                { userId: user._id },
+                { $set: { codeforcesUsername } },
+                { upsert: true, new: true }
+            ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {});
+        }
+
+        // If HackerRank username wasn't set yet, allow initial link
+        if (!user.hackerrankUsername && hackerrankUsername) {
+            const existingHr = await User.findOne({
+                hackerrankUsername,
+                _id: { $ne: user._id }
+            });
+            if (existingHr) {
+                return res.status(409).json({ message: "HackerRank username is already registered." });
             }
+            user.hackerrankUsername = hackerrankUsername;
+            HackerRankStats.findOneAndUpdate(
+                { userId: user._id },
+                { $set: { hackerrankUsername } },
+                { upsert: true, new: true }
+            ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {});
         }
 
         await user.save();
@@ -728,6 +750,7 @@ router.patch(
                 email: user.email,
                 sicId: user.sicId,
                 year: user.year,
+                whatsappNumber: user.whatsappNumber,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
@@ -900,10 +923,12 @@ router.get(
             });
         }
 
-        // Find the user's LeetCode statistics
-        const stats = await LeetCodeStats.findOne({
-            userId: user._id
-        }).select("-__v");
+        // Find the user's statistics across platforms
+        const [stats, cfStats, hrStats] = await Promise.all([
+            LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
+            CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
+            HackerRankStats.findOne({ userId: user._id }).select("-__v")
+        ]);
 
         return res.json({
             user: {
@@ -914,6 +939,8 @@ router.get(
                 year: user.year,
                 whatsappNumber: user.whatsappNumber,
                 leetcodeUsername: user.leetcodeUsername,
+                codeforcesUsername: user.codeforcesUsername,
+                hackerrankUsername: user.hackerrankUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             },
@@ -927,6 +954,33 @@ router.get(
                     points: stats.leetcodePoints,
                     leetcodeRank: stats.leetcodeRank,
                     lastUpdated: stats.lastUpdated
+                }
+                : null,
+
+            codeforces: cfStats
+                ? {
+                    rating: cfStats.rating,
+                    rank: cfStats.rank,
+                    easySolved: cfStats.easySolved,
+                    mediumSolved: cfStats.mediumSolved,
+                    hardSolved: cfStats.hardSolved,
+                    totalSolved: cfStats.totalSolved,
+                    points: cfStats.points,
+                    lastUpdated: cfStats.lastUpdated
+                }
+                : null,
+
+            hackerrank: hrStats
+                ? {
+                    easySolved: hrStats.easySolved,
+                    mediumSolved: hrStats.mediumSolved,
+                    hardSolved: hrStats.hardSolved,
+                    totalSolved: hrStats.totalSolved,
+                    points: hrStats.points,
+                    badgesCount: hrStats.badgesCount,
+                    starsCount: hrStats.starsCount,
+                    certificatesCount: hrStats.certificatesCount,
+                    lastUpdated: hrStats.lastUpdated
                 }
                 : null
         });

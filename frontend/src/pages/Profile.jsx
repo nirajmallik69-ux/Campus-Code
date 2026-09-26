@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Save } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -21,6 +21,7 @@ export default function Profile() {
     name: user?.name || "",
     year: user?.year ? String(user.year) : "",
     whatsappNumber: user?.whatsappNumber || "",
+    leetcodeUsername: user?.leetcodeUsername || "",
     codeforcesUsername: user?.codeforcesUsername || "",
     hackerrankUsername: user?.hackerrankUsername || ""
   });
@@ -28,6 +29,19 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
+
+  useEffect(() => {
+    if (user) {
+      setForm({
+        name: user.name || "",
+        year: user.year ? String(user.year) : "",
+        whatsappNumber: user.whatsappNumber || "",
+        leetcodeUsername: user.leetcodeUsername || "",
+        codeforcesUsername: user.codeforcesUsername || "",
+        hackerrankUsername: user.hackerrankUsername || ""
+      });
+    }
+  }, [user]);
 
   const capitalizeName = (str) => {
     return str.replace(/(?:^|\s)\S/g, (char) => char.toUpperCase());
@@ -45,8 +59,9 @@ export default function Profile() {
     form.name !== (user?.name || "") ||
     form.year !== (user?.year ? String(user.year) : "") ||
     form.whatsappNumber !== (user?.whatsappNumber || "") ||
-    form.codeforcesUsername !== (user?.codeforcesUsername || "") ||
-    form.hackerrankUsername !== (user?.hackerrankUsername || "");
+    (!user?.leetcodeUsername && form.leetcodeUsername !== (user?.leetcodeUsername || "")) ||
+    (!user?.codeforcesUsername && form.codeforcesUsername !== (user?.codeforcesUsername || "")) ||
+    (!user?.hackerrankUsername && form.hackerrankUsername !== (user?.hackerrankUsername || ""));
 
   const validate = () => {
     const next = {};
@@ -63,13 +78,23 @@ export default function Profile() {
 
     setSaving(true);
     try {
-      await updateProfile({
+      const payload = {
         name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
         year: Number(form.year),
-        whatsappNumber: form.whatsappNumber.trim(),
-        codeforcesUsername: form.codeforcesUsername.trim() || undefined,
-        hackerrankUsername: form.hackerrankUsername.trim() || undefined
-      });
+        whatsappNumber: form.whatsappNumber.trim()
+      };
+      if (!user?.leetcodeUsername && form.leetcodeUsername?.trim()) {
+        payload.leetcodeUsername = form.leetcodeUsername.trim();
+      }
+      if (!user?.codeforcesUsername && form.codeforcesUsername?.trim()) {
+        payload.codeforcesUsername = form.codeforcesUsername.trim();
+      }
+      if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
+        payload.hackerrankUsername = form.hackerrankUsername.trim();
+      }
+
+      await updateProfile(payload);
+      await refreshUser();
       toast.success("Profile updated");
     } catch (err) {
       toast.error(friendlyErrorMessage(err, "Unable to update your profile right now."));
@@ -155,11 +180,57 @@ export default function Profile() {
               <LockedField label="SIC ID" value={user?.sicId} onClick={handleLockedFieldClick} />
             </div>
             <div className="field full">
-              <LockedField
-                label="LeetCode username"
-                value={user?.leetcodeUsername}
-                onClick={handleLockedFieldClick}
-              />
+              {user?.leetcodeUsername ? (
+                <LockedField
+                  label="LeetCode username"
+                  value={user.leetcodeUsername}
+                  onClick={handleLockedFieldClick}
+                />
+              ) : (
+                <Input
+                  label="LeetCode username"
+                  placeholder="e.g. neetcode"
+                  value={form.leetcodeUsername}
+                  onChange={update("leetcodeUsername")}
+                  hint="Once saved, this field locks. Contact an admin if you need to change it."
+                />
+              )}
+            </div>
+
+            <div className="field full">
+              {user?.codeforcesUsername ? (
+                <LockedField
+                  label="Codeforces username"
+                  value={user.codeforcesUsername}
+                  onClick={handleLockedFieldClick}
+                />
+              ) : (
+                <Input
+                  label="Codeforces username"
+                  placeholder="e.g. tourist"
+                  value={form.codeforcesUsername}
+                  onChange={update("codeforcesUsername")}
+                  hint="Once saved, this field locks. Contact an admin if you need to change it."
+                />
+              )}
+            </div>
+
+            <div className="field full">
+              {user?.hackerrankUsername ? (
+                <LockedField
+                  label="HackerRank username"
+                  value={user.hackerrankUsername}
+                  onClick={handleLockedFieldClick}
+                />
+              ) : (
+                <Input
+                  label="HackerRank username"
+                  placeholder="e.g. coder_99"
+                  value={form.hackerrankUsername}
+                  onChange={update("hackerrankUsername")}
+                  hint="Once saved, this field locks. Contact an admin if you need to change it."
+                />
+              )}
             </div>
 
             <Input
@@ -186,22 +257,6 @@ export default function Profile() {
               value={form.whatsappNumber}
               onChange={update("whatsappNumber")}
               error={errors.whatsappNumber}
-            />
-
-            <Input
-              label="Codeforces username"
-              placeholder="e.g. tourist"
-              value={form.codeforcesUsername}
-              onChange={update("codeforcesUsername")}
-              hint="Link your Codeforces handle to earn points (Easy 1, Medium 2, Hard 3)."
-            />
-
-            <Input
-              label="HackerRank username"
-              placeholder="e.g. coder_99"
-              value={form.hackerrankUsername}
-              onChange={update("hackerrankUsername")}
-              hint="Link your HackerRank handle to add your challenges & badges."
             />
           </div>
 

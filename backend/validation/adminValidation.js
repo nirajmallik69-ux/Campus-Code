@@ -43,8 +43,20 @@ const adminUpdateStudentSchema = z.object({
     leetcodeUsername: z
         .string()
         .trim()
-        .min(1, "LeetCode username is required")
         .optional()
+        .nullable(),
+
+    codeforcesUsername: z
+        .string()
+        .trim()
+        .optional()
+        .nullable(),
+
+    hackerrankUsername: z
+        .string()
+        .trim()
+        .optional()
+        .nullable()
 });
 
 module.exports = {

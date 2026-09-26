@@ -17,61 +17,72 @@
 
 ---
 
-##  Overview
+## 📖 Overview
 
-**Campus Code** is the official competitive programming leaderboard platform designed exclusively for **Silicon University**. It connects students' public LeetCode profiles to an interactive, real-time campus leaderboard.
+**Campus Code** is the official competitive programming leaderboard platform designed exclusively for **Silicon University**. It connects students' public **LeetCode**, **Codeforces**, and **HackerRank** profiles to an interactive, real-time campus leaderboard.
 
-Instead of scraping profiles or relying on third-party API rate limits, Campus Code queries LeetCode's direct GraphQL infrastructure with automated background synchronization, robust concurrency handling, deterministic multi-level ranking, and full administrative auditability.
+Instead of unreliable manual updates, Campus Code queries platform APIs and background sync workers with automated concurrency handling, deterministic multi-level ranking, composite scoring, and full administrative auditability.
 
 ---
 
-##  Key Features & Capabilities
+## ⚡ Key Features & Capabilities
 
-###  1. Institutional Authentication & Onboarding
+### 🔐 1. Institutional Authentication & Onboarding
 - **Silicon University Restricted**: Only verified `@silicon.ac.in` institutional email addresses are permitted.
 - **Passwordless OTP Login**: 6-digit cryptographic OTP generated and delivered via email (Nodemailer / Brevo API), hashed with `bcrypt` in MongoDB with a 5-minute expiration.
 - **Dedicated Rate Limiting**: Max 5 OTP requests per 15 minutes per IP, with a 60-second cooldown per individual email.
-- **Onboarding Workflow**: First-time users register their Full Name, SIC ID, Academic Year (1 to 4), WhatsApp Number, and verified LeetCode Username, accompanied by explicit Terms & Conditions acceptance.
-- **Dual JWT Token Architecture**: Short-lived access tokens (~15 mins) paired with rotating refresh tokens (~7 days) stored securely in MongoDB, supporting silent token refresh on 401 responses.
+- **Onboarding Workflow**: First-time users register their Full Name, SIC ID, Academic Year (1 to 4), WhatsApp Number, and at least one coding handle (LeetCode, Codeforces, or HackerRank), with explicit Terms & Conditions acceptance.
+- **Dual JWT Token Architecture**: Short-lived access tokens (~15 mins) paired with rotating refresh tokens (~30 days) stored securely in MongoDB, supporting silent token refresh on 401 responses.
+- **Handle Locking & Integrity**: Once a student links a platform username, it is locked against self-modification to preserve leaderboard fairness; only administrators can change or unlock handles.
 
 ---
 
-###  2. LeetCode Integration & Scoring Engine
-- **Direct GraphQL Queries**: Queries LeetCode's official GraphQL gateway (`matchedUser`, `profile.ranking`, `submitStatsGlobal.acSubmissionNum`) with browser headers and exponential backoff retry on 429 rate limits.
-- **Difficulty-Weighted Points System**:
-  $$\text{LeetCode Points} = (\text{Easy Solved} \times 1) + (\text{Medium Solved} \times 2) + (\text{Hard Solved} \times 3)$$
-- **Global Rank Tracking**: Synchronizes each student's worldwide LeetCode rank alongside campus stats.
-- **Immediate First-Time Sync**: When a student completes onboarding, their stats are synced immediately so their profile and dashboard display live numbers from day one.
+### 🏆 2. Multi-Platform Integration & Scoring Engine
+- **LeetCode GraphQL Integration**:
+  - Direct GraphQL queries (`matchedUser`, `profile.ranking`, `submitStatsGlobal.acSubmissionNum`) with browser headers and exponential backoff retry.
+  - Points:
+    $$\text{LeetCode Points} = (\text{Easy Solved} \times 1) + (\text{Medium Solved} \times 2) + (\text{Hard Solved} \times 3)$$
+- **Codeforces REST API Integration**:
+  - Official Codeforces API (`user.info`, `user.status`) with deduplicated AC problem tracking and rating tier classification.
+  - Points:
+    $$\text{Codeforces Points} = (\text{Easy [<1200]} \times 1) + (\text{Medium [1200–1699]} \times 2) + (\text{Hard [\ge 1700]} \times 3)$$
+- **HackerRank Profile Integration**:
+  - Public profile scraping for solved challenges, earned badges, stars, and verified certificates.
+  - Points:
+    $$\text{HackerRank Points} = (\text{Easy} \times 1) + (\text{Medium} \times 2) + (\text{Hard} \times 3) + (\text{Badges} \times 5) + (\text{Stars} \times 2)$$
+- **Composite Score**: Overall leaderboard rank is determined by the total points across all linked platforms.
+- **Immediate First-Time Sync**: When a student links a profile, their stats sync immediately so their profile and dashboard display live numbers from day one.
 
 ---
 
-###  3. Leaderboards & Podium
-- **Overall Campus Leaderboard**: Comprehensive campus-wide rankings with server-side pagination, instant debounced search filtering (name, SIC ID, LeetCode username), and smooth transitions.
+### 📊 3. Leaderboards & Podium
+- **Platform Filtering Tabs**: Filter leaderboards by **Overall** (Composite), **🟧 LeetCode**, **🟦 Codeforces**, and **🟩 HackerRank**.
 - **Year-Wise Batches (1st to 4th Year)**: Dedicated year tabs allowing students to compare themselves against their peers in the same graduation batch.
-- **Top 3 Podium**: Visual podium showcase featuring custom avatars, animated crowns, and real-time point badges for the top 3 coders.
+- **Platform Badge Indicators**: Row badges display the student's active platforms with direct links to their external coding profiles.
+- **Top 3 Podium**: Visual podium showcase featuring custom avatars, podium ranks, and real-time point badges for the top 3 coders.
 - **Strict Tiebreaker Algorithm**:
-  1. Higher **LeetCode Points**
+  1. Higher **Points**
   2. Case-insensitive Alphabetical **Name** (A–Z via MongoDB English collation)
   3. Alphanumeric **SIC ID** (A–Z)
 - **Rank Ahead Calculations**: Shared rank calculation service powering public profiles, the student dashboard, and leaderboard `/me` endpoints identically.
 
 ---
 
-###  4. Robust Sync Architecture
-- **Automatic Background Sync**: A scheduled `node-cron` daemon runs every 2 hours, fetching a chunk of the stalest student profiles (`syncStaleStudentsChunk`).
+### 🔄 4. Robust Sync Architecture
+- **Automatic Background Sync**: A scheduled `node-cron` daemon runs every 2 hours, fetching a chunk of the stalest student profiles across all platforms.
 - **In-Process Concurrency Guard**: Ensures sync runs never overlap or hammer external endpoints.
-- **Failure-Tolerant Queue**: Stamped timestamps on failure prevent broken or changed LeetCode usernames from starving subsequent students in the queue.
-- **Admin Batch Sync**: Admins can trigger campus-wide forced batch synchronization (`syncAllStudents`) with controlled concurrency (`concurrency: 2`, `delayMs: 1000`) designed to complete reliably without hitting HTTP gateway timeouts.
-- **Individual Student Sync**: Force-sync any student on demand via the admin panel.
+- **Failure-Tolerant Queue**: Stamped timestamps on failure prevent broken or changed handles from starving subsequent students in the queue.
+- **Admin Batch Sync**: Admins can trigger campus-wide forced batch synchronization (`syncAllStudents`) with controlled concurrency designed to complete reliably without hitting HTTP timeouts.
+- **Individual Student Sync**: Force-sync all linked platforms for any student on demand via the admin panel.
 
 ---
 
-###  5. Automated Year Progression & Graduation
+### 🎓 5. Automated Year Progression & Graduation
 - **Daily Progression Job**: Runs once daily at `03:15` (`yearProgressionService.js`).
 - **Automatic Year Promotion**: Promotes Year 1, 2, and 3 students to the next year once 365 days have passed since their `yearUpdatedAt` timestamp.
 - **Graduation Cleanup**: When Year 4 students complete their final year (365 days as Year 4), they are graduated and permanently removed:
   - Deletes student user record
-  - Deletes cached `LeetCodeStats`
+  - Deletes cached `LeetCodeStats`, `CodeforcesStats`, and `HackerRankStats`
   - Deletes all active sessions & `RefreshToken`s
   - Deletes uploaded Cloudinary profile pictures
 - **Audit-Logged**: Every automated promotion and graduation is written to the immutable `AuditLog` collection.
@@ -79,16 +90,16 @@ Instead of scraping profiles or relying on third-party API rate limits, Campus C
 
 ---
 
-###  6. Admin Control Room (`/admin`)
+### 🛡️ 6. Admin Control Room (`/admin`)
 - **Metric Overview**: Total registered students, total synced students, last sync timestamp, and breakdown by academic year.
-- **Searchable Student Table**: Fast, anchored regex search across Name, SIC ID, LeetCode Username, and Email.
-- **Full Student Detail View (`/admin/students/:id`)**: Inspect solve breakdown (Easy, Medium, Hard), points, global rank, contact info, and terms acceptance timestamp.
-- **Admin Editing**: Allows admins to modify name, year, contact, and LeetCode username (with automatic cache invalidation).
+- **Searchable Student Table**: Fast, anchored regex search across Name, SIC ID, LeetCode, Codeforces, HackerRank, and Email.
+- **Full Student Detail View (`/admin/students/:id`)**: Inspect solve breakdown across platforms, points, ratings, contact info, and terms acceptance timestamp.
+- **Admin Editing**: Allows admins to modify name, year, contact, and platform handles (LeetCode, Codeforces, HackerRank) with automatic cache recalculation.
 - **Audit Log Panel**: Displays chronological actions by admins (`edit_student`, `delete_student`, `sync_all`, `manual_year_progression_trigger`) and system automated events (`year_promoted`, `year_graduated_deleted`).
 
 ---
 
-###  7. Modern UI/UX Design System
+### 🎨 7. Modern UI/UX Design System
 - **Dark Theme Aesthetic**: Built with modern CSS custom properties, glassmorphism (`backdrop-filter`), card elevations, and custom responsive layouts.
 - **Animated Number Counter**: Smooth incrementing animations for points and problem solve counts.
 - **Cloudinary Avatar Uploads**: Secure profile picture uploads capped at 500 KB, automatically cropped to 400×400 with facial centering.
@@ -117,6 +128,8 @@ Campus-Code/
 │   │   └── upload.js                # Multer memory storage & size validation
 │   ├── models/
 │   │   ├── AuditLog.js              # Administrative & system action logs
+│   │   ├── CodeforcesStats.js       # Cached Codeforces solve stats, rating, points
+│   │   ├── HackerRankStats.js       # Cached HackerRank solve stats, badges, points
 │   │   ├── LeetCodeStats.js         # Cached LeetCode solve stats, rank, points
 │   │   ├── OTP.js                   # Temporary hashed OTP storage (TTL)
 │   │   ├── RefreshToken.js          # Persistent hashed refresh tokens
@@ -129,8 +142,10 @@ Campus-Code/
 │   │   └── studentRoutes.js         # Student dashboard (/me), public profile, avatar
 │   ├── services/
 │   │   ├── accountService.js        # Cascading account deletion helper
+│   │   ├── codeforcesService.js     # Codeforces REST API client & scoring
+│   │   ├── hackerrankService.js     # HackerRank scraper & scoring engine
 │   │   ├── leetcodeService.js       # Direct LeetCode GraphQL client & backoff
-│   │   ├── rankService.js           # Multi-level tiebreak ranking service
+│   │   ├── rankService.js           # Multi-level composite ranking service
 │   │   ├── scheduler.js             # node-cron recurring schedules
 │   │   ├── syncService.js           # Single student & batch sync engines
 │   │   └── yearProgressionService.js# Annual student promotion & graduation job

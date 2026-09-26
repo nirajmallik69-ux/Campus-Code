@@ -4,6 +4,8 @@ const router = express.Router();
 
 const User = require("../models/User");
 const LeetCodeStats = require("../models/LeetCodeStats");
+const CodeforcesStats = require("../models/CodeforcesStats");
+const HackerRankStats = require("../models/HackerRankStats");
 const AuditLog = require("../models/AuditLog");
 const { permanentlyDeleteStudent } = require("../services/accountService");
 const { runYearProgression } = require("../services/yearProgressionService");
@@ -32,6 +34,8 @@ const {
 
 const {
     syncStudentStats,
+    syncStudentCodeforcesStats,
+    syncStudentHackerRankStats,
     syncAllStudents
 } = require("../services/syncService");
 
@@ -126,6 +130,8 @@ router.get(
                 { name: pattern },
                 { sicId: pattern },
                 { leetcodeUsername: pattern },
+                { codeforcesUsername: pattern },
+                { hackerrankUsername: pattern },
                 { email: pattern }
             ];
         }
@@ -135,7 +141,7 @@ router.get(
         const [students, total] = await Promise.all([
             User.find(filter)
                 .select(
-                    "name email sicId year whatsappNumber leetcodeUsername profilePicture role createdAt"
+                    "name email sicId year whatsappNumber leetcodeUsername codeforcesUsername hackerrankUsername profilePicture role createdAt"
                 )
                 .sort({ createdAt: -1 })
                 .skip(skip)
@@ -157,7 +163,7 @@ router.get(
 
 // ======================================================
 // GET /api/admin/students/:id
-// Full detail view for one student, including LeetCode stats.
+// Full detail view for one student, including platform stats.
 // ======================================================
 router.get(
     "/students/:id",
@@ -172,19 +178,21 @@ router.get(
             });
         }
 
-        const stats = await LeetCodeStats.findOne({
-            userId: user._id
-        }).select("-__v");
+        const [stats, cfStats, hrStats] = await Promise.all([
+            LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
+            CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
+            HackerRankStats.findOne({ userId: user._id }).select("-__v")
+        ]);
 
-        return res.json({ user, stats });
+        return res.json({ user, stats, cfStats, hrStats });
     })
 );
 
 
 // ======================================================
 // PATCH /api/admin/students/:id
-// Admin-only profile edit - including LeetCode username,
-// which students can no longer change themselves.
+// Admin-only profile edit - can update any field,
+// including platform usernames (locked for students).
 // ======================================================
 router.patch(
     "/students/:id",
@@ -199,7 +207,14 @@ router.patch(
             });
         }
 
-        const { name, year, whatsappNumber, leetcodeUsername } = result.data;
+        const {
+            name,
+            year,
+            whatsappNumber,
+            leetcodeUsername,
+            codeforcesUsername,
+            hackerrankUsername
+        } = result.data;
 
         const user = await User.findById(req.params.id);
 
@@ -211,41 +226,128 @@ router.patch(
 
         const changes = {};
 
-        if (leetcodeUsername && leetcodeUsername !== user.leetcodeUsername) {
-
-            const existingLeetcode = await User.findOne({
-                leetcodeUsername,
-                _id: { $ne: user._id }
-            });
-
-            if (existingLeetcode) {
-                return res.status(409).json({
-                    message: "LeetCode username is already registered."
+        // Update LeetCode username
+        if (leetcodeUsername !== undefined && leetcodeUsername !== user.leetcodeUsername) {
+            const cleanLc = leetcodeUsername ? leetcodeUsername.trim() : null;
+            if (cleanLc) {
+                const existingLeetcode = await User.findOne({
+                    leetcodeUsername: cleanLc,
+                    _id: { $ne: user._id }
                 });
+
+                if (existingLeetcode) {
+                    return res.status(409).json({
+                        message: "LeetCode username is already registered."
+                    });
+                }
             }
 
-            changes.leetcodeUsername = { from: user.leetcodeUsername, to: leetcodeUsername };
-            user.leetcodeUsername = leetcodeUsername;
+            changes.leetcodeUsername = { from: user.leetcodeUsername, to: cleanLc };
+            user.leetcodeUsername = cleanLc || undefined;
 
-            // Same reasoning as the old self-service flow: cached
-            // stats belong to the OLD username, so wipe them and
-            // point at the new one rather than showing stale numbers
-            // under a different name.
-            await LeetCodeStats.findOneAndUpdate(
-                { userId: user._id },
-                {
-                    leetcodeUsername,
-                    totalSolved: 0,
-                    easySolved: 0,
-                    mediumSolved: 0,
-                    hardSolved: 0,
-                    leetcodePoints: 0,
-                    contestRating: 0,
-                    leetcodeRank: null,
-                    lastUpdated: null
-                },
-                { upsert: true }
-            );
+            if (cleanLc) {
+                const newStats = await LeetCodeStats.findOneAndUpdate(
+                    { userId: user._id },
+                    {
+                        leetcodeUsername: cleanLc,
+                        totalSolved: 0,
+                        easySolved: 0,
+                        mediumSolved: 0,
+                        hardSolved: 0,
+                        leetcodePoints: 0,
+                        contestRating: 0,
+                        leetcodeRank: null,
+                        lastUpdated: null
+                    },
+                    { upsert: true, new: true }
+                );
+                syncStudentStats(newStats, { force: true }).catch(() => {});
+            } else {
+                await LeetCodeStats.deleteOne({ userId: user._id });
+            }
+        }
+
+        // Update Codeforces username
+        if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
+            const cleanCf = codeforcesUsername ? codeforcesUsername.trim() : null;
+            if (cleanCf) {
+                const existingCf = await User.findOne({
+                    codeforcesUsername: cleanCf,
+                    _id: { $ne: user._id }
+                });
+                if (existingCf) {
+                    return res.status(409).json({
+                        message: "Codeforces username is already registered."
+                    });
+                }
+            }
+
+            changes.codeforcesUsername = { from: user.codeforcesUsername, to: cleanCf };
+            user.codeforcesUsername = cleanCf || undefined;
+
+            if (cleanCf) {
+                const cfDoc = await CodeforcesStats.findOneAndUpdate(
+                    { userId: user._id },
+                    {
+                        codeforcesUsername: cleanCf,
+                        rating: 0,
+                        maxRating: 0,
+                        rank: "",
+                        maxRank: "",
+                        easySolved: 0,
+                        mediumSolved: 0,
+                        hardSolved: 0,
+                        totalSolved: 0,
+                        points: 0,
+                        lastUpdated: null
+                    },
+                    { upsert: true, new: true }
+                );
+                syncStudentCodeforcesStats(cfDoc, { force: true }).catch(() => {});
+            } else {
+                await CodeforcesStats.deleteOne({ userId: user._id });
+            }
+        }
+
+        // Update HackerRank username
+        if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
+            const cleanHr = hackerrankUsername ? hackerrankUsername.trim() : null;
+            if (cleanHr) {
+                const existingHr = await User.findOne({
+                    hackerrankUsername: cleanHr,
+                    _id: { $ne: user._id }
+                });
+                if (existingHr) {
+                    return res.status(409).json({
+                        message: "HackerRank username is already registered."
+                    });
+                }
+            }
+
+            changes.hackerrankUsername = { from: user.hackerrankUsername, to: cleanHr };
+            user.hackerrankUsername = cleanHr || undefined;
+
+            if (cleanHr) {
+                const hrDoc = await HackerRankStats.findOneAndUpdate(
+                    { userId: user._id },
+                    {
+                        hackerrankUsername: cleanHr,
+                        badgesCount: 0,
+                        certificatesCount: 0,
+                        starsCount: 0,
+                        easySolved: 0,
+                        mediumSolved: 0,
+                        hardSolved: 0,
+                        totalSolved: 0,
+                        points: 0,
+                        lastUpdated: null
+                    },
+                    { upsert: true, new: true }
+                );
+                syncStudentHackerRankStats(hrDoc, { force: true }).catch(() => {});
+            } else {
+                await HackerRankStats.deleteOne({ userId: user._id });
+            }
         }
 
         if (name !== undefined && name !== user.name) {
@@ -332,36 +434,64 @@ router.delete(
 
 // ======================================================
 // POST /api/admin/sync/student/:id
-// Force-sync a single student regardless of cache age.
+// Force-sync a single student across all linked platforms regardless of cache age.
 // ======================================================
 router.post(
     "/sync/student/:id",
     requireValidObjectId,
     asyncHandler(async (req, res) => {
 
-        let stats = await LeetCodeStats.findOne({
-            userId: req.params.id
-        });
-
-        if (!stats) {
-            const user = await User.findById(req.params.id);
-            if (!user || !user.leetcodeUsername) {
-                return res.status(404).json({
-                    message: "LeetCode stats not found for this student."
-                });
-            }
-
-            stats = await LeetCodeStats.create({
-                userId: user._id,
-                leetcodeUsername: user.leetcodeUsername
+        const user = await User.findById(req.params.id);
+        if (!user) {
+            return res.status(404).json({
+                message: "Student not found."
             });
         }
 
-        const result = await syncStudentStats(stats, { force: true });
+        let lcResult = null;
+        if (user.leetcodeUsername) {
+            let stats = await LeetCodeStats.findOne({ userId: user._id });
+            if (!stats) {
+                stats = await LeetCodeStats.create({
+                    userId: user._id,
+                    leetcodeUsername: user.leetcodeUsername
+                });
+            }
+            lcResult = await syncStudentStats(stats, { force: true });
+        }
+
+        let cfResult = null;
+        if (user.codeforcesUsername) {
+            let cfStats = await CodeforcesStats.findOne({ userId: user._id });
+            if (!cfStats) {
+                cfStats = await CodeforcesStats.create({
+                    userId: user._id,
+                    codeforcesUsername: user.codeforcesUsername
+                });
+            }
+            cfResult = await syncStudentCodeforcesStats(cfStats, { force: true });
+        }
+
+        let hrResult = null;
+        if (user.hackerrankUsername) {
+            let hrStats = await HackerRankStats.findOne({ userId: user._id });
+            if (!hrStats) {
+                hrStats = await HackerRankStats.create({
+                    userId: user._id,
+                    hackerrankUsername: user.hackerrankUsername
+                });
+            }
+            hrResult = await syncStudentHackerRankStats(hrStats, { force: true });
+        }
 
         return res.json({
-            message: "Sync attempted.",
-            result
+            message: "Sync attempted across linked platforms.",
+            result: lcResult || cfResult || hrResult || { status: "skipped-no-handles" },
+            results: {
+                leetcode: lcResult,
+                codeforces: cfResult,
+                hackerrank: hrResult
+            }
         });
     })
 );
