@@ -61,7 +61,19 @@ export default function Footer() {
         <div className="footer-col">
           <h4>About</h4>
           <p className="footer-note">Silicon University's competitive coding leaderboard.</p>
-          <p className="footer-note footer-powered">Powered by SWITCH</p>
+          <p className="footer-note footer-powered">
+            <a
+              href="https://switchclub.netlify.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                color: "inherit",
+                textDecoration: "none"
+              }}
+            >
+              Powered by <span style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>SWITCH</span>
+            </a>
+          </p>
         </div>
       </div>
     </footer>
