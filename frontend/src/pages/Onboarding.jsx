@@ -184,7 +184,7 @@ export default function Onboarding() {
                 value={form.codeforcesUsername}
                 onChange={update("codeforcesUsername")}
                 error={errors.codeforcesUsername}
-                hint="Optional — syncs rating and gives 2 points per solved problem."
+                hint="Optional — syncs rating and points (Easy 1, Medium 2, Hard 3)."
               />
               <Input
                 label="HackerRank username"

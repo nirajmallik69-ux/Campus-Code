@@ -269,7 +269,7 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(codeforces.hardSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Points (2 pts/ea)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Points</div>
                   <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(codeforces.points)}</strong>
                 </div>
               </div>

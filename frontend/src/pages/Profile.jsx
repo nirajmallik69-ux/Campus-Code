@@ -193,7 +193,7 @@ export default function Profile() {
               placeholder="e.g. tourist"
               value={form.codeforcesUsername}
               onChange={update("codeforcesUsername")}
-              hint="Link your Codeforces handle to earn 2 pts per solved problem."
+              hint="Link your Codeforces handle to earn points (Easy 1, Medium 2, Hard 3)."
             />
 
             <Input

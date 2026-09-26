@@ -88,8 +88,11 @@ const getCodeforcesUserData = async (username) => {
     }
 
     const totalSolved = solvedSet.size;
-    // 2 points per solved question as requested
-    const codeforcesPoints = totalSolved * 2;
+    // 1 point for Easy, 2 for Medium, 3 for Hard
+    let codeforcesPoints = (easySolved * 1) + (mediumSolved * 2) + (hardSolved * 3);
+    if (codeforcesPoints === 0 && totalSolved > 0) {
+        codeforcesPoints = totalSolved * 1;
+    }
 
     return {
         codeforcesUsername: userInfo.handle || cleanUsername,
