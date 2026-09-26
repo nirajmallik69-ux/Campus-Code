@@ -65,6 +65,18 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
+        codeforcesUsername: {
+            type: String,
+            required: false,
+            trim: true
+        },
+
+        hackerrankUsername: {
+            type: String,
+            required: false,
+            trim: true
+        },
+
         profilePicture: {
             type: String,
             default: null
@@ -102,6 +114,22 @@ userSchema.index(
     {
         unique: true,
         partialFilterExpression: { leetcodeUsername: { $type: "string" } }
+    }
+);
+
+userSchema.index(
+    { codeforcesUsername: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { codeforcesUsername: { $type: "string" } }
+    }
+);
+
+userSchema.index(
+    { hackerrankUsername: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { hackerrankUsername: { $type: "string" } }
     }
 );
 

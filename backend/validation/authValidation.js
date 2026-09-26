@@ -55,8 +55,27 @@ const completeProfileSchema = z.object({
     leetcodeUsername: z
         .string()
         .trim()
-        .min(1, "LeetCode username is required")
-});
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined)),
+
+    codeforcesUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined)),
+
+    hackerrankUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined))
+}).refine(
+    (data) => Boolean(data.leetcodeUsername || data.codeforcesUsername || data.hackerrankUsername),
+    {
+        message: "Please provide at least one coding profile (LeetCode, Codeforces, or HackerRank).",
+        path: ["leetcodeUsername"]
+    }
+);
 
 const updateProfileSchema = z.object({
     name: z
@@ -83,11 +102,19 @@ const updateProfileSchema = z.object({
         .string()
         .trim()
         .min(10, "Invalid WhatsApp number")
-        .optional()
+        .optional(),
 
-    // leetcodeUsername intentionally NOT included here - it is
-    // locked once set. Only an admin can change it, via
-    // PATCH /api/admin/students/:id.
+    codeforcesUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined)),
+
+    hackerrankUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined))
 });
 
 module.exports = {

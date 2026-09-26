@@ -11,6 +11,8 @@ const syncUserIndexes = async () => {
         // 1. Remove literal nulls for optional unique fields so MongoDB never treats null as a duplicate key
         await usersCollection.updateMany({ sicId: null }, { $unset: { sicId: "" } });
         await usersCollection.updateMany({ leetcodeUsername: null }, { $unset: { leetcodeUsername: "" } });
+        await usersCollection.updateMany({ codeforcesUsername: null }, { $unset: { codeforcesUsername: "" } });
+        await usersCollection.updateMany({ hackerrankUsername: null }, { $unset: { hackerrankUsername: "" } });
 
         // 2. Inspect existing indexes
         const existingIndexes = await usersCollection.indexes();
@@ -39,6 +41,30 @@ const syncUserIndexes = async () => {
                     await usersCollection.dropIndex("leetcodeUsername_1");
                 }
             }
+
+            // Drop obsolete codeforcesUsername index if needed
+            if (idx.name === "codeforcesUsername_1") {
+                const isPartialString = idx.partialFilterExpression &&
+                    idx.partialFilterExpression.codeforcesUsername &&
+                    idx.partialFilterExpression.codeforcesUsername.$type === "string";
+
+                if (!isPartialString) {
+                    console.log(`[db] Dropping obsolete ${idx.name} index to replace with partialFilterExpression...`);
+                    await usersCollection.dropIndex("codeforcesUsername_1");
+                }
+            }
+
+            // Drop obsolete hackerrankUsername index if needed
+            if (idx.name === "hackerrankUsername_1") {
+                const isPartialString = idx.partialFilterExpression &&
+                    idx.partialFilterExpression.hackerrankUsername &&
+                    idx.partialFilterExpression.hackerrankUsername.$type === "string";
+
+                if (!isPartialString) {
+                    console.log(`[db] Dropping obsolete ${idx.name} index to replace with partialFilterExpression...`);
+                    await usersCollection.dropIndex("hackerrankUsername_1");
+                }
+            }
         }
 
         // 3. Ensure partial unique indexes exist
@@ -56,6 +82,24 @@ const syncUserIndexes = async () => {
             {
                 unique: true,
                 partialFilterExpression: { leetcodeUsername: { $type: "string" } },
+                background: true
+            }
+        );
+
+        await usersCollection.createIndex(
+            { codeforcesUsername: 1 },
+            {
+                unique: true,
+                partialFilterExpression: { codeforcesUsername: { $type: "string" } },
+                background: true
+            }
+        );
+
+        await usersCollection.createIndex(
+            { hackerrankUsername: 1 },
+            {
+                unique: true,
+                partialFilterExpression: { hackerrankUsername: { $type: "string" } },
                 background: true
             }
         );

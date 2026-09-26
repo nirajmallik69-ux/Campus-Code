@@ -58,6 +58,16 @@ export function leetcodeProfileUrl(username) {
   return `https://leetcode.com/u/${encodeURIComponent(username)}/`;
 }
 
+export function codeforcesProfileUrl(username) {
+  if (!username) return null;
+  return `https://codeforces.com/profile/${encodeURIComponent(username)}`;
+}
+
+export function hackerrankProfileUrl(username) {
+  if (!username) return null;
+  return `https://www.hackerrank.com/profile/${encodeURIComponent(username)}`;
+}
+
 export function isValidSiliconEmail(email) {
   return /^[^\s@]+@silicon\.ac\.in$/i.test(email.trim());
 }

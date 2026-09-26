@@ -1,65 +1,90 @@
+const User = require("../models/User");
 const LeetCodeStats = require("../models/LeetCodeStats");
+const CodeforcesStats = require("../models/CodeforcesStats");
+const HackerRankStats = require("../models/HackerRankStats");
 
 /*
     Counts how many students rank strictly ahead of the given
-    student, using the same tiebreak rule as the leaderboard sort:
+    student, using the composite Campus Score:
+        Total Points = LeetCode Points + Codeforces Points + HackerRank Points
 
-        1. higher leetcodePoints
+    Tiebreak rule:
+        1. higher total points
         2. same points -> name A-Z (case-insensitive)
         3. same points + same name -> sicId A-Z
 
     Pass `year` to scope the count to a single year (year rank).
-    Returns the 1-based rank (studentsAhead + 1).
-
-    This is the single source of truth for rank calculation - used
-    by the public student profile, the leaderboard /me endpoint, and
-    the student dashboard - so the tiebreak rule only ever lives in
-    one place.
+    Returns the 1-based rank.
 */
-const getRankAhead = async (stats, user, { year = null } = {}) => {
+const getRankAhead = async (user, { year = null } = {}) => {
+    const targetUserId = String(user._id || user.userId);
 
-    const matchStage = {
-        "user.role": { $in: ["student", "admin"] },
-        "user.name": { $exists: true, $ne: null },
-        "user.sicId": { $exists: true, $ne: null },
-        $or: [
-            { leetcodePoints: { $gt: stats.leetcodePoints } },
-            {
-                leetcodePoints: stats.leetcodePoints,
-                "user.name": { $lt: user.name }
-            },
-            {
-                leetcodePoints: stats.leetcodePoints,
-                "user.name": user.name,
-                "user.sicId": { $lt: user.sicId }
-            }
-        ]
-    };
-
-    if (year !== null) {
-        matchStage["user.year"] = year;
-    }
-
-    const result = await LeetCodeStats.aggregate([
+    const pipeline = [
         {
-            $lookup: {
-                from: "users",
-                localField: "userId",
-                foreignField: "_id",
-                as: "user"
+            $match: {
+                role: { $in: ["student", "admin"] },
+                name: { $exists: true, $ne: null },
+                sicId: { $exists: true, $ne: null },
+                ...(year !== null ? { year } : {})
             }
         },
-        { $unwind: "$user" },
-        { $match: matchStage },
-        { $count: "count" }
-    ]).collation({ locale: "en", strength: 2 });
+        {
+            $lookup: {
+                from: "leetcodestats",
+                localField: "_id",
+                foreignField: "userId",
+                as: "lc"
+            }
+        },
+        {
+            $lookup: {
+                from: "codeforcesstats",
+                localField: "_id",
+                foreignField: "userId",
+                as: "cf"
+            }
+        },
+        {
+            $lookup: {
+                from: "hackerrankstats",
+                localField: "_id",
+                foreignField: "userId",
+                as: "hr"
+            }
+        },
+        {
+            $project: {
+                _id: 1,
+                name: 1,
+                sicId: 1,
+                year: 1,
+                totalPoints: {
+                    $add: [
+                        { $ifNull: [{ $arrayElemAt: ["$lc.leetcodePoints", 0] }, 0] },
+                        { $ifNull: [{ $arrayElemAt: ["$cf.codeforcesPoints", 0] }, 0] },
+                        { $ifNull: [{ $arrayElemAt: ["$hr.hackerrankPoints", 0] }, 0] }
+                    ]
+                }
+            }
+        }
+    ];
 
-    return (result[0]?.count || 0) + 1;
+    const allRankings = await User.aggregate(pipeline).collation({ locale: "en", strength: 2 });
+
+    allRankings.sort((a, b) => {
+        if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+        const nameCmp = (a.name || "").localeCompare(b.name || "", "en", { sensitivity: "base" });
+        if (nameCmp !== 0) return nameCmp;
+        return (a.sicId || "").localeCompare(b.sicId || "", "en", { sensitivity: "base" });
+    });
+
+    const index = allRankings.findIndex((u) => String(u._id) === targetUserId);
+    return index !== -1 ? index + 1 : 1;
 };
 
-const getCampusRank = (stats, user) => getRankAhead(stats, user);
+const getCampusRank = (stats, user) => getRankAhead(user || stats);
 
 const getYearRank = (stats, user) =>
-    getRankAhead(stats, user, { year: user.year });
+    getRankAhead(user || stats, { year: (user || stats).year });
 
-module.exports = { getCampusRank, getYearRank };
+module.exports = { getCampusRank, getYearRank, getRankAhead };

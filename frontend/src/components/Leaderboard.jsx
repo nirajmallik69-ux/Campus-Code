@@ -33,6 +33,7 @@ export function generatePagination(currentPage, totalPages) {
  * with server-side pagination, search, podium, and smooth page transitions.
  */
 export default function Leaderboard({ year = null, showPodium = true }) {
+  const [platform, setPlatform] = useState("all");
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -91,8 +92,8 @@ export default function Leaderboard({ year = null, showPodium = true }) {
 
       try {
         const data = year
-          ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE, search })
-          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search });
+          ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE, search, platform })
+          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search, platform });
 
         if (!cancelled) {
           setResult(data);
@@ -117,7 +118,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     return () => {
       cancelled = true;
     };
-  }, [year, page, search, reloadKey]);
+  }, [year, page, search, platform, reloadKey]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || (result?.totalPages && newPage > result.totalPages) || newPage === page) {
@@ -200,12 +201,47 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     <div ref={containerRef}>
       {topThree && showPodium && <Podium topThree={topThree} />}
 
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          marginBottom: 16,
+          flexWrap: "wrap",
+          alignItems: "center"
+        }}
+      >
+        {[
+          { key: "all", label: "🏆 Overall" },
+          { key: "leetcode", label: "🟧 LeetCode" },
+          { key: "codeforces", label: "🟦 Codeforces" },
+          { key: "hackerrank", label: "🟩 HackerRank" }
+        ].map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            onClick={() => {
+              setPlatform(p.key);
+              setPage(1);
+            }}
+            className={`btn btn-sm ${platform === p.key ? "btn-primary" : "btn-secondary"}`}
+            style={{
+              borderRadius: 9999,
+              padding: "5px 14px",
+              fontSize: 13,
+              fontWeight: platform === p.key ? 600 : 400
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
       <div className="leaderboard-toolbar">
         <div className="search-box" style={{ position: "relative" }}>
           <Search size={16} />
           <input
             className="input"
-            placeholder="Search by name, SIC ID, or LeetCode username..."
+            placeholder="Search by name, SIC ID, or username..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />

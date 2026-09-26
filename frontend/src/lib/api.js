@@ -192,15 +192,17 @@ export const leetcodeApi = {
 // ------------------------------------------------------------
 
 export const leaderboardApi = {
-  campus: ({ page = 1, limit = 10, search = "" } = {}) => {
+  campus: ({ page = 1, limit = 10, search = "", platform = "all" } = {}) => {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set("search", search);
+    if (platform && platform !== "all") params.set("platform", platform);
     return request(`/leaderboard/campus?${params.toString()}`, { auth: false });
   },
 
-  year: (year, { page = 1, limit = 10, search = "" } = {}) => {
+  year: (year, { page = 1, limit = 10, search = "", platform = "all" } = {}) => {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set("search", search);
+    if (platform && platform !== "all") params.set("platform", platform);
     return request(`/leaderboard/campus/year/${year}?${params.toString()}`, { auth: false });
   },
 

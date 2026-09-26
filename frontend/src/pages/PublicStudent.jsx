@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Trophy, Users, Globe2, ExternalLink, ListChecks } from "lucide-react";
+import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap } from "lucide-react";
 import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
 import StatCard from "../components/StatCard";
@@ -8,7 +8,14 @@ import Reveal from "../components/Reveal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import Button from "../components/Button";
-import { formatNumber, formatOrdinalRank, leetcodeProfileUrl, friendlyErrorMessage } from "../lib/utils";
+import {
+  formatNumber,
+  formatOrdinalRank,
+  leetcodeProfileUrl,
+  codeforcesProfileUrl,
+  hackerrankProfileUrl,
+  friendlyErrorMessage
+} from "../lib/utils";
 
 export default function PublicStudent() {
   const { sicId } = useParams();
@@ -46,7 +53,7 @@ export default function PublicStudent() {
 
   if (loading) {
     return (
-      <div className="page container" style={{ maxWidth: 720, margin: "0 auto" }}>
+      <div className="page container" style={{ maxWidth: 840, margin: "0 auto" }}>
         <ProfileCardSkeleton />
       </div>
     );
@@ -60,49 +67,276 @@ export default function PublicStudent() {
     );
   }
 
-  const { name, year, leetcodeUsername, profilePicture, ranking, leetcode } = data;
-  const profileUrl = leetcodeProfileUrl(leetcodeUsername);
+  const {
+    name,
+    year,
+    leetcodeUsername,
+    codeforcesUsername,
+    hackerrankUsername,
+    profilePicture,
+    ranking,
+    totalPoints,
+    totalSolved,
+    leetcode,
+    codeforces,
+    hackerrank
+  } = data;
+
+  const lcUrl = leetcodeProfileUrl(leetcodeUsername);
+  const cfUrl = codeforcesProfileUrl(codeforcesUsername);
+  const hrUrl = hackerrankProfileUrl(hackerrankUsername);
 
   return (
-    <div className="page container" style={{ maxWidth: 760, margin: "0 auto" }}>
+    <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
       <Reveal>
         <div className="card public-profile-hero">
-          <Avatar src={profilePicture} name={name} />
-          <h1>{name}</h1>
+          <Avatar src={profilePicture} name={name} size={72} />
+          <h1 style={{ marginTop: 12 }}>{name}</h1>
           <p className="sic-tag">
             {sicId} · Year {year}
           </p>
 
-          <div className="rank-badges">
+          <div className="rank-badges" style={{ marginTop: 14 }}>
             <span className="badge badge-gold">
               <Trophy size={13} /> Campus {formatOrdinalRank(ranking?.campusRank)}
             </span>
             <span className="badge badge-accent">
               <Users size={13} /> Year {formatOrdinalRank(ranking?.yearRank)}
             </span>
-            {ranking?.leetcodeRank != null && (
-              <span className="badge">
-                <Globe2 size={13} /> Global #{formatNumber(ranking.leetcodeRank)}
-              </span>
-            )}
           </div>
 
-          {profileUrl && (
-            <Button as="a" href={profileUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm" style={{ marginTop: 20 }}>
-              View LeetCode Profile <ExternalLink size={14} />
-            </Button>
-          )}
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              flexWrap: "wrap",
+              justifyContent: "center",
+              marginTop: 18
+            }}
+          >
+            {lcUrl && (
+              <Button as="a" href={lcUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
+                LeetCode <ExternalLink size={13} />
+              </Button>
+            )}
+            {cfUrl && (
+              <Button as="a" href={cfUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
+                Codeforces <ExternalLink size={13} />
+              </Button>
+            )}
+            {hrUrl && (
+              <Button as="a" href={hrUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
+                HackerRank <ExternalLink size={13} />
+              </Button>
+            )}
+          </div>
         </div>
       </Reveal>
 
-      <Reveal delay={100}>
-        <div className="public-stats-grid">
-          <StatCard icon={ListChecks} label="Total Solved" value={formatNumber(leetcode?.totalSolved)} accent="var(--accent)" />
-          <StatCard icon={Trophy} label="Points" value={formatNumber(leetcode?.points)} accent="var(--gold)" />
-          <StatCard icon={ListChecks} label="Easy" value={formatNumber(leetcode?.easySolved)} accent="var(--success)" />
-          <StatCard icon={ListChecks} label="Medium" value={formatNumber(leetcode?.mediumSolved)} accent="var(--warning)" />
+      {/* OVERALL CAMPUS STATS */}
+      <Reveal delay={80}>
+        <div style={{ marginTop: 24 }}>
+          <h3 style={{ fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" }}>
+            Overall Campus Performance
+          </h3>
+          <div className="public-stats-grid">
+            <StatCard
+              icon={Trophy}
+              label="Campus Points"
+              value={formatNumber(totalPoints || data.points)}
+              accent="var(--gold)"
+            />
+            <StatCard
+              icon={ListChecks}
+              label="Total Solved"
+              value={formatNumber(totalSolved)}
+              accent="var(--accent)"
+            />
+            <StatCard
+              icon={Award}
+              label="Campus Rank"
+              value={formatOrdinalRank(ranking?.campusRank)}
+              accent="var(--gold)"
+            />
+            <StatCard
+              icon={Users}
+              label="Year Rank"
+              value={formatOrdinalRank(ranking?.yearRank)}
+              accent="var(--accent)"
+            />
+          </div>
         </div>
       </Reveal>
+
+      {/* PLATFORM CARDS */}
+      <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 20 }}>
+        {/* 1. LEETCODE CARD */}
+        <Reveal delay={120}>
+          <div className="card card-padded" style={{ borderLeft: "4px solid #FFA116" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 20 }}>🟧</span>
+                <div>
+                  <h3 style={{ fontSize: 17, margin: 0 }}>LeetCode</h3>
+                  {leetcodeUsername ? (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>
+                      @{leetcodeUsername} {ranking?.leetcodeRank && `· Global #${formatNumber(ranking.leetcodeRank)}`}
+                    </span>
+                  ) : (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>Not linked yet</span>
+                  )}
+                </div>
+              </div>
+              {lcUrl && (
+                <a href={lcUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
+
+            {leetcode ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Total Solved</div>
+                  <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(leetcode.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
+                  <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(leetcode.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
+                  <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(leetcode.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard</div>
+                  <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(leetcode.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Points</div>
+                  <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(leetcode.points)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
+                This student has not linked a LeetCode profile.
+              </p>
+            )}
+          </div>
+        </Reveal>
+
+        {/* 2. CODEFORCES CARD */}
+        <Reveal delay={160}>
+          <div className="card card-padded" style={{ borderLeft: "4px solid #318CE7" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 20 }}>🟦</span>
+                <div>
+                  <h3 style={{ fontSize: 17, margin: 0 }}>Codeforces</h3>
+                  {codeforcesUsername ? (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>
+                      @{codeforcesUsername}
+                      {codeforces?.rating ? ` · Rating ${codeforces.rating} (${codeforces.rank})` : " · Unrated"}
+                    </span>
+                  ) : (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>Not linked yet</span>
+                  )}
+                </div>
+              </div>
+              {cfUrl && (
+                <a href={cfUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
+
+            {codeforces ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Total Solved</div>
+                  <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(codeforces.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy (≤ 1200)</div>
+                  <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codeforces.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (1300-1800)</div>
+                  <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(codeforces.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (≥ 1900)</div>
+                  <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(codeforces.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Points (2 pts/ea)</div>
+                  <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(codeforces.points)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
+                This student has not linked a Codeforces profile.
+              </p>
+            )}
+          </div>
+        </Reveal>
+
+        {/* 3. HACKERRANK CARD */}
+        <Reveal delay={200}>
+          <div className="card card-padded" style={{ borderLeft: "4px solid #2EC866" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span style={{ fontSize: 20 }}>🟩</span>
+                <div>
+                  <h3 style={{ fontSize: 17, margin: 0 }}>HackerRank</h3>
+                  {hackerrankUsername ? (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>
+                      @{hackerrankUsername}
+                      {hackerrank?.badgesCount ? ` · ${hackerrank.badgesCount} badge${hackerrank.badgesCount > 1 ? "s" : ""}` : ""}
+                    </span>
+                  ) : (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>Not linked yet</span>
+                  )}
+                </div>
+              </div>
+              {hrUrl && (
+                <a href={hrUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
+
+            {hackerrank ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Total Solved</div>
+                  <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(hackerrank.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
+                  <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(hackerrank.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
+                  <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(hackerrank.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard</div>
+                  <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(hackerrank.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Points</div>
+                  <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(hackerrank.points)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
+                This student has not linked a HackerRank profile.
+              </p>
+            )}
+          </div>
+        </Reveal>
+      </div>
     </div>
   );
 }

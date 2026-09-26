@@ -20,7 +20,9 @@ export default function Profile() {
   const [form, setForm] = useState({
     name: user?.name || "",
     year: user?.year ? String(user.year) : "",
-    whatsappNumber: user?.whatsappNumber || ""
+    whatsappNumber: user?.whatsappNumber || "",
+    codeforcesUsername: user?.codeforcesUsername || "",
+    hackerrankUsername: user?.hackerrankUsername || ""
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -42,7 +44,9 @@ export default function Profile() {
   const dirty =
     form.name !== (user?.name || "") ||
     form.year !== (user?.year ? String(user.year) : "") ||
-    form.whatsappNumber !== (user?.whatsappNumber || "");
+    form.whatsappNumber !== (user?.whatsappNumber || "") ||
+    form.codeforcesUsername !== (user?.codeforcesUsername || "") ||
+    form.hackerrankUsername !== (user?.hackerrankUsername || "");
 
   const validate = () => {
     const next = {};
@@ -62,7 +66,9 @@ export default function Profile() {
       await updateProfile({
         name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
         year: Number(form.year),
-        whatsappNumber: form.whatsappNumber.trim()
+        whatsappNumber: form.whatsappNumber.trim(),
+        codeforcesUsername: form.codeforcesUsername.trim() || undefined,
+        hackerrankUsername: form.hackerrankUsername.trim() || undefined
       });
       toast.success("Profile updated");
     } catch (err) {
@@ -180,6 +186,22 @@ export default function Profile() {
               value={form.whatsappNumber}
               onChange={update("whatsappNumber")}
               error={errors.whatsappNumber}
+            />
+
+            <Input
+              label="Codeforces username"
+              placeholder="e.g. tourist"
+              value={form.codeforcesUsername}
+              onChange={update("codeforcesUsername")}
+              hint="Link your Codeforces handle to earn 2 pts per solved problem."
+            />
+
+            <Input
+              label="HackerRank username"
+              placeholder="e.g. coder_99"
+              value={form.hackerrankUsername}
+              onChange={update("hackerrankUsername")}
+              hint="Link your HackerRank handle to add your challenges & badges."
             />
           </div>
 

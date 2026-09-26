@@ -11,7 +11,13 @@ const User = require("../models/User");
 const OTP = require("../models/OTP");
 const RefreshToken = require("../models/RefreshToken");
 const LeetCodeStats = require("../models/LeetCodeStats");
-const { syncStudentStats } = require("../services/syncService");
+const CodeforcesStats = require("../models/CodeforcesStats");
+const HackerRankStats = require("../models/HackerRankStats");
+const {
+    syncStudentStats,
+    syncStudentCodeforcesStats,
+    syncStudentHackerRankStats
+} = require("../services/syncService");
 
 const {
     sendOtpSchema,
@@ -472,7 +478,9 @@ router.post(
             sicId,
             year,
             whatsappNumber,
-            leetcodeUsername
+            leetcodeUsername,
+            codeforcesUsername,
+            hackerrankUsername
         } = result.data;
 
         const email = req.user.email;
@@ -492,7 +500,9 @@ router.post(
             user.sicId ||
             user.year ||
             user.whatsappNumber ||
-            user.leetcodeUsername
+            user.leetcodeUsername ||
+            user.codeforcesUsername ||
+            user.hackerrankUsername
         ) {
             return res.status(409).json({
                 message: "Profile already exists."
@@ -511,16 +521,46 @@ router.post(
             });
         }
 
-        // Check duplicate LeetCode username
-        const existingLeetcode = await User.findOne({
-            leetcodeUsername,
-            _id: { $ne: user._id }
-        });
-
-        if (existingLeetcode) {
-            return res.status(409).json({
-                message: "LeetCode username is already registered."
+        // Check duplicate LeetCode username if provided
+        if (leetcodeUsername) {
+            const existingLeetcode = await User.findOne({
+                leetcodeUsername,
+                _id: { $ne: user._id }
             });
+
+            if (existingLeetcode) {
+                return res.status(409).json({
+                    message: "LeetCode username is already registered."
+                });
+            }
+        }
+
+        // Check duplicate Codeforces username if provided
+        if (codeforcesUsername) {
+            const existingCf = await User.findOne({
+                codeforcesUsername,
+                _id: { $ne: user._id }
+            });
+
+            if (existingCf) {
+                return res.status(409).json({
+                    message: "Codeforces username is already registered."
+                });
+            }
+        }
+
+        // Check duplicate HackerRank username if provided
+        if (hackerrankUsername) {
+            const existingHr = await User.findOne({
+                hackerrankUsername,
+                _id: { $ne: user._id }
+            });
+
+            if (existingHr) {
+                return res.status(409).json({
+                    message: "HackerRank username is already registered."
+                });
+            }
         }
 
         // Complete the existing account
@@ -529,23 +569,38 @@ router.post(
         user.year = year;
         user.yearUpdatedAt = new Date();
         user.whatsappNumber = whatsappNumber;
-        user.leetcodeUsername = leetcodeUsername;
+        if (leetcodeUsername) user.leetcodeUsername = leetcodeUsername;
+        if (codeforcesUsername) user.codeforcesUsername = codeforcesUsername;
+        if (hackerrankUsername) user.hackerrankUsername = hackerrankUsername;
 
         await user.save();
 
-        const stats = await LeetCodeStats.create({
-            userId: user._id,
-            leetcodeUsername: user.leetcodeUsername
-        });
+        // Initialize and sync stats documents asynchronously
+        if (user.leetcodeUsername) {
+            LeetCodeStats.create({
+                userId: user._id,
+                leetcodeUsername: user.leetcodeUsername
+            }).then((stats) => syncStudentStats(stats, { force: true })).catch((e) => {
+                console.error(`Initial LeetCode sync error for ${user.leetcodeUsername}:`, e.message);
+            });
+        }
 
-        // Immediately sync the newly registered student's stats
-        try {
-            await syncStudentStats(stats, { force: true });
-        } catch (syncError) {
-            console.error(
-                `Immediate sync failed for new student ${user.leetcodeUsername}:`,
-                syncError.message
-            );
+        if (user.codeforcesUsername) {
+            CodeforcesStats.create({
+                userId: user._id,
+                codeforcesUsername: user.codeforcesUsername
+            }).then((stats) => syncStudentCodeforcesStats(stats, { force: true })).catch((e) => {
+                console.error(`Initial Codeforces sync error for ${user.codeforcesUsername}:`, e.message);
+            });
+        }
+
+        if (user.hackerrankUsername) {
+            HackerRankStats.create({
+                userId: user._id,
+                hackerrankUsername: user.hackerrankUsername
+            }).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
+                console.error(`Initial HackerRank sync error for ${user.hackerrankUsername}:`, e.message);
+            });
         }
 
         return res.status(201).json({
@@ -557,6 +612,8 @@ router.post(
                 sicId: user.sicId,
                 year: user.year,
                 leetcodeUsername: user.leetcodeUsername,
+                codeforcesUsername: user.codeforcesUsername,
+                hackerrankUsername: user.hackerrankUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             }
@@ -573,7 +630,6 @@ router.patch(
 
         // Checked before schema validation so the message is specific
         // to this field, rather than a generic "unrecognized key"
-        // (the schema no longer defines leetcodeUsername at all).
         if (req.body?.leetcodeUsername !== undefined) {
             return res.status(403).json({
                 message:
@@ -592,7 +648,9 @@ router.patch(
         const {
             name,
             year,
-            whatsappNumber
+            whatsappNumber,
+            codeforcesUsername,
+            hackerrankUsername
         } = result.data;
 
         const user = await User.findOne({
@@ -618,6 +676,48 @@ router.patch(
             user.whatsappNumber = whatsappNumber;
         }
 
+        // Update Codeforces username if provided
+        if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
+            if (codeforcesUsername) {
+                const existingCf = await User.findOne({
+                    codeforcesUsername,
+                    _id: { $ne: user._id }
+                });
+                if (existingCf) {
+                    return res.status(409).json({ message: "Codeforces username is already registered." });
+                }
+            }
+            user.codeforcesUsername = codeforcesUsername || undefined;
+            if (codeforcesUsername) {
+                CodeforcesStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { codeforcesUsername } },
+                    { upsert: true, new: true }
+                ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {});
+            }
+        }
+
+        // Update HackerRank username if provided
+        if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
+            if (hackerrankUsername) {
+                const existingHr = await User.findOne({
+                    hackerrankUsername,
+                    _id: { $ne: user._id }
+                });
+                if (existingHr) {
+                    return res.status(409).json({ message: "HackerRank username is already registered." });
+                }
+            }
+            user.hackerrankUsername = hackerrankUsername || undefined;
+            if (hackerrankUsername) {
+                HackerRankStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { hackerrankUsername } },
+                    { upsert: true, new: true }
+                ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {});
+            }
+        }
+
         await user.save();
 
         return res.json({
@@ -629,6 +729,8 @@ router.patch(
                 sicId: user.sicId,
                 year: user.year,
                 leetcodeUsername: user.leetcodeUsername,
+                codeforcesUsername: user.codeforcesUsername,
+                hackerrankUsername: user.hackerrankUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             }

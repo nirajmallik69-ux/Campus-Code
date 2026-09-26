@@ -5,13 +5,15 @@ const router = express.Router();
 
 const User = require("../models/User");
 const LeetCodeStats = require("../models/LeetCodeStats");
+const CodeforcesStats = require("../models/CodeforcesStats");
+const HackerRankStats = require("../models/HackerRankStats");
 
 const asyncHandler = require("../middleware/asyncHandler");
 const cloudinary = require("../config/cloudinary");
 const upload = require("../middleware/upload");
 const authenticateToken = require("../middleware/authMiddleware");
 const { getCampusRank, getYearRank } = require("../services/rankService");
-const { syncStudentStats } = require("../services/syncService");
+const { syncStudentStats, syncStudentAllPlatforms } = require("../services/syncService");
 
 
 // ======================================================
@@ -287,161 +289,127 @@ router.get(
 
 router.get(
     "/:sicId",
-
     asyncHandler(async (req, res) => {
-
         const { sicId } = req.params;
-
 
         // Find student
         const user = await User.findOne({
             sicId: sicId.toUpperCase()
         }).select("-__v");
 
-
         if (!user) {
             return res.status(404).json({
-                message:
-                    "Student not found."
+                message: "Student not found."
             });
         }
 
-
-        // Find LeetCode stats
-        const stats =
-            await LeetCodeStats.findOne({
-                userId: user._id
-            }).select("-__v");
-
-
-        if (!stats) {
-            return res.status(404).json({
-                message:
-                    "LeetCode stats not found."
-            });
-        }
-
-
-        // ==================================================
-        // Campus + year rank (shared rankService - same
-        // tiebreak rule used everywhere ranks are computed)
-        // ==================================================
-
-        const [campusRank, yearRank] = await Promise.all([
-            getCampusRank(stats, user),
-            getYearRank(stats, user)
+        // Find stats for all platforms
+        const [lcStats, cfStats, hrStats] = await Promise.all([
+            LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
+            CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
+            HackerRankStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
+        const lcPoints = lcStats?.leetcodePoints || 0;
+        const cfPoints = cfStats?.codeforcesPoints || 0;
+        const hrPoints = hrStats?.hackerrankPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints;
+        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0);
 
-        // ==================================================
-        // Send public profile
-        // ==================================================
+        const [campusRank, yearRank] = await Promise.all([
+            getCampusRank(null, user),
+            getYearRank(null, user)
+        ]);
 
         return res.json({
-
             name: user.name,
-
             sicId: user.sicId,
-
             year: user.year,
-
-            leetcodeUsername:
-                user.leetcodeUsername,
-
-            profilePicture:
-                user.profilePicture,
-
-
+            profilePicture: user.profilePicture,
+            leetcodeUsername: user.leetcodeUsername,
+            codeforcesUsername: user.codeforcesUsername,
+            hackerrankUsername: user.hackerrankUsername,
+            totalPoints,
+            totalSolved,
+            points: totalPoints, // Backwards-compatible
             ranking: {
-
-                campusRank:
-                    campusRank,
-
-                yearRank:
-                    yearRank,
-
-                leetcodeRank:
-                    stats.leetcodeRank
+                campusRank,
+                yearRank,
+                leetcodeRank: lcStats?.leetcodeRank || null
             },
-
-
-            leetcode: {
-
-                totalSolved:
-                    stats.totalSolved,
-
-                easySolved:
-                    stats.easySolved,
-
-                mediumSolved:
-                    stats.mediumSolved,
-
-                hardSolved:
-                    stats.hardSolved,
-
-                points:
-                    stats.leetcodePoints
-            }
-
+            leetcode: lcStats ? {
+                totalSolved: lcStats.totalSolved,
+                easySolved: lcStats.easySolved,
+                mediumSolved: lcStats.mediumSolved,
+                hardSolved: lcStats.hardSolved,
+                points: lcStats.leetcodePoints,
+                leetcodeRank: lcStats.leetcodeRank,
+                lastUpdated: lcStats.lastUpdated
+            } : null,
+            codeforces: cfStats ? {
+                totalSolved: cfStats.totalSolved,
+                easySolved: cfStats.easySolved,
+                mediumSolved: cfStats.mediumSolved,
+                hardSolved: cfStats.hardSolved,
+                points: cfStats.codeforcesPoints,
+                rating: cfStats.rating,
+                maxRating: cfStats.maxRating,
+                rank: cfStats.rank,
+                maxRank: cfStats.maxRank,
+                lastUpdated: cfStats.lastUpdated
+            } : null,
+            hackerrank: hrStats ? {
+                totalSolved: hrStats.totalSolved,
+                easySolved: hrStats.easySolved,
+                mediumSolved: hrStats.mediumSolved,
+                hardSolved: hrStats.hardSolved,
+                points: hrStats.hackerrankPoints,
+                badgesCount: hrStats.badgesCount,
+                ranking: hrStats.ranking,
+                lastUpdated: hrStats.lastUpdated
+            } : null
         });
     })
 );
 
 // ======================================================
 // POST /api/students/me/sync
-// Allows the logged-in student to sync their own LeetCode stats on demand
+// Allows the logged-in student to sync their stats on demand
 // ======================================================
 router.post(
     "/me/sync",
     authenticateToken,
     asyncHandler(async (req, res) => {
-        // 1. Identify the logged-in student from their JWT token
         const user = await User.findById(req.user.userId);
         if (!user) {
             return res.status(404).json({ message: "Student not found." });
         }
 
-        if (!user.leetcodeUsername) {
-            return res.status(400).json({ message: "Please link your LeetCode username first." });
+        if (!user.leetcodeUsername && !user.codeforcesUsername && !user.hackerrankUsername) {
+            return res.status(400).json({ message: "Please link at least one coding handle first." });
         }
 
-        // 2. Find or create their LeetCodeStats document (same fallback as admin logic)
-        let stats = await LeetCodeStats.findOne({ userId: user._id });
-        if (!stats) {
-            stats = await LeetCodeStats.create({
-                userId: user._id,
-                leetcodeUsername: user.leetcodeUsername
-            });
-        }
+        // Sync all connected platforms
+        await syncStudentAllPlatforms(user._id, { force: true });
 
-        // 3. Cooldown check: Prevent spamming LeetCode (5 minutes cooldown)
-        const COOLDOWN_MS = 5 * 60 * 1000;
-        if (stats.lastUpdated) {
-            const elapsed = Date.now() - new Date(stats.lastUpdated).getTime();
-            if (elapsed < COOLDOWN_MS) {
-                const remainingSeconds = Math.ceil((COOLDOWN_MS - elapsed) / 1000);
-                const remainingMinutes = Math.ceil(remainingSeconds / 60);
-                return res.status(429).json({
-                    message: `Please wait ${remainingMinutes} more minute(s) before syncing again.`
-                });
-            }
-        }
-
-        // 4. Force sync with LeetCode
-        const result = await syncStudentStats(stats, { force: true });
-        if (result.status === "failed") {
-            return res.status(502).json({
-                message: `Failed to fetch data from LeetCode: ${result.error || "Please try again later."}`
-            });
-        }
-
-        // 5. Recalculate campus and year ranks dynamically
-        const [campusRank, yearRank] = await Promise.all([
-            getCampusRank(stats, user),
-            getYearRank(stats, user)
+        // Retrieve fresh stats
+        const [lcStats, cfStats, hrStats] = await Promise.all([
+            LeetCodeStats.findOne({ userId: user._id }),
+            CodeforcesStats.findOne({ userId: user._id }),
+            HackerRankStats.findOne({ userId: user._id })
         ]);
 
-        // 6. Return fresh data matching the format expected by Dashboard
+        const lcPoints = lcStats?.leetcodePoints || 0;
+        const cfPoints = cfStats?.codeforcesPoints || 0;
+        const hrPoints = hrStats?.hackerrankPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints;
+        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0);
+
+        const [campusRank, yearRank] = await Promise.all([
+            getCampusRank(null, user),
+            getYearRank(null, user)
+        ]);
+
         return res.json({
             message: "Synced successfully!",
             user: {
@@ -451,17 +419,45 @@ router.post(
                 year: user.year,
                 whatsappNumber: user.whatsappNumber,
                 profilePicture: user.profilePicture,
-                role: user.role
+                role: user.role,
+                leetcodeUsername: user.leetcodeUsername,
+                codeforcesUsername: user.codeforcesUsername,
+                hackerrankUsername: user.hackerrankUsername
             },
-            leetcode: {
-                totalSolved: stats.totalSolved,
-                easySolved: stats.easySolved,
-                mediumSolved: stats.mediumSolved,
-                hardSolved: stats.hardSolved,
-                points: stats.leetcodePoints,
-                leetcodeRank: stats.leetcodeRank,
-                lastUpdated: stats.lastUpdated
-            },
+            totalPoints,
+            totalSolved,
+            points: totalPoints,
+            leetcode: lcStats ? {
+                totalSolved: lcStats.totalSolved,
+                easySolved: lcStats.easySolved,
+                mediumSolved: lcStats.mediumSolved,
+                hardSolved: lcStats.hardSolved,
+                points: lcStats.leetcodePoints,
+                leetcodeRank: lcStats.leetcodeRank,
+                lastUpdated: lcStats.lastUpdated
+            } : null,
+            codeforces: cfStats ? {
+                totalSolved: cfStats.totalSolved,
+                easySolved: cfStats.easySolved,
+                mediumSolved: cfStats.mediumSolved,
+                hardSolved: cfStats.hardSolved,
+                points: cfStats.codeforcesPoints,
+                rating: cfStats.rating,
+                maxRating: cfStats.maxRating,
+                rank: cfStats.rank,
+                maxRank: cfStats.maxRank,
+                lastUpdated: cfStats.lastUpdated
+            } : null,
+            hackerrank: hrStats ? {
+                totalSolved: hrStats.totalSolved,
+                easySolved: hrStats.easySolved,
+                mediumSolved: hrStats.mediumSolved,
+                hardSolved: hrStats.hardSolved,
+                points: hrStats.hackerrankPoints,
+                badgesCount: hrStats.badgesCount,
+                ranking: hrStats.ranking,
+                lastUpdated: hrStats.lastUpdated
+            } : null,
             ranking: {
                 campusRank,
                 yearRank

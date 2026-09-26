@@ -27,7 +27,9 @@ export default function Onboarding() {
     sicId: "",
     year: "",
     whatsappNumber: "",
-    leetcodeUsername: ""
+    leetcodeUsername: "",
+    codeforcesUsername: "",
+    hackerrankUsername: ""
   });
 
   const capitalizeName = (str) => {
@@ -54,7 +56,14 @@ export default function Onboarding() {
 
   const validateStep2 = () => {
     const next = {};
-    if (!form.leetcodeUsername.trim()) next.leetcodeUsername = "LeetCode username is required.";
+    const hasAny = Boolean(
+      form.leetcodeUsername.trim() ||
+      form.codeforcesUsername.trim() ||
+      form.hackerrankUsername.trim()
+    );
+    if (!hasAny) {
+      next.leetcodeUsername = "Please provide at least one coding handle (LeetCode, Codeforces, or HackerRank).";
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -82,7 +91,9 @@ export default function Onboarding() {
         sicId: form.sicId.trim().toUpperCase(),
         year: Number(form.year),
         whatsappNumber: form.whatsappNumber.trim(),
-        leetcodeUsername: form.leetcodeUsername.trim(),
+        leetcodeUsername: form.leetcodeUsername.trim() || undefined,
+        codeforcesUsername: form.codeforcesUsername.trim() || undefined,
+        hackerrankUsername: form.hackerrankUsername.trim() || undefined,
         termsAccepted: true
       });
       toast.success("Profile created successfully");
@@ -156,13 +167,32 @@ export default function Onboarding() {
           {step === 1 && (
             <>
               <LockedField label="Email" value={user?.email} />
+              <p className="text-secondary" style={{ fontSize: 13, marginBottom: 12 }}>
+                Provide at least one profile to enter the campus leaderboard.
+              </p>
               <Input
                 label="LeetCode username"
                 placeholder="e.g. aarav_codes"
                 value={form.leetcodeUsername}
                 onChange={update("leetcodeUsername")}
                 error={errors.leetcodeUsername}
-                hint="We'll use this to sync your solved problems and points."
+                hint="Syncs your solved problems and points (Easy 1, Medium 2, Hard 3)."
+              />
+              <Input
+                label="Codeforces username"
+                placeholder="e.g. tourist"
+                value={form.codeforcesUsername}
+                onChange={update("codeforcesUsername")}
+                error={errors.codeforcesUsername}
+                hint="Optional — syncs rating and gives 2 points per solved problem."
+              />
+              <Input
+                label="HackerRank username"
+                placeholder="e.g. coder_99"
+                value={form.hackerrankUsername}
+                onChange={update("hackerrankUsername")}
+                error={errors.hackerrankUsername}
+                hint="Optional — syncs challenges solved and badges."
               />
             </>
           )}
@@ -190,8 +220,16 @@ export default function Onboarding() {
                 <span>{form.whatsappNumber}</span>
               </div>
               <div className="summary-row">
-                <span>LeetCode username</span>
-                <span>{form.leetcodeUsername}</span>
+                <span>LeetCode</span>
+                <span>{form.leetcodeUsername || "—"}</span>
+              </div>
+              <div className="summary-row">
+                <span>Codeforces</span>
+                <span>{form.codeforcesUsername || "—"}</span>
+              </div>
+              <div className="summary-row">
+                <span>HackerRank</span>
+                <span>{form.hackerrankUsername || "—"}</span>
               </div>
 
               <label
