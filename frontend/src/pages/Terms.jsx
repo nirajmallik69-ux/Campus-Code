@@ -16,48 +16,49 @@ export default function Terms() {
         <span className="eyebrow">Legal</span>
         <h1>Terms & Conditions and Registration Agreement</h1>
         <p>
-          By creating a Campus Code account, you agree to the terms below. Please read them,
-          especially the sections on public visibility and automatic account deletion.
+          By creating a Campus Code account, you agree to the terms below. Please read them carefully,
+          especially the sections regarding public visibility, locked coding handles, and automatic account deletion upon graduation.
         </p>
       </div>
 
       <Section title="1. Introduction and acceptance">
         <p>
-          Campus Code ("the Platform," "we," "us") is a competitive coding leaderboard built for
-          students of Silicon University, operated by the SWITCH club. By creating an account,
-          you agree to these Terms & Conditions in full. If you do not agree, do not register for
+          Campus Code ("the Platform," "we," "us") is the competitive programming leaderboard built exclusively for
+          students of Silicon University, operated by the <strong>SWITCH</strong> club. By creating an account or logging in,
+          you agree to these Terms & Conditions in full. If you do not agree with any part of these terms, do not register for
           or use the Platform.
         </p>
       </Section>
 
       <Section title="2. Eligibility">
-        <p>Registration is limited to individuals who:</p>
+        <p>Registration and participation are strictly limited to individuals who:</p>
         <ul>
           <li>Are currently enrolled students of Silicon University, and</li>
           <li>
-            Have access to a valid <code>@silicon.ac.in</code> email address, which is used to
-            verify eligibility via a one-time passcode (OTP) sent to that address.
+            Have active access to a valid institutional <code>@silicon.ac.in</code> email address, which is used to
+            verify identity via a secure one-time passcode (OTP).
           </li>
         </ul>
         <p>
-          Attempting to register with an email address that is not genuinely yours, or that is
-          not a valid Silicon University student address, is a violation of these terms.
+          Attempting to register with an email address that does not belong to you, or using non-university credentials,
+          constitutes a serious breach of platform integrity and will result in immediate disqualification and account termination.
         </p>
       </Section>
 
       <Section title="3. Account registration and accuracy of information">
-        <p>When completing your profile, you agree to provide accurate information, including:</p>
+        <p>When completing your profile, you agree to provide truthful, accurate, and current information, including:</p>
         <ul>
-          <li>Your full name</li>
-          <li>Your SIC ID (student ID)</li>
-          <li>Your current year of study</li>
-          <li>A WhatsApp number</li>
-          <li>Your LeetCode username</li>
+          <li>Your full legal name</li>
+          <li>Your university Student Identification Code (SIC ID)</li>
+          <li>Your current academic year (Year 1 to Year 4)</li>
+          <li>Your registered academic branch (e.g., Computer Science and Engineering, EEE, VLSI, ECE, IMCA, MCA)</li>
+          <li>A valid WhatsApp contact number for university coding communications</li>
+          <li>At least one valid coding profile handle: LeetCode, Codeforces, or HackerRank</li>
         </ul>
-        <p>
-          <strong>The following fields are locked once set and cannot be changed by you after
-          registration:</strong> your email address, your SIC ID, and your LeetCode username
-          (locked to prevent leaderboard manipulation — contact an admin if it needs correcting).
+        <p style={{ marginTop: 12 }}>
+          <strong>Locked Fields & Competitive Integrity Policy:</strong><br />
+          To prevent leaderboard manipulation, score forging, or account swapping, your <strong>institutional email address, SIC ID, and linked coding handles (LeetCode, Codeforces, HackerRank)</strong> are permanently locked to your account once submitted.
+          You cannot change or unlink these handles on your own. If a correction is genuinely required (e.g. typographical error upon initial registration), you must contact a platform administrator with verification.
         </p>
       </Section>
 
@@ -72,107 +73,118 @@ export default function Terms() {
           </thead>
           <tbody>
             <tr>
-              <td>Email address</td>
-              <td>Registration</td>
-              <td>Login (OTP), identity verification</td>
+              <td>Institutional Email Address</td>
+              <td>Registration / Login</td>
+              <td>Passwordless OTP authentication and identity verification</td>
             </tr>
             <tr>
-              <td>Name, SIC ID, year, WhatsApp number</td>
-              <td>Onboarding</td>
-              <td>Profile, leaderboard filtering, contact</td>
+              <td>Name, SIC ID, Year, Branch, WhatsApp</td>
+              <td>Profile Onboarding</td>
+              <td>Profile identity, batch filtering, and official club contact</td>
             </tr>
             <tr>
-              <td>LeetCode username</td>
-              <td>Onboarding</td>
-              <td>Fetching your public LeetCode statistics</td>
+              <td>Coding Handles (LeetCode, Codeforces, HackerRank)</td>
+              <td>Onboarding & Account Settings</td>
+              <td>Querying public competitive programming statistics</td>
             </tr>
             <tr>
-              <td>LeetCode solve counts, points, global rank</td>
-              <td>Automatically, on a schedule</td>
-              <td>Leaderboard ranking</td>
+              <td>Solve Counts, Ratings, Difficulty Tiers, Points</td>
+              <td>Automated Recurring Sync</td>
+              <td>Calculating campus-wide and batch leaderboard rankings</td>
             </tr>
             <tr>
-              <td>Profile picture (optional)</td>
-              <td>Whenever you choose to upload one</td>
-              <td>Display on your profile and the leaderboard</td>
+              <td>Terms Acceptance Timestamp</td>
+              <td>Onboarding Completion</td>
+              <td>Legal compliance and audit record</td>
+            </tr>
+            <tr>
+              <td>Profile Picture (optional)</td>
+              <td>User Upload</td>
+              <td>Display on your public profile and leaderboard</td>
             </tr>
           </tbody>
         </table>
         <p style={{ marginTop: 16 }}>
-          We do not collect passwords — login uses a one-time code emailed to you, not a stored
-          password.
+          We do not store passwords. Authentication is entirely passwordless using short-lived cryptographic one-time codes delivered to your institutional inbox.
         </p>
       </Section>
 
-      <Section title="5. How your data is used">
-        <p>Your data is used to operate your account, rank you on the leaderboards, display your
-        public profile, automatically sync your LeetCode statistics, and contact you if necessary
-        about your account. We do not sell your data, and we do not use it for advertising.</p>
+      <Section title="5. Scoring model and data usage">
+        <p>
+          Your statistics are retrieved to calculate your total Campus Points using a standardized difficulty model across all integrated platforms:
+        </p>
+        <ul>
+          <li><strong>Easy Problems:</strong> 1 point each</li>
+          <li><strong>Medium Problems:</strong> 2 points each</li>
+          <li><strong>Hard Problems:</strong> 3 points each</li>
+        </ul>
+        <p>
+          Your composite score combines solved problems across your connected profiles (LeetCode, Codeforces, HackerRank).
+          We do not sell, rent, or monetize your personal data, nor is it ever shared with third-party advertisers.
+        </p>
       </Section>
 
       <Section title="6. What is publicly visible">
-        <p><strong>The following about you is publicly visible to anyone who visits the Platform,
-        including people without an account:</strong> your name, SIC ID, year of study, LeetCode
-        username (and a link to your public LeetCode profile), LeetCode solve counts/points/rank,
-        and your profile picture if you've uploaded one.</p>
-        <p><strong>Never displayed publicly:</strong> your email address and your WhatsApp number.</p>
-        <p>By registering, you consent to this public display for as long as your account remains
-        active.</p>
+        <p>
+          <strong>The following information is publicly visible to all visitors of the Platform:</strong> your name, SIC ID, academic year, academic branch, linked coding platform usernames (with direct profile links), solved problem breakdowns, calculated points, global ranks/ratings, campus & batch ranks, and profile picture.
+        </p>
+        <p>
+          <strong>Information that is never made public:</strong> your email address, your WhatsApp number, and administrative session tokens.
+        </p>
+        <p>
+          By creating an account, you explicitly consent to this public visibility for the duration of your active account.
+        </p>
       </Section>
 
-      <Section title="7. Third-party services">
-        <p>Operating the Platform requires sharing limited data with:</p>
+      <Section title="7. Third-party platform services">
+        <p>Operating Campus Code relies on limited interactions with external services:</p>
         <ul>
-          <li><strong>LeetCode</strong> — your username is used to query your publicly available solve statistics (unofficial integration; see Section 12).</li>
-          <li><strong>Cloudinary</strong> — stores your profile picture, if uploaded.</li>
-          <li><strong>Brevo</strong> — delivers your one-time login codes.</li>
-          <li><strong>MongoDB Atlas / Render</strong> — hosts the Platform's database and backend.</li>
+          <li><strong>LeetCode, Codeforces & HackerRank</strong> — public API queries and profile endpoints to retrieve public problem solve statistics.</li>
+          <li><strong>Cloudinary</strong> — secure storage and optimization of optional profile avatars.</li>
+          <li><strong>Brevo / Nodemailer</strong> — delivery of transactional OTP authentication emails.</li>
+          <li><strong>MongoDB Atlas & Render</strong> — encrypted database storage and web application hosting.</li>
         </ul>
       </Section>
 
-      <Section title="8. Accuracy of LeetCode data">
+      <Section title="8. Synchronization frequency and accuracy">
         <p>
-          Statistics are fetched automatically on a recurring schedule via an unofficial method,
-          since LeetCode does not provide an official public API for this data. Displayed stats
-          may lag behind your real activity, and syncing may occasionally fail without notice. We
-          do not guarantee continuous accuracy or availability of this data.
+          Student statistics sync automatically on a scheduled 2-hour rotation and can be refreshed on demand via the Dashboard.
+          Because statistics are fetched from external APIs with rate limits and caching, stats may experience brief delays.
+          Campus Code does not guarantee continuous uninterrupted real-time parity with third-party platform servers.
         </p>
       </Section>
 
-      <Section title="9. Acceptable use">
-        <p>You agree not to impersonate another student, provide a LeetCode username that isn't
-        genuinely yours, attempt to access another student's account or admin functionality
-        without authorization, interfere with the Platform's infrastructure, or use the Platform
-        for anything other than tracking and comparing coding progress among Silicon University
-        students. Violations may result in suspension or permanent removal of your account.</p>
+      <Section title="9. Acceptable use and code of conduct">
+        <p>You agree to adhere to academic and competitive honesty. You agree not to:</p>
+        <ul>
+          <li>Impersonate another student or provide coding handles that do not belong to you.</li>
+          <li>Share or transfer accounts to artificially inflate campus standings.</li>
+          <li>Deploy bots, automated crawlers, or denial-of-service scripts against Platform infrastructure.</li>
+          <li>Attempt unauthorized access to administrative functions or other users' sessions.</li>
+        </ul>
+        <p>
+          Violations of this code of conduct will result in immediate disqualification, removal from leaderboards, and permanent revocation of platform access.
+        </p>
       </Section>
 
-      <Section title="10. Data retention and automatic account deletion">
+      <Section title="10. Data retention and graduation policy">
         <p style={{ color: "var(--text-primary)", fontWeight: 600 }}>
-          This section describes an automated process that permanently deletes account data.
-          Please read it carefully.
+          Notice regarding automated graduation cleanup:
         </p>
         <p>
-          Your year of study advances automatically over time (or may be corrected manually).{" "}
+          Your academic year advances automatically on a 365-day schedule. 
           <strong>
-            Approximately one year after your account reaches Year 4, your account — including
-            your profile, LeetCode statistics history, profile picture, and all associated data —
-            is automatically and permanently deleted. This deletion is irreversible.
+            Approximately one year after reaching Year 4 (completion of your degree), your account and all associated data — including cached statistics, solve histories, and profile media — will be permanently and irreversibly removed from Campus Code.
           </strong>
         </p>
         <p>
-          If you believe your year of study is incorrect, or want your account removed sooner,
-          contact an administrator (Section 11). This automatic deletion exists both as a
-          data-minimization practice and to keep the Platform's costs sustainable on free-tier
-          infrastructure.
+          This automated process ensures that leaderboards remain focused on active students and adheres to strict data minimization principles.
         </p>
       </Section>
 
-      <Section title="11. Contact and data requests">
+      <Section title="11. Contact, corrections, and admin requests">
         <p>
-          For questions about these terms, to report an error in your year or LeetCode username,
-          to request early deletion of your account, or to report a violation by another user,
-          contact an admin via the details on the{" "}
+          If you notice an error in your academic year, need to correct a locked username, or wish to request early account closure, please reach out to the development team or campus administrators via the details provided on the{" "}
           <Link to="/about" style={{ color: "var(--accent)", fontWeight: 600 }}>
             About page
           </Link>
@@ -183,29 +195,28 @@ export default function Terms() {
       <Section title="12. Disclaimers">
         <ul>
           <li>
-            <strong>No official affiliation with LeetCode.</strong> "LeetCode" is a trademark of
-            LeetCode LLC. Campus Code is an independent, unofficial tool, not endorsed by or
-            affiliated with LeetCode.
+            <strong>Independent Platform:</strong> Campus Code is an independent student initiative developed by the SWITCH club. It is not officially endorsed by, partnered with, or sponsored by LeetCode LLC, Codeforces, or HackerRank.
           </li>
-          <li><strong>Service provided "as is,"</strong> without warranties of availability, uptime, or fitness for a particular purpose.</li>
-          <li><strong>No liability for indirect damages</strong> arising from use of, or inability to use, the Platform, to the fullest extent permitted by law.</li>
+          <li>
+            <strong>As-Is Provision:</strong> The Platform is provided on an "as is" and "as available" basis without express or implied warranties of 100% uninterrupted uptime.
+          </li>
         </ul>
       </Section>
 
-      <Section title="13. Changes to these terms">
+      <Section title="13. Modifications to terms">
         <p>
-          These terms may be updated from time to time. Continued use of the Platform after
-          changes are posted constitutes acceptance of the revised terms.
+          These terms may be revised periodically to reflect new platform capabilities or university guidelines.
+          Continued use of Campus Code after changes are posted constitutes acceptance of the updated terms.
         </p>
       </Section>
 
-      <Section title="14. Governing law">
-        <p>These terms are governed by the laws of India.</p>
+      <Section title="14. Governing jurisdiction">
+        <p>These terms and conditions are governed by and construed in accordance with the laws of India.</p>
       </Section>
 
       <div style={{ textAlign: "center", marginTop: 40 }}>
         <Link to="/" className="btn btn-primary">
-          Back to Campus Code
+          Back to Leaderboard
         </Link>
       </div>
     </div>
