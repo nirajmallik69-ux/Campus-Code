@@ -212,9 +212,9 @@ export default function Leaderboard({ year = null, showPodium = true }) {
       >
         {[
           { key: "all", label: "Overall" },
-          { key: "leetcode", label: "LeetCode" },
-          { key: "codeforces", label: "Codeforces" },
-          { key: "hackerrank", label: "HackerRank" }
+          { key: "leetcode", label: "🟧 LeetCode" },
+          { key: "codeforces", label: "🟦 Codeforces" },
+          { key: "hackerrank", label: "🟩 HackerRank" }
         ].map((p) => (
           <button
             key={p.key}
