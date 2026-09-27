@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck, ExternalLink } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import Avatar from "../components/Avatar";
@@ -10,7 +10,7 @@ import StatCard from "../components/StatCard";
 import { ConfirmDialog } from "../components/Modal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
-import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
+import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl } from "../lib/utils";
 import { BRANCHES } from "../lib/constants";
 
 export default function AdminStudentDetail() {
@@ -51,13 +51,26 @@ export default function AdminStudentDetail() {
   const handleSync = async () => {
     setSyncing(true);
     try {
-      const { result } = await adminApi.syncStudent(id);
-      if (result.status === "synced") {
-        toast.success(`Synced — ${formatNumber(result.points)} points`);
-      } else if (result.status === "skipped-cached") {
-        toast.info("Already up to date");
+      const res = await adminApi.syncStudent(id);
+      const results = res.results || {};
+      const anySuccess =
+        (res.result && res.result.status === "synced") ||
+        (results.leetcode && results.leetcode.status === "synced") ||
+        (results.codeforces && results.codeforces.status === "synced") ||
+        (results.hackerrank && results.hackerrank.status === "synced");
+
+      const anyError =
+        (results.leetcode && results.leetcode.error) ||
+        (results.codeforces && results.codeforces.error) ||
+        (results.hackerrank && results.hackerrank.error) ||
+        (res.result && res.result.error);
+
+      if (anySuccess) {
+        toast.success("Student synced successfully across all linked platforms!");
+      } else if (anyError) {
+        toast.error(`Sync error: ${anyError}`);
       } else {
-        toast.error(`Sync failed: ${result.error}`);
+        toast.info("All linked platforms are already up to date.");
       }
       load();
     } catch (err) {
@@ -148,7 +161,42 @@ export default function AdminStudentDetail() {
     );
   }
 
-  const { user, stats } = data;
+  const { user, stats: lcStats, cfStats, hrStats } = data;
+
+  const lastSynced = [lcStats?.lastUpdated, cfStats?.lastUpdated, hrStats?.lastUpdated]
+    .filter(Boolean)
+    .sort((a, b) => new Date(b) - new Date(a))[0];
+
+  const totalPoints =
+    (lcStats?.leetcodePoints || 0) +
+    (cfStats?.codeforcesPoints || 0) +
+    (hrStats?.hackerrankPoints || 0);
+
+  const totalSolved =
+    (lcStats?.totalSolved || 0) +
+    (cfStats?.totalSolved || 0) +
+    (hrStats?.totalSolved || 0);
+
+  const totalEasy =
+    (lcStats?.easySolved || 0) +
+    (cfStats?.easySolved || 0) +
+    (hrStats?.easySolved || 0);
+
+  const totalMedium =
+    (lcStats?.mediumSolved || 0) +
+    (cfStats?.mediumSolved || 0) +
+    (hrStats?.mediumSolved || 0);
+
+  const totalHard =
+    (lcStats?.hardSolved || 0) +
+    (cfStats?.hardSolved || 0) +
+    (hrStats?.hardSolved || 0);
+
+  const linkedPlatformsCount = [
+    user.leetcodeUsername,
+    user.codeforcesUsername,
+    user.hackerrankUsername
+  ].filter(Boolean).length;
 
   return (
     <div className="page container" style={{ maxWidth: 760, margin: "0 auto" }}>
@@ -263,25 +311,64 @@ export default function AdminStudentDetail() {
               <span>
                 <Code2 size={13} style={{ marginRight: 6 }} /> LeetCode Username
               </span>
-              <span>{user.leetcodeUsername || "—"}</span>
+              <span>
+                {user.leetcodeUsername ? (
+                  <a
+                    href={leetcodeProfileUrl(user.leetcodeUsername)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "var(--accent)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+                  >
+                    @{user.leetcodeUsername} <ExternalLink size={12} />
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </span>
             </div>
             <div className="summary-row">
               <span>
                 <Code2 size={13} style={{ marginRight: 6 }} /> Codeforces Username
               </span>
-              <span>{user.codeforcesUsername || "—"}</span>
+              <span>
+                {user.codeforcesUsername ? (
+                  <a
+                    href={codeforcesProfileUrl(user.codeforcesUsername)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "var(--accent)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+                  >
+                    @{user.codeforcesUsername} <ExternalLink size={12} />
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </span>
             </div>
             <div className="summary-row">
               <span>
                 <Code2 size={13} style={{ marginRight: 6 }} /> HackerRank Username
               </span>
-              <span>{user.hackerrankUsername || "—"}</span>
+              <span>
+                {user.hackerrankUsername ? (
+                  <a
+                    href={hackerrankProfileUrl(user.hackerrankUsername)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "var(--accent)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+                  >
+                    @{user.hackerrankUsername} <ExternalLink size={12} />
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </span>
             </div>
             <div className="summary-row">
               <span>
                 <Trophy size={13} style={{ marginRight: 6 }} /> Last Synced
               </span>
-              <span>{formatRelativeTime(stats?.lastUpdated)}</span>
+              <span>{formatRelativeTime(lastSynced)}</span>
             </div>
             <div className="summary-row">
               <span>
@@ -301,16 +388,223 @@ export default function AdminStudentDetail() {
         )}
       </div>
 
-      {stats ? (
-        <div className="stat-grid mt-lg">
-          <StatCard label="Points" value={formatNumber(stats.leetcodePoints)} accent="var(--gold)" />
-          <StatCard label="Total Solved" value={formatNumber(stats.totalSolved)} accent="var(--accent)" />
-          <StatCard label="Global Rank" value={stats.leetcodeRank != null ? `#${formatNumber(stats.leetcodeRank)}` : "—"} accent="var(--violet)" />
-          <StatCard label="Easy / Med / Hard" value={`${stats.easySolved} / ${stats.mediumSolved} / ${stats.hardSolved}`} accent="var(--success)" />
+      {/* OVERALL CAMPUS PERFORMANCE */}
+      <div style={{ marginTop: 24 }}>
+        <h3 style={{ fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" }}>
+          Overall Campus Performance
+        </h3>
+        <div className="stat-grid">
+          <StatCard label="Total Points" value={formatNumber(totalPoints)} accent="var(--gold)" />
+          <StatCard label="Total Solved" value={formatNumber(totalSolved)} accent="var(--accent)" />
+          <StatCard label="Easy / Med / Hard" value={`${totalEasy} / ${totalMedium} / ${totalHard}`} accent="var(--success)" />
+          <StatCard
+            label="Linked Platforms"
+            value={linkedPlatformsCount ? (
+              [
+                user.leetcodeUsername && "🟧",
+                user.codeforcesUsername && "🟦",
+                user.hackerrankUsername && "🟩"
+              ].filter(Boolean).join(" ")
+            ) : "None"}
+            accent="var(--violet)"
+          />
         </div>
-      ) : (
-        <ErrorState title="No LeetCode stats yet" description="This student hasn't been synced." />
-      )}
+      </div>
+
+      {/* PLATFORM BREAKDOWN CARDS */}
+      <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 16 }}>
+        {/* 1. LEETCODE CARD */}
+        <div className="card card-padded" style={{ borderLeft: "4px solid #FFA116" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 20 }}>🟧</span>
+              <div>
+                <h4 style={{ fontSize: 16, margin: 0 }}>LeetCode</h4>
+                {user.leetcodeUsername ? (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>
+                    @{user.leetcodeUsername} {lcStats?.leetcodeRank ? `· Global #${formatNumber(lcStats.leetcodeRank)}` : ""}
+                  </span>
+                ) : (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>Not linked</span>
+                )}
+              </div>
+            </div>
+            {user.leetcodeUsername && leetcodeProfileUrl(user.leetcodeUsername) && (
+              <a
+                href={leetcodeProfileUrl(user.leetcodeUsername)}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-ghost btn-sm"
+              >
+                Profile <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+
+          {user.leetcodeUsername ? (
+            lcStats ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(lcStats.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
+                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(lcStats.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
+                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(lcStats.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
+                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(lcStats.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(lcStats.leetcodePoints)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+                Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
+              </p>
+            )
+          ) : (
+            <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+              This student has not linked a LeetCode profile.
+            </p>
+          )}
+        </div>
+
+        {/* 2. CODEFORCES CARD */}
+        <div className="card card-padded" style={{ borderLeft: "4px solid #318CE7" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 20 }}>🟦</span>
+              <div>
+                <h4 style={{ fontSize: 16, margin: 0 }}>Codeforces</h4>
+                {user.codeforcesUsername ? (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>
+                    @{user.codeforcesUsername} {cfStats?.rating ? `· Rating ${cfStats.rating} (${cfStats.rank || "unrated"})` : ""}
+                  </span>
+                ) : (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>Not linked</span>
+                )}
+              </div>
+            </div>
+            {user.codeforcesUsername && codeforcesProfileUrl(user.codeforcesUsername) && (
+              <a
+                href={codeforcesProfileUrl(user.codeforcesUsername)}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-ghost btn-sm"
+              >
+                Profile <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+
+          {user.codeforcesUsername ? (
+            cfStats ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(cfStats.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (≤ 1200)</div>
+                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(cfStats.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (1300-1800)</div>
+                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(cfStats.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (≥ 1900)</div>
+                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(cfStats.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(cfStats.codeforcesPoints)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+                Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
+              </p>
+            )
+          ) : (
+            <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+              This student has not linked a Codeforces profile.
+            </p>
+          )}
+        </div>
+
+        {/* 3. HACKERRANK CARD */}
+        <div className="card card-padded" style={{ borderLeft: "4px solid #2EC866" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span style={{ fontSize: 20 }}>🟩</span>
+              <div>
+                <h4 style={{ fontSize: 16, margin: 0 }}>HackerRank</h4>
+                {user.hackerrankUsername ? (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>
+                    @{user.hackerrankUsername} {hrStats?.ranking ? `· Global #${formatNumber(hrStats.ranking)}` : ""}
+                  </span>
+                ) : (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>Not linked</span>
+                )}
+              </div>
+            </div>
+            {user.hackerrankUsername && hackerrankProfileUrl(user.hackerrankUsername) && (
+              <a
+                href={hackerrankProfileUrl(user.hackerrankUsername)}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-ghost btn-sm"
+              >
+                Profile <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+
+          {user.hackerrankUsername ? (
+            hrStats ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(hrStats.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
+                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(hrStats.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
+                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(hrStats.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
+                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(hrStats.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(hrStats.hackerrankPoints)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+                Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
+              </p>
+            )
+          ) : (
+            <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+              This student has not linked a HackerRank profile.
+            </p>
+          )}
+        </div>
+      </div>
 
       <div className="card card-padded mt-lg" style={{ borderColor: "rgba(248, 113, 113, 0.3)" }}>
         <div className="flex-between" style={{ flexWrap: "wrap", gap: 12 }}>
@@ -330,7 +624,7 @@ export default function AdminStudentDetail() {
       <ConfirmDialog
         open={deleteOpen}
         title="Delete this student's account?"
-        description={`This permanently removes ${user.name}'s account, profile picture, cached LeetCode stats, and active login sessions. This cannot be undone.`}
+        description={`This permanently removes ${user.name}'s account, profile picture, cached platform stats, and active login sessions. This cannot be undone.`}
         confirmLabel="Delete Account"
         danger
         loading={deleting}

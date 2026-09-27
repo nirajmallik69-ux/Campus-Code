@@ -54,8 +54,12 @@ router.get(
         const [
             totalStudents,
             byYear,
-            totalWithStats,
-            lastSynced
+            lcSyncedUsers,
+            cfSyncedUsers,
+            hrSyncedUsers,
+            lcLast,
+            cfLast,
+            hrLast
         ] = await Promise.all([
             User.countDocuments({ role: { $in: ["student", "admin"] } }),
 
@@ -65,14 +69,35 @@ router.get(
                 { $sort: { _id: 1 } }
             ]),
 
-            LeetCodeStats.countDocuments({
-                lastUpdated: { $ne: null }
-            }),
+            LeetCodeStats.distinct("userId", { lastUpdated: { $ne: null } }),
+            CodeforcesStats.distinct("userId", { lastUpdated: { $ne: null } }),
+            HackerRankStats.distinct("userId", { lastUpdated: { $ne: null } }),
 
             LeetCodeStats.findOne({ lastUpdated: { $ne: null } })
                 .sort({ lastUpdated: -1 })
-                .select("lastUpdated leetcodeUsername")
+                .select("lastUpdated leetcodeUsername"),
+            CodeforcesStats.findOne({ lastUpdated: { $ne: null } })
+                .sort({ lastUpdated: -1 })
+                .select("lastUpdated codeforcesUsername"),
+            HackerRankStats.findOne({ lastUpdated: { $ne: null } })
+                .sort({ lastUpdated: -1 })
+                .select("lastUpdated hackerrankUsername")
         ]);
+
+        const allSyncedUserIds = new Set([
+            ...lcSyncedUsers.map(String),
+            ...cfSyncedUsers.map(String),
+            ...hrSyncedUsers.map(String)
+        ]);
+
+        const syncCandidates = [
+            lcLast && { at: lcLast.lastUpdated, username: lcLast.leetcodeUsername, platform: "LeetCode" },
+            cfLast && { at: cfLast.lastUpdated, username: cfLast.codeforcesUsername, platform: "Codeforces" },
+            hrLast && { at: hrLast.lastUpdated, username: hrLast.hackerrankUsername, platform: "HackerRank" }
+        ].filter(Boolean);
+
+        syncCandidates.sort((a, b) => new Date(b.at) - new Date(a.at));
+        const newestSync = syncCandidates[0] || null;
 
         return res.json({
             totalStudents,
@@ -80,13 +105,8 @@ router.get(
                 year: row._id,
                 count: row.count
             })),
-            totalWithSyncedStats: totalWithStats,
-            lastSync: lastSynced
-                ? {
-                    at: lastSynced.lastUpdated,
-                    leetcodeUsername: lastSynced.leetcodeUsername
-                }
-                : null
+            totalWithSyncedStats: allSyncedUserIds.size,
+            lastSync: newestSync
         });
     })
 );
@@ -178,11 +198,45 @@ router.get(
             });
         }
 
-        const [stats, cfStats, hrStats] = await Promise.all([
+        let [stats, cfStats, hrStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
             CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
             HackerRankStats.findOne({ userId: user._id }).select("-__v")
         ]);
+
+        let needsRefresh = false;
+
+        if (user.leetcodeUsername && (!stats || !stats.lastUpdated)) {
+            if (!stats) {
+                stats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
+            }
+            await syncStudentStats(stats, { force: true }).catch(() => {});
+            needsRefresh = true;
+        }
+
+        if (user.codeforcesUsername && (!cfStats || !cfStats.lastUpdated)) {
+            if (!cfStats) {
+                cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
+            }
+            await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
+            needsRefresh = true;
+        }
+
+        if (user.hackerrankUsername && (!hrStats || !hrStats.lastUpdated)) {
+            if (!hrStats) {
+                hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
+            }
+            await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
+            needsRefresh = true;
+        }
+
+        if (needsRefresh) {
+            [stats, cfStats, hrStats] = await Promise.all([
+                LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
+                CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
+                HackerRankStats.findOne({ userId: user._id }).select("-__v")
+            ]);
+        }
 
         return res.json({ user, stats, cfStats, hrStats });
     })

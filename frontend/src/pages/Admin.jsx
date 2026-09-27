@@ -167,13 +167,26 @@ export default function Admin() {
   const handleSyncOne = async (id) => {
     setSyncingId(id);
     try {
-      const { result } = await adminApi.syncStudent(id);
-      if (result.status === "synced") {
-        toast.success(`Synced ${result.username} — ${formatNumber(result.points)} points`);
-      } else if (result.status === "skipped-cached") {
-        toast.info(`${result.username} was already up to date`);
+      const res = await adminApi.syncStudent(id);
+      const results = res.results || {};
+      const anySuccess =
+        (res.result && res.result.status === "synced") ||
+        (results.leetcode && results.leetcode.status === "synced") ||
+        (results.codeforces && results.codeforces.status === "synced") ||
+        (results.hackerrank && results.hackerrank.status === "synced");
+
+      const anyError =
+        (results.leetcode && results.leetcode.error) ||
+        (results.codeforces && results.codeforces.error) ||
+        (results.hackerrank && results.hackerrank.error) ||
+        (res.result && res.result.error);
+
+      if (anySuccess) {
+        toast.success("Student synced across linked platforms.");
+      } else if (anyError) {
+        toast.error(`Sync error: ${anyError}`);
       } else {
-        toast.error(`Failed to sync ${result.username}: ${result.error}`);
+        toast.info("All linked platforms are already up to date.");
       }
       loadList();
       loadStats();
@@ -272,7 +285,7 @@ export default function Admin() {
           <Search size={16} />
           <input
             className="input"
-            placeholder="Search name, SIC ID, email, LeetCode..."
+            placeholder="Search name, SIC ID, email, handles..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
           />
@@ -300,7 +313,7 @@ export default function Admin() {
               <th>Student</th>
               <th>SIC ID</th>
               <th>Year</th>
-              <th>LeetCode</th>
+              <th>Handles</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -336,7 +349,28 @@ export default function Admin() {
                       {s.branch || "Computer Science and Engineering"}
                     </div>
                   </td>
-                  <td>{s.leetcodeUsername}</td>
+                  <td>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5 }}>
+                      {s.leetcodeUsername && (
+                        <span title={`LeetCode: @${s.leetcodeUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <span>🟧</span> <span className="mono">{s.leetcodeUsername}</span>
+                        </span>
+                      )}
+                      {s.codeforcesUsername && (
+                        <span title={`Codeforces: @${s.codeforcesUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <span>🟦</span> <span className="mono">{s.codeforcesUsername}</span>
+                        </span>
+                      )}
+                      {s.hackerrankUsername && (
+                        <span title={`HackerRank: @${s.hackerrankUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          <span>🟩</span> <span className="mono">{s.hackerrankUsername}</span>
+                        </span>
+                      )}
+                      {!s.leetcodeUsername && !s.codeforcesUsername && !s.hackerrankUsername && (
+                        <span className="text-secondary">—</span>
+                      )}
+                    </div>
+                  </td>
                   <td>
                     <div style={{ display: "flex", gap: 8 }}>
                       <button className="btn btn-ghost btn-sm" onClick={() => navigate(`/admin/students/${s._id}`)}>
