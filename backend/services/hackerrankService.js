@@ -13,17 +13,17 @@ const validateHackerRankUser = async (username) => {
     const cleanUsername = username.trim();
     try {
         const response = await axios.get(
-            `https://www.hackerrank.com/rest/contests/master/hackers/${encodeURIComponent(cleanUsername)}/profile`,
+            `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/scores_elo`,
             { headers: HR_HEADERS, timeout: 8000 }
         );
-        return Boolean(response.data && response.data.model && response.data.model.username);
+        return Array.isArray(response.data);
     } catch (error) {
         try {
-            const bRes = await axios.get(
-                `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/badges`,
-                { headers: HR_HEADERS, timeout: 8000 }
+            const statsRes = await axios.get(
+                `https://hackerrank-stats.tashif.codes/${encodeURIComponent(cleanUsername)}`,
+                { timeout: 8000 }
             );
-            return Array.isArray(bRes.data?.models);
+            return statsRes.data?.status === "success";
         } catch {
             return false;
         }
@@ -31,8 +31,8 @@ const validateHackerRankUser = async (username) => {
 };
 
 /**
- * Fetches HackerRank user data including solved challenges and badges.
- * Points formula: Easy 1, Medium 2, Hard 3.
+ * Fetches HackerRank user data (solved challenges and difficulty breakdown).
+ * Points formula: Easy 1, Medium 2, Hard 3. Badges are excluded.
  */
 const getHackerRankUserData = async (username) => {
     const cleanUsername = username.trim();
@@ -41,31 +41,25 @@ const getHackerRankUserData = async (username) => {
     let easySolved = 0;
     let mediumSolved = 0;
     let hardSolved = 0;
-    let badgesCount = 0;
-    let starsCount = 0;
     let ranking = null;
 
-    // 1. Query official badges directly from HackerRank
+    // 1. Query Tashif stats service for problem solved counts & ranking
     try {
-        const bRes = await axios.get(
-            `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/badges`,
-            { headers: HR_HEADERS, timeout: 10000 }
+        const statsRes = await axios.get(
+            `https://hackerrank-stats.tashif.codes/${encodeURIComponent(cleanUsername)}`,
+            { timeout: 10000 }
         );
-        const models = bRes.data?.models || [];
-        badgesCount = models.length;
-        for (const b of models) {
-            totalSolved += (b.solved || 0);
-            starsCount += (b.stars || 0);
+        if (statsRes.data && statsRes.data.status === "success") {
+            const d = statsRes.data;
+            totalSolved = d.totalSolved || d.data?.totalSolved || 0;
+            easySolved = d.easySolved || 0;
+            mediumSolved = d.mediumSolved || 0;
+            hardSolved = d.hardSolved || 0;
+            if (d.ranking > 0) ranking = d.ranking;
         }
-    } catch (bErr) {
-        // HackerRank returns 404 when a user has not earned any domain badges yet.
-        // This is normal and expected for new/empty profiles.
-        if (bErr.response?.status !== 404) {
-            console.warn(`[hackerrankService] Direct badges fetch notice for ${cleanUsername}:`, bErr.message);
-        }
-    }
+    } catch {}
 
-    // 2. Query scores and ranking from HackerRank
+    // 2. Query scores and ranking directly from HackerRank if ranking not yet resolved
     try {
         const sRes = await axios.get(
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/scores_elo`,
@@ -80,21 +74,17 @@ const getHackerRankUserData = async (username) => {
         }
     } catch {}
 
-    // 3. Fallback to Tashif stats service if direct totalSolved returned 0
+    // 3. Fallback: query recent challenges from HackerRank directly if totalSolved returned 0
     if (totalSolved === 0) {
         try {
-            const statsRes = await axios.get(
-                `https://hackerrank-stats.tashif.codes/${encodeURIComponent(cleanUsername)}`,
-                { timeout: 8000 }
+            const rcRes = await axios.get(
+                `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/recent_challenges?limit=50`,
+                { headers: HR_HEADERS, timeout: 8000 }
             );
-            if (statsRes.data && statsRes.data.status === "success") {
-                const d = statsRes.data;
-                totalSolved = d.totalSolved || 0;
-                easySolved = d.easySolved || 0;
-                mediumSolved = d.mediumSolved || 0;
-                hardSolved = d.hardSolved || 0;
-                badgesCount = badgesCount || d.data?.badgesCount || 0;
-                if (!ranking && d.ranking > 0) ranking = d.ranking;
+            const challenges = rcRes.data?.models || [];
+            if (challenges.length > 0) {
+                const uniqueChallenges = new Set(challenges.map((c) => c.ch_slug || c.name));
+                totalSolved = uniqueChallenges.size;
             }
         } catch {}
     }
@@ -108,7 +98,6 @@ const getHackerRankUserData = async (username) => {
     }
 
     // Difficulty points: Easy 1, Medium 2, Hard 3
-    // Badges and stars are tracked for profile accolades but excluded from points
     let hackerrankPoints = (easySolved * 1) + (mediumSolved * 2) + (hardSolved * 3);
     if (hackerrankPoints === 0 && totalSolved > 0) {
         hackerrankPoints = totalSolved * 1;
@@ -120,8 +109,8 @@ const getHackerRankUserData = async (username) => {
         easySolved,
         mediumSolved,
         hardSolved,
-        badgesCount,
-        starsCount,
+        badgesCount: 0,
+        starsCount: 0,
         ranking,
         hackerrankPoints
     };

@@ -293,7 +293,7 @@ export default function PublicStudent() {
                   {hackerrankUsername ? (
                     <span className="text-secondary" style={{ fontSize: 13 }}>
                       @{hackerrankUsername}
-                      {hackerrank?.badgesCount ? ` · ${hackerrank.badgesCount} badge${hackerrank.badgesCount > 1 ? "s" : ""}` : ""}
+                      {hackerrank?.ranking ? ` · Global #${formatNumber(hackerrank.ranking)}` : ""}
                     </span>
                   ) : (
                     <span className="text-secondary" style={{ fontSize: 13 }}>Not linked yet</span>

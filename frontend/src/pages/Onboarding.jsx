@@ -214,7 +214,7 @@ export default function Onboarding() {
                 value={form.hackerrankUsername}
                 onChange={update("hackerrankUsername")}
                 error={errors.hackerrankUsername}
-                hint="Optional — syncs challenges solved and badges."
+                hint="Optional — syncs challenges solved and difficulty score."
               />
             </>
           )}

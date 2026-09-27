@@ -169,9 +169,9 @@ export default function Dashboard() {
                   Rating: {codeforces.rating} {codeforces.rank ? `(${codeforces.rank})` : ""}
                 </span>
               )}
-              {activePlatform === "hackerrank" && (hackerrank?.badgesCount != null || hackerrank?.starsCount != null) && (
+              {activePlatform === "hackerrank" && hackerrank?.ranking != null && (
                 <span className="badge">
-                  {hackerrank.badgesCount || 0} Badges · {hackerrank.starsCount || 0} Stars
+                  Global Rank: #{formatNumber(hackerrank.ranking)}
                 </span>
               )}
             </div>
