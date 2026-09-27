@@ -9,6 +9,7 @@ import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatOrdinalRank, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 import Button from "../components/Button";
 import { useToast } from "../context/ToastContext";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
 
 function ProgressBar({ targetPct, color }) {
   // Starts at 0 and animates up to the real value just after mount,
@@ -97,9 +98,9 @@ export default function Dashboard() {
   const totalPoints = data.totalPoints ?? data.points ?? leetcode?.points ?? 0;
 
   const platforms = [
-    leetcode && { id: "leetcode", label: "LeetCode", icon: "🟧", stats: leetcode },
-    codeforces && { id: "codeforces", label: "Codeforces", icon: "🟦", stats: codeforces },
-    hackerrank && { id: "hackerrank", label: "HackerRank", icon: "🟩", stats: hackerrank }
+    leetcode && { id: "leetcode", label: "LeetCode", icon: <LeetCodeIcon size={14} />, stats: leetcode },
+    codeforces && { id: "codeforces", label: "Codeforces", icon: <CodeforcesIcon size={14} />, stats: codeforces },
+    hackerrank && { id: "hackerrank", label: "HackerRank", icon: <HackerRankIcon size={14} />, stats: hackerrank }
   ].filter(Boolean);
 
   const currentPlatform = platforms.find((p) => p.id === activePlatform) || platforms[0];
@@ -146,16 +147,19 @@ export default function Dashboard() {
                         borderRadius: 9999,
                         padding: "5px 14px",
                         fontSize: 13,
-                        fontWeight: activePlatform === p.id ? 600 : 400
+                        fontWeight: activePlatform === p.id ? 600 : 400,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6
                       }}
                     >
-                      <span>{p.icon}</span> {p.label}
+                      <span style={{ display: "inline-flex", alignItems: "center" }}>{p.icon}</span> {p.label}
                     </button>
                   ))}
                 </div>
               ) : (
                 <h2 style={{ fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}>
-                  <span>{currentPlatform?.icon || "🟧"}</span> {currentPlatform?.label || "LeetCode"} Statistics
+                  <span style={{ display: "inline-flex", alignItems: "center" }}>{currentPlatform?.icon || <LeetCodeIcon size={18} />}</span> {currentPlatform?.label || "LeetCode"} Statistics
                 </h2>
               )}
 

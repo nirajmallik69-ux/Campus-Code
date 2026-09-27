@@ -9,6 +9,7 @@ import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
 
 const STEPS = ["Your Identity", "Your Coding Profile", "Finish"];
 
@@ -361,24 +362,24 @@ export default function Onboarding() {
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
-            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
-              <span>🟧</span> LeetCode
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
+              <LeetCodeIcon size={16} /> LeetCode
             </span>
             <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.leetcodeUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
               {form.leetcodeUsername.trim() || "(None)"}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
-            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
-              <span>🟦</span> Codeforces
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
+              <CodeforcesIcon size={16} /> Codeforces
             </span>
             <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.codeforcesUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
               {form.codeforcesUsername.trim() || "(None)"}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5 }}>
-            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
-              <span>🟩</span> HackerRank
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
+              <HackerRankIcon size={16} /> HackerRank
             </span>
             <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.hackerrankUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
               {form.hackerrankUsername.trim() || "(None)"}

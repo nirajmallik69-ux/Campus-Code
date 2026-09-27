@@ -10,6 +10,7 @@ import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
 
 const CONTACT_ADMIN_MESSAGE =
   "This can't be changed here. Please contact an admin via the About page to make this change.";
@@ -116,13 +117,13 @@ export default function Profile() {
 
     const newHandles = [];
     if (!user?.leetcodeUsername && form.leetcodeUsername?.trim()) {
-      newHandles.push({ platform: "LeetCode", icon: "🟧", username: form.leetcodeUsername.trim() });
+      newHandles.push({ platform: "LeetCode", icon: <LeetCodeIcon size={16} />, username: form.leetcodeUsername.trim() });
     }
     if (!user?.codeforcesUsername && form.codeforcesUsername?.trim()) {
-      newHandles.push({ platform: "Codeforces", icon: "🟦", username: form.codeforcesUsername.trim() });
+      newHandles.push({ platform: "Codeforces", icon: <CodeforcesIcon size={16} />, username: form.codeforcesUsername.trim() });
     }
     if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
-      newHandles.push({ platform: "HackerRank", icon: "🟩", username: form.hackerrankUsername.trim() });
+      newHandles.push({ platform: "HackerRank", icon: <HackerRankIcon size={16} />, username: form.hackerrankUsername.trim() });
     }
 
     if (newHandles.length > 0) {
@@ -368,8 +369,8 @@ export default function Profile() {
                 borderBottom: idx < pendingHandles.length - 1 ? "1px solid var(--border-subtle)" : "none"
               }}
             >
-              <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
-                <span>{h.icon}</span> {h.platform}
+              <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ display: "inline-flex", alignItems: "center" }}>{h.icon}</span> {h.platform}
               </span>
               <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}>
                 {h.username}

@@ -12,6 +12,7 @@ import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl } from "../lib/utils";
 import { BRANCHES } from "../lib/constants";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
 
 export default function AdminStudentDetail() {
   const { id } = useParams();
@@ -400,11 +401,11 @@ export default function AdminStudentDetail() {
           <StatCard
             label="Linked Platforms"
             value={linkedPlatformsCount ? (
-              [
-                user.leetcodeUsername && "🟧",
-                user.codeforcesUsername && "🟦",
-                user.hackerrankUsername && "🟩"
-              ].filter(Boolean).join(" ")
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                {user.leetcodeUsername && <LeetCodeIcon size={16} />}
+                {user.codeforcesUsername && <CodeforcesIcon size={16} />}
+                {user.hackerrankUsername && <HackerRankIcon size={16} />}
+              </span>
             ) : "None"}
             accent="var(--violet)"
           />
@@ -417,7 +418,7 @@ export default function AdminStudentDetail() {
         <div className="card card-padded" style={{ borderLeft: "4px solid #FFA116" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 20 }}>🟧</span>
+              <LeetCodeIcon size={24} />
               <div>
                 <h4 style={{ fontSize: 16, margin: 0 }}>LeetCode</h4>
                 {user.leetcodeUsername ? (
@@ -481,7 +482,7 @@ export default function AdminStudentDetail() {
         <div className="card card-padded" style={{ borderLeft: "4px solid #318CE7" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 20 }}>🟦</span>
+              <CodeforcesIcon size={24} />
               <div>
                 <h4 style={{ fontSize: 16, margin: 0 }}>Codeforces</h4>
                 {user.codeforcesUsername ? (
@@ -545,7 +546,7 @@ export default function AdminStudentDetail() {
         <div className="card card-padded" style={{ borderLeft: "4px solid #2EC866" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 20 }}>🟩</span>
+              <HackerRankIcon size={24} />
               <div>
                 <h4 style={{ fontSize: 16, margin: 0 }}>HackerRank</h4>
                 {user.hackerrankUsername ? (

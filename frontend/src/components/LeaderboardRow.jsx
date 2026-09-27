@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
 import AnimatedNumber from "./AnimatedNumber";
 import { formatNumber } from "../lib/utils";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "./PlatformIcons";
 
 function RankBadge({ rank }) {
   if (rank <= 3) {
@@ -31,10 +32,10 @@ export default function LeaderboardRow({ student, index = 0 }) {
           <div>
             <div className="student-name" style={{ display: "flex", alignItems: "center", gap: 6 }}>
               {student.name}
-              <span style={{ display: "inline-flex", gap: 3, opacity: 0.9 }}>
-                {student.leetcodeUsername && <span title={`LeetCode: @${student.leetcodeUsername}`} style={{ fontSize: 13 }}>🟧</span>}
-                {student.codeforcesUsername && <span title={`Codeforces: @${student.codeforcesUsername}`} style={{ fontSize: 13 }}>🟦</span>}
-                {student.hackerrankUsername && <span title={`HackerRank: @${student.hackerrankUsername}`} style={{ fontSize: 13 }}>🟩</span>}
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, opacity: 0.9 }}>
+                {student.leetcodeUsername && <span title={`LeetCode: @${student.leetcodeUsername}`}><LeetCodeIcon size={14} /></span>}
+                {student.codeforcesUsername && <span title={`Codeforces: @${student.codeforcesUsername}`}><CodeforcesIcon size={14} /></span>}
+                {student.hackerrankUsername && <span title={`HackerRank: @${student.hackerrankUsername}`}><HackerRankIcon size={14} /></span>}
               </span>
             </div>
             <div className="student-sic">{student.sicId}</div>
@@ -75,10 +76,10 @@ export function StudentCardRow({ student, index = 0 }) {
       <div className="student-card-body">
         <div className="student-name" style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {student.name}
-          <span style={{ display: "inline-flex", gap: 3, opacity: 0.9 }}>
-            {student.leetcodeUsername && <span title="LeetCode" style={{ fontSize: 11 }}>🟧</span>}
-            {student.codeforcesUsername && <span title="Codeforces" style={{ fontSize: 11 }}>🟦</span>}
-            {student.hackerrankUsername && <span title="HackerRank" style={{ fontSize: 11 }}>🟩</span>}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 3, opacity: 0.9 }}>
+            {student.leetcodeUsername && <span title="LeetCode"><LeetCodeIcon size={12} /></span>}
+            {student.codeforcesUsername && <span title="Codeforces"><CodeforcesIcon size={12} /></span>}
+            {student.hackerrankUsername && <span title="HackerRank"><HackerRankIcon size={12} /></span>}
           </span>
         </div>
         <div className="student-card-meta">

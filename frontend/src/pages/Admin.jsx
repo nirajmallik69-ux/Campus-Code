@@ -11,6 +11,7 @@ import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
 import { generatePagination } from "../components/Leaderboard";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
 
 const PAGE_SIZE = 10;
 
@@ -352,18 +353,18 @@ export default function Admin() {
                   <td>
                     <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5 }}>
                       {s.leetcodeUsername && (
-                        <span title={`LeetCode: @${s.leetcodeUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <span>🟧</span> <span className="mono">{s.leetcodeUsername}</span>
+                        <span title={`LeetCode: @${s.leetcodeUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <LeetCodeIcon size={14} /> <span className="mono">{s.leetcodeUsername}</span>
                         </span>
                       )}
                       {s.codeforcesUsername && (
-                        <span title={`Codeforces: @${s.codeforcesUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <span>🟦</span> <span className="mono">{s.codeforcesUsername}</span>
+                        <span title={`Codeforces: @${s.codeforcesUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <CodeforcesIcon size={14} /> <span className="mono">{s.codeforcesUsername}</span>
                         </span>
                       )}
                       {s.hackerrankUsername && (
-                        <span title={`HackerRank: @${s.hackerrankUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <span>🟩</span> <span className="mono">{s.hackerrankUsername}</span>
+                        <span title={`HackerRank: @${s.hackerrankUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <HackerRankIcon size={14} /> <span className="mono">{s.hackerrankUsername}</span>
                         </span>
                       )}
                       {!s.leetcodeUsername && !s.codeforcesUsername && !s.hackerrankUsername && (
