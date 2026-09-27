@@ -58,7 +58,11 @@ const getHackerRankUserData = async (username) => {
             starsCount += (b.stars || 0);
         }
     } catch (bErr) {
-        console.warn(`[hackerrankService] Direct badges fetch notice for ${cleanUsername}:`, bErr.message);
+        // HackerRank returns 404 when a user has not earned any domain badges yet.
+        // This is normal and expected for new/empty profiles.
+        if (bErr.response?.status !== 404) {
+            console.warn(`[hackerrankService] Direct badges fetch notice for ${cleanUsername}:`, bErr.message);
+        }
     }
 
     // 2. Query scores and ranking from HackerRank
