@@ -14,6 +14,7 @@ const upload = require("../middleware/upload");
 const authenticateToken = require("../middleware/authMiddleware");
 const { getCampusRank, getYearRank } = require("../services/rankService");
 const { syncStudentStats, syncStudentAllPlatforms } = require("../services/syncService");
+const { getCloudinaryPublicId } = require("../services/accountService");
 
 
 // ======================================================
@@ -94,8 +95,7 @@ router.patch(
 
 
         // Remember the old Cloudinary image
-        const oldPublicId =
-            user.profilePicturePublicId;
+        const oldPublicId = getCloudinaryPublicId(user);
 
 
         // Upload new image to Cloudinary
@@ -144,14 +144,20 @@ router.patch(
         await user.save();
 
 
-        // Delete old image from Cloudinary
+        // Delete old image from Cloudinary to preserve free-tier storage
         if (
             oldPublicId &&
             oldPublicId !== result.public_id
         ) {
-            await cloudinary.uploader.destroy(
-                oldPublicId
-            );
+            try {
+                await cloudinary.uploader.destroy(
+                    oldPublicId,
+                    { invalidate: true }
+                );
+                console.log(`[Cloudinary] Old profile picture destroyed: ${oldPublicId}`);
+            } catch (err) {
+                console.error(`[Cloudinary] Failed to delete previous image (${oldPublicId}):`, err.message);
+            }
         }
 
 
