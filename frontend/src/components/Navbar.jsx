@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
 
@@ -83,7 +83,7 @@ export default function Navbar() {
               <NavLink to="/profile" className="nav-link" title="My profile" style={{ display: "flex" }}>
                 <Avatar src={user?.profilePicture} name={user?.name} size={32} />
               </NavLink>
-              <button className="btn btn-ghost btn-sm" onClick={handleLogout}>
+              <button className="btn btn-ghost btn-sm nav-logout-btn" onClick={handleLogout}>
                 Logout
               </button>
             </>
@@ -126,28 +126,41 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
-            {isAuthenticated && (
-              <NavLink to="/dashboard" className="nav-link" onClick={closeMenu}>
-                Dashboard
-              </NavLink>
-            )}
-            {isAuthenticated && (
-              <NavLink to="/profile" className="nav-link" onClick={closeMenu}>
-                My Profile
-              </NavLink>
-            )}
-            {isAdmin && (
-              <NavLink to="/admin" className="nav-link" onClick={closeMenu}>
-                Admin
-              </NavLink>
-            )}
-            {!isAuthenticated && !isAuthPage && !isCheckingSession && (
-              <NavLink to="/auth" className="nav-link" onClick={closeMenu}>
-                Student Login
-              </NavLink>
-            )}
-          </div>
-        )}
+          {isAuthenticated && (
+            <NavLink to="/dashboard" className="nav-link" onClick={closeMenu}>
+              Dashboard
+            </NavLink>
+          )}
+          {isAuthenticated && (
+            <NavLink to="/profile" className="nav-link" onClick={closeMenu}>
+              My Profile
+            </NavLink>
+          )}
+          {isAdmin && (
+            <NavLink to="/admin" className="nav-link" onClick={closeMenu}>
+              Admin
+            </NavLink>
+          )}
+          {isAuthenticated && (
+            <button
+              type="button"
+              className="mobile-logout-btn"
+              onClick={() => {
+                closeMenu();
+                handleLogout();
+              }}
+            >
+              <LogOut size={16} />
+              <span>Logout</span>
+            </button>
+          )}
+          {!isAuthenticated && !isAuthPage && !isCheckingSession && (
+            <NavLink to="/auth" className="nav-link" onClick={closeMenu}>
+              Student Login
+            </NavLink>
+          )}
+        </div>
+      )}
       </header>
   );
 }

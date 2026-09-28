@@ -90,19 +90,28 @@ html {
   scroll-behavior: smooth;
   padding: 0;
   margin: 0;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 body {
   padding: 0;
   margin: 0;
-}
-
-body {
   background: var(--bg);
   color: var(--text-primary);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  max-width: 100vw;
 }
 
 h1, h2, h3, h4 {
@@ -746,6 +755,38 @@ img {
 
 .mobile-menu .nav-link {
   padding: 12px 14px;
+}
+
+.nav-logout-btn {
+  display: inline-flex;
+}
+
+@media (max-width: 860px) {
+  .nav-logout-btn {
+    display: none !important;
+  }
+}
+
+.mobile-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger, #c1272d);
+  cursor: pointer;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s ease;
+}
+
+.mobile-logout-btn:hover {
+  background: rgba(193, 39, 45, 0.08);
 }
 
 /* ---------------- Hero ---------------- */
@@ -1648,6 +1689,74 @@ img {
   margin-top: 24px;
 }
 
+.dashboard-grid > * {
+  min-width: 0;
+}
+
+.dashboard-platform-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.dashboard-platform-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashboard-platform-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.dashboard-platform-btn:hover {
+  background: var(--surface-2);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.dashboard-platform-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(20, 70, 143, 0.22);
+}
+
+.dashboard-platform-btn .platform-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.platform-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  white-space: normal;
+  word-break: break-word;
+}
+
 .leetcode-stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2278,10 +2387,96 @@ img {
 }
 
 @media (max-width: 640px) {
-  .stat-grid,
+  .container {
+    padding: 0 14px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .page {
+    padding: 24px 0 64px;
+  }
+
+  .card-padded {
+    padding: 16px 14px;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .stat-card {
+    padding: 14px 12px;
+    gap: 6px;
+  }
+
+  .stat-card .stat-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+
+  .stat-card .stat-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .stat-card .stat-value {
+    font-size: 22px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 11px;
+    line-height: 1.25;
+  }
+
+  .dashboard-grid {
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .dashboard-platform-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .dashboard-platform-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 8px;
+  }
+
+  .dashboard-platform-btn {
+    width: 100%;
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+
+  .platform-rank-badge {
+    align-self: flex-start;
+    font-size: 11.5px;
+    padding: 4px 10px;
+  }
+
   .leetcode-stats-grid,
   .public-stats-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .solved-stat {
+    padding: 14px 10px;
+  }
+
+  .solved-stat .solved-value {
+    font-size: 22px;
+  }
+
+  .solved-stat .solved-label {
+    font-size: 11px;
   }
   .podium {
     grid-template-columns: 1fr 1fr 1fr;

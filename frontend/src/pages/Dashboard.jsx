@@ -137,26 +137,18 @@ export default function Dashboard() {
       <Reveal delay={120}>
         <div className="dashboard-grid">
           <div className="card card-padded">
-            <div className="flex-between" style={{ flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+            <div className="dashboard-platform-header">
               {platforms.length > 1 ? (
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <div className="dashboard-platform-tabs">
                   {platforms.map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => setActivePlatform(p.id)}
-                      className={`btn btn-sm ${activePlatform === p.id ? "btn-primary" : "btn-secondary"}`}
-                      style={{
-                        borderRadius: 9999,
-                        padding: "5px 14px",
-                        fontSize: 13,
-                        fontWeight: activePlatform === p.id ? 600 : 400,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6
-                      }}
+                      className={`dashboard-platform-btn ${activePlatform === p.id ? "active" : ""}`}
                     >
-                      <span style={{ display: "inline-flex", alignItems: "center" }}>{p.icon}</span> {p.label}
+                      <span className="platform-icon">{p.icon}</span>
+                      <span>{p.label}</span>
                     </button>
                   ))}
                 </div>
@@ -167,22 +159,22 @@ export default function Dashboard() {
               )}
 
               {activePlatform === "leetcode" && leetcode?.leetcodeRank != null && (
-                <span className="badge">
+                <span className="badge platform-rank-badge">
                   <Globe2 size={12} /> Global Rank #{formatNumber(leetcode.leetcodeRank)}
                 </span>
               )}
               {activePlatform === "codeforces" && codeforces?.rating != null && (
-                <span className="badge">
+                <span className="badge platform-rank-badge">
                   Rating: {codeforces.rating} {codeforces.rank ? `(${codeforces.rank})` : ""}
                 </span>
               )}
               {activePlatform === "hackerrank" && hackerrank?.ranking != null && (
-                <span className="badge">
+                <span className="badge platform-rank-badge">
                   Global Rank: #{formatNumber(hackerrank.ranking)}
                 </span>
               )}
               {activePlatform === "codechef" && (codechef?.rating != null || codechef?.stars) && (
-                <span className="badge">
+                <span className="badge platform-rank-badge">
                   {codechef.stars ? `${codechef.stars} ` : ""}Rating: {codechef.rating || "—"} {codechef.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}
                 </span>
               )}
