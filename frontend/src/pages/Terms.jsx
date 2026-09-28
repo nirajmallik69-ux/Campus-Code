@@ -53,11 +53,11 @@ export default function Terms() {
           <li>Your current academic year (Year 1 to Year 4)</li>
           <li>Your registered academic branch (e.g., Computer Science and Engineering, EEE, VLSI, ECE, IMCA, MCA)</li>
           <li>A valid WhatsApp contact number for university coding communications</li>
-          <li>At least one valid coding profile handle: LeetCode, Codeforces, or HackerRank</li>
+          <li>At least one valid coding profile handle: LeetCode, Codeforces, HackerRank, or CodeChef</li>
         </ul>
         <p style={{ marginTop: 12 }}>
           <strong>Locked Fields & Competitive Integrity Policy:</strong><br />
-          To prevent leaderboard manipulation, score forging, or account swapping, your <strong>institutional email address, SIC ID, and linked coding handles (LeetCode, Codeforces, HackerRank)</strong> are permanently locked to your account once submitted.
+          To prevent leaderboard manipulation, score forging, or account swapping, your <strong>institutional email address, SIC ID, and linked coding handles (LeetCode, Codeforces, HackerRank, CodeChef)</strong> are permanently locked to your account once submitted.
           You cannot change or unlink these handles on your own. If a correction is genuinely required (e.g. typographical error upon initial registration), you must contact a platform administrator with verification.
         </p>
       </Section>
@@ -83,7 +83,7 @@ export default function Terms() {
               <td>Profile identity, batch filtering, and official club contact</td>
             </tr>
             <tr>
-              <td>Coding Handles (LeetCode, Codeforces, HackerRank)</td>
+              <td>Coding Handles (LeetCode, Codeforces, HackerRank, CodeChef)</td>
               <td>Onboarding & Account Settings</td>
               <td>Querying public competitive programming statistics</td>
             </tr>
@@ -119,7 +119,7 @@ export default function Terms() {
           <li><strong>Hard Problems:</strong> 3 points each</li>
         </ul>
         <p>
-          Your composite score combines solved problems across your connected profiles (LeetCode, Codeforces, HackerRank).
+          Your composite score combines solved problems across your connected profiles (LeetCode, Codeforces, HackerRank, CodeChef).
           We do not sell, rent, or monetize your personal data, nor is it ever shared with third-party advertisers.
         </p>
       </Section>
@@ -139,7 +139,7 @@ export default function Terms() {
       <Section title="7. Third-party platform services">
         <p>Operating Campus Code relies on limited interactions with external services:</p>
         <ul>
-          <li><strong>LeetCode, Codeforces & HackerRank</strong> — public API queries and profile endpoints to retrieve public problem solve statistics.</li>
+          <li><strong>LeetCode, Codeforces, HackerRank & CodeChef</strong> — public API queries and profile endpoints to retrieve public problem solve statistics.</li>
           <li><strong>Cloudinary</strong> — secure storage and optimization of optional profile avatars.</li>
           <li><strong>Brevo / Nodemailer</strong> — delivery of transactional OTP authentication emails.</li>
           <li><strong>MongoDB Atlas & Render</strong> — encrypted database storage and web application hosting.</li>
@@ -195,7 +195,7 @@ export default function Terms() {
       <Section title="12. Disclaimers">
         <ul>
           <li>
-            <strong>Independent Platform:</strong> Campus Code is an independent student initiative developed by the SWITCH club. It is not officially endorsed by, partnered with, or sponsored by LeetCode LLC, Codeforces, or HackerRank.
+            <strong>Independent Platform:</strong> Campus Code is an independent student initiative developed by the SWITCH club. It is not officially endorsed by, partnered with, or sponsored by LeetCode LLC, Codeforces, HackerRank, or CodeChef.
           </li>
           <li>
             <strong>As-Is Provision:</strong> The Platform is provided on an "as is" and "as available" basis without express or implied warranties of 100% uninterrupted uptime.

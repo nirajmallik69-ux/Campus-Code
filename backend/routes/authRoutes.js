@@ -13,10 +13,12 @@ const RefreshToken = require("../models/RefreshToken");
 const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
+const CodeChefStats = require("../models/CodeChefStats");
 const {
     syncStudentStats,
     syncStudentCodeforcesStats,
-    syncStudentHackerRankStats
+    syncStudentHackerRankStats,
+    syncStudentCodeChefStats
 } = require("../services/syncService");
 
 const {
@@ -564,6 +566,20 @@ router.post(
             }
         }
 
+        // Check duplicate CodeChef username if provided
+        if (codechefUsername) {
+            const existingCc = await User.findOne({
+                codechefUsername,
+                _id: { $ne: user._id }
+            });
+
+            if (existingCc) {
+                return res.status(409).json({
+                    message: "CodeChef username is already registered."
+                });
+            }
+        }
+
         // Complete the existing account
         user.name = name;
         user.sicId = sicId;
@@ -575,6 +591,7 @@ router.post(
         if (leetcodeUsername) user.leetcodeUsername = leetcodeUsername;
         if (codeforcesUsername) user.codeforcesUsername = codeforcesUsername;
         if (hackerrankUsername) user.hackerrankUsername = hackerrankUsername;
+        if (codechefUsername) user.codechefUsername = codechefUsername;
 
         await user.save();
 
@@ -610,6 +627,17 @@ router.post(
                     hackerrankUsername: user.hackerrankUsername
                 }).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
                     console.error(`Initial HackerRank sync error for ${user.hackerrankUsername}:`, e.message);
+                })
+            );
+        }
+
+        if (user.codechefUsername) {
+            syncPromises.push(
+                CodeChefStats.create({
+                    userId: user._id,
+                    codechefUsername: user.codechefUsername
+                }).then((stats) => syncStudentCodeChefStats(stats, { force: true })).catch((e) => {
+                    console.error(`Initial CodeChef sync error for ${user.codechefUsername}:`, e.message);
                 })
             );
         }
@@ -674,6 +702,13 @@ router.patch(
             });
         }
 
+        if (user.codechefUsername && req.body?.codechefUsername !== undefined && req.body.codechefUsername !== user.codechefUsername) {
+            return res.status(403).json({
+                message:
+                    "Your CodeChef username is locked. Please contact an admin via the About page to change it."
+            });
+        }
+
         const result = updateProfileSchema.safeParse(req.body);
 
         if (!result.success) {
@@ -689,7 +724,8 @@ router.patch(
             whatsappNumber,
             leetcodeUsername,
             codeforcesUsername,
-            hackerrankUsername
+            hackerrankUsername,
+            codechefUsername
         } = result.data;
 
         if (name !== undefined) {
@@ -765,6 +801,25 @@ router.patch(
                     { $set: { hackerrankUsername } },
                     { upsert: true, new: true }
                 ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {})
+            );
+        }
+
+        // If CodeChef username wasn't set yet, allow initial link
+        if (!user.codechefUsername && codechefUsername) {
+            const existingCc = await User.findOne({
+                codechefUsername,
+                _id: { $ne: user._id }
+            });
+            if (existingCc) {
+                return res.status(409).json({ message: "CodeChef username is already registered." });
+            }
+            user.codechefUsername = codechefUsername;
+            syncPromises.push(
+                CodeChefStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { codechefUsername } },
+                    { upsert: true, new: true }
+                ).then((doc) => syncStudentCodeChefStats(doc, { force: true })).catch(() => {})
             );
         }
 
@@ -955,10 +1010,11 @@ router.get(
         }
 
         // Find the user's statistics across platforms
-        const [stats, cfStats, hrStats] = await Promise.all([
+        const [stats, cfStats, hrStats, ccStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
             CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
-            HackerRankStats.findOne({ userId: user._id }).select("-__v")
+            HackerRankStats.findOne({ userId: user._id }).select("-__v"),
+            CodeChefStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
         return res.json({
@@ -974,6 +1030,7 @@ router.get(
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
+                codechefUsername: user.codechefUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             },
@@ -998,7 +1055,7 @@ router.get(
                     mediumSolved: cfStats.mediumSolved,
                     hardSolved: cfStats.hardSolved,
                     totalSolved: cfStats.totalSolved,
-                    points: cfStats.points,
+                    points: cfStats.codeforcesPoints || cfStats.points,
                     lastUpdated: cfStats.lastUpdated
                 }
                 : null,
@@ -1009,11 +1066,27 @@ router.get(
                     mediumSolved: hrStats.mediumSolved,
                     hardSolved: hrStats.hardSolved,
                     totalSolved: hrStats.totalSolved,
-                    points: hrStats.points,
+                    points: hrStats.hackerrankPoints || hrStats.points,
                     badgesCount: hrStats.badgesCount,
                     starsCount: hrStats.starsCount,
                     certificatesCount: hrStats.certificatesCount,
                     lastUpdated: hrStats.lastUpdated
+                }
+                : null,
+
+            codechef: ccStats
+                ? {
+                    rating: ccStats.rating,
+                    maxRating: ccStats.maxRating,
+                    stars: ccStats.stars,
+                    globalRank: ccStats.globalRank,
+                    countryRank: ccStats.countryRank,
+                    easySolved: ccStats.easySolved,
+                    mediumSolved: ccStats.mediumSolved,
+                    hardSolved: ccStats.hardSolved,
+                    totalSolved: ccStats.totalSolved,
+                    points: ccStats.codechefPoints,
+                    lastUpdated: ccStats.lastUpdated
                 }
                 : null
         });

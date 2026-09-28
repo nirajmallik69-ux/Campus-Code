@@ -11,7 +11,7 @@ import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
 import { generatePagination } from "../components/Leaderboard";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 
 const PAGE_SIZE = 10;
 
@@ -367,7 +367,12 @@ export default function Admin() {
                           <HackerRankIcon size={14} /> <span className="mono">{s.hackerrankUsername}</span>
                         </span>
                       )}
-                      {!s.leetcodeUsername && !s.codeforcesUsername && !s.hackerrankUsername && (
+                      {s.codechefUsername && (
+                        <span title={`CodeChef: @${s.codechefUsername}`} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <CodeChefIcon size={14} /> <span className="mono">{s.codechefUsername}</span>
+                        </span>
+                      )}
+                      {!s.leetcodeUsername && !s.codeforcesUsername && !s.hackerrankUsername && !s.codechefUsername && (
                         <span className="text-secondary">—</span>
                       )}
                     </div>

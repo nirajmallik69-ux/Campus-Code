@@ -11,7 +11,7 @@ import { useToast } from "../context/ToastContext";
 import { studentApi } from "../lib/api";
 import Button from "./Button";
 import { RefreshCw } from "lucide-react";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "./PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "./PlatformIcons";
 
 const PAGE_SIZE = 10;
 
@@ -215,7 +215,8 @@ export default function Leaderboard({ year = null, showPodium = true }) {
           { key: "all", label: "Overall", icon: null },
           { key: "leetcode", label: "LeetCode", icon: <LeetCodeIcon size={14} style={{ marginRight: 6 }} /> },
           { key: "codeforces", label: "Codeforces", icon: <CodeforcesIcon size={14} style={{ marginRight: 6 }} /> },
-          { key: "hackerrank", label: "HackerRank", icon: <HackerRankIcon size={14} style={{ marginRight: 6 }} /> }
+          { key: "hackerrank", label: "HackerRank", icon: <HackerRankIcon size={14} style={{ marginRight: 6 }} /> },
+          { key: "codechef", label: "CodeChef", icon: <CodeChefIcon size={14} style={{ marginRight: 6 }} /> }
         ].map((p) => (
           <button
             key={p.key}

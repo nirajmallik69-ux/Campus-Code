@@ -2,11 +2,12 @@ const User = require("../models/User");
 const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
+const CodeChefStats = require("../models/CodeChefStats");
 
 /*
     Counts how many students rank strictly ahead of the given
     student, using the composite Campus Score:
-        Total Points = LeetCode Points + Codeforces Points + HackerRank Points
+        Total Points = LeetCode Points + Codeforces Points + HackerRank Points + CodeChef Points
 
     Tiebreak rule:
         1. higher total points
@@ -53,6 +54,14 @@ const getRankAhead = async (user, { year = null } = {}) => {
             }
         },
         {
+            $lookup: {
+                from: "codechefstats",
+                localField: "_id",
+                foreignField: "userId",
+                as: "cc"
+            }
+        },
+        {
             $project: {
                 _id: 1,
                 name: 1,
@@ -62,7 +71,8 @@ const getRankAhead = async (user, { year = null } = {}) => {
                     $add: [
                         { $ifNull: [{ $arrayElemAt: ["$lc.leetcodePoints", 0] }, 0] },
                         { $ifNull: [{ $arrayElemAt: ["$cf.codeforcesPoints", 0] }, 0] },
-                        { $ifNull: [{ $arrayElemAt: ["$hr.hackerrankPoints", 0] }, 0] }
+                        { $ifNull: [{ $arrayElemAt: ["$hr.hackerrankPoints", 0] }, 0] },
+                        { $ifNull: [{ $arrayElemAt: ["$cc.codechefPoints", 0] }, 0] }
                     ]
                 }
             }

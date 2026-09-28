@@ -10,9 +10,9 @@ import StatCard from "../components/StatCard";
 import { ConfirmDialog } from "../components/Modal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
-import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl } from "../lib/utils";
+import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl, codechefProfileUrl } from "../lib/utils";
 import { BRANCHES } from "../lib/constants";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 
 export default function AdminStudentDetail() {
   const { id } = useParams();
@@ -58,12 +58,14 @@ export default function AdminStudentDetail() {
         (res.result && res.result.status === "synced") ||
         (results.leetcode && results.leetcode.status === "synced") ||
         (results.codeforces && results.codeforces.status === "synced") ||
-        (results.hackerrank && results.hackerrank.status === "synced");
+        (results.hackerrank && results.hackerrank.status === "synced") ||
+        (results.codechef && results.codechef.status === "synced");
 
       const anyError =
         (results.leetcode && results.leetcode.error) ||
         (results.codeforces && results.codeforces.error) ||
         (results.hackerrank && results.hackerrank.error) ||
+        (results.codechef && results.codechef.error) ||
         (res.result && res.result.error);
 
       if (anySuccess) {
@@ -89,7 +91,8 @@ export default function AdminStudentDetail() {
       whatsappNumber: data.user.whatsappNumber || "",
       leetcodeUsername: data.user.leetcodeUsername || "",
       codeforcesUsername: data.user.codeforcesUsername || "",
-      hackerrankUsername: data.user.hackerrankUsername || ""
+      hackerrankUsername: data.user.hackerrankUsername || "",
+      codechefUsername: data.user.codechefUsername || ""
     });
     setErrors({});
     setEditing(true);
@@ -102,9 +105,13 @@ export default function AdminStudentDetail() {
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose a year between 1 and 4.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
-    const hasPlatform = form.leetcodeUsername.trim() || form.codeforcesUsername.trim() || form.hackerrankUsername.trim();
+    const hasPlatform =
+      form.leetcodeUsername.trim() ||
+      form.codeforcesUsername.trim() ||
+      form.hackerrankUsername.trim() ||
+      form.codechefUsername.trim();
     if (!hasPlatform) {
-      next.leetcodeUsername = "At least one platform username (LeetCode, Codeforces, or HackerRank) is required.";
+      next.leetcodeUsername = "At least one platform username (LeetCode, Codeforces, HackerRank, or CodeChef) is required.";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -121,7 +128,8 @@ export default function AdminStudentDetail() {
         whatsappNumber: form.whatsappNumber.trim(),
         leetcodeUsername: form.leetcodeUsername.trim() || null,
         codeforcesUsername: form.codeforcesUsername.trim() || null,
-        hackerrankUsername: form.hackerrankUsername.trim() || null
+        hackerrankUsername: form.hackerrankUsername.trim() || null,
+        codechefUsername: form.codechefUsername.trim() || null
       });
       toast.success("Student updated");
       setEditing(false);
@@ -162,41 +170,47 @@ export default function AdminStudentDetail() {
     );
   }
 
-  const { user, stats: lcStats, cfStats, hrStats } = data;
+  const { user, stats: lcStats, cfStats, hrStats, ccStats } = data;
 
-  const lastSynced = [lcStats?.lastUpdated, cfStats?.lastUpdated, hrStats?.lastUpdated]
+  const lastSynced = [lcStats?.lastUpdated, cfStats?.lastUpdated, hrStats?.lastUpdated, ccStats?.lastUpdated]
     .filter(Boolean)
     .sort((a, b) => new Date(b) - new Date(a))[0];
 
   const totalPoints =
     (lcStats?.leetcodePoints || 0) +
     (cfStats?.codeforcesPoints || 0) +
-    (hrStats?.hackerrankPoints || 0);
+    (hrStats?.hackerrankPoints || 0) +
+    (ccStats?.codechefPoints || 0);
 
   const totalSolved =
     (lcStats?.totalSolved || 0) +
     (cfStats?.totalSolved || 0) +
-    (hrStats?.totalSolved || 0);
+    (hrStats?.totalSolved || 0) +
+    (ccStats?.totalSolved || 0);
 
   const totalEasy =
     (lcStats?.easySolved || 0) +
     (cfStats?.easySolved || 0) +
-    (hrStats?.easySolved || 0);
+    (hrStats?.easySolved || 0) +
+    (ccStats?.easySolved || 0);
 
   const totalMedium =
     (lcStats?.mediumSolved || 0) +
     (cfStats?.mediumSolved || 0) +
-    (hrStats?.mediumSolved || 0);
+    (hrStats?.mediumSolved || 0) +
+    (ccStats?.mediumSolved || 0);
 
   const totalHard =
     (lcStats?.hardSolved || 0) +
     (cfStats?.hardSolved || 0) +
-    (hrStats?.hardSolved || 0);
+    (hrStats?.hardSolved || 0) +
+    (ccStats?.hardSolved || 0);
 
   const linkedPlatformsCount = [
     user.leetcodeUsername,
     user.codeforcesUsername,
-    user.hackerrankUsername
+    user.hackerrankUsername,
+    user.codechefUsername
   ].filter(Boolean).length;
 
   return (
@@ -280,6 +294,14 @@ export default function AdminStudentDetail() {
               error={errors.hackerrankUsername}
               placeholder="e.g. coder_99"
               hint="Changing this resets this student's cached HackerRank stats until the next sync."
+            />
+            <Input
+              label="CodeChef username"
+              value={form.codechefUsername}
+              onChange={updateField("codechefUsername")}
+              error={errors.codechefUsername}
+              placeholder="e.g. chef_coder"
+              hint="Changing this resets this student's cached CodeChef stats until the next sync."
             />
             <div className="form-actions">
               <Button variant="ghost" onClick={() => setEditing(false)} disabled={saving}>
@@ -367,6 +389,25 @@ export default function AdminStudentDetail() {
             </div>
             <div className="summary-row">
               <span>
+                <Code2 size={13} style={{ marginRight: 6 }} /> CodeChef Username
+              </span>
+              <span>
+                {user.codechefUsername ? (
+                  <a
+                    href={codechefProfileUrl(user.codechefUsername)}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "var(--accent)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+                  >
+                    @{user.codechefUsername} <ExternalLink size={12} />
+                  </a>
+                ) : (
+                  "—"
+                )}
+              </span>
+            </div>
+            <div className="summary-row">
+              <span>
                 <Trophy size={13} style={{ marginRight: 6 }} /> Last Synced
               </span>
               <span>{formatRelativeTime(lastSynced)}</span>
@@ -405,6 +446,7 @@ export default function AdminStudentDetail() {
                 {user.leetcodeUsername && <LeetCodeIcon size={16} />}
                 {user.codeforcesUsername && <CodeforcesIcon size={16} />}
                 {user.hackerrankUsername && <HackerRankIcon size={16} />}
+                {user.codechefUsername && <CodeChefIcon size={16} />}
               </span>
             ) : "None"}
             accent="var(--violet)"
@@ -602,6 +644,70 @@ export default function AdminStudentDetail() {
           ) : (
             <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
               This student has not linked a HackerRank profile.
+            </p>
+          )}
+        </div>
+
+        {/* 4. CODECHEF CARD */}
+        <div className="card card-padded" style={{ borderLeft: "4px solid #5B4638" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <CodeChefIcon size={24} />
+              <div>
+                <h4 style={{ fontSize: 16, margin: 0 }}>CodeChef</h4>
+                {user.codechefUsername ? (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>
+                    @{user.codechefUsername} {ccStats?.stars ? `· ${ccStats.stars}` : ""} {ccStats?.rating ? `· Rating ${ccStats.rating}` : ""} {ccStats?.globalRank ? `· Global #${formatNumber(ccStats.globalRank)}` : ""}
+                  </span>
+                ) : (
+                  <span className="text-secondary" style={{ fontSize: 13 }}>Not linked</span>
+                )}
+              </div>
+            </div>
+            {user.codechefUsername && codechefProfileUrl(user.codechefUsername) && (
+              <a
+                href={codechefProfileUrl(user.codechefUsername)}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-ghost btn-sm"
+              >
+                Profile <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+
+          {user.codechefUsername ? (
+            ccStats ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(ccStats.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
+                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(ccStats.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
+                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(ccStats.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
+                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(ccStats.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(ccStats.codechefPoints)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+                Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
+              </p>
+            )
+          ) : (
+            <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
+              This student has not linked a CodeChef profile.
             </p>
           )}
         </div>

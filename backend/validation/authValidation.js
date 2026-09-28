@@ -85,14 +85,20 @@ const completeProfileSchema = z.object({
         .optional()
         .transform((val) => (val ? val.trim() : undefined)),
 
+    codechefUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined)),
+
     termsAccepted: z
         .boolean()
         .optional()
         .default(true)
 }).refine(
-    (data) => Boolean(data.leetcodeUsername || data.codeforcesUsername || data.hackerrankUsername),
+    (data) => Boolean(data.leetcodeUsername || data.codeforcesUsername || data.hackerrankUsername || data.codechefUsername),
     {
-        message: "Please provide at least one coding profile (LeetCode, Codeforces, or HackerRank).",
+        message: "Please provide at least one coding profile (LeetCode, Codeforces, HackerRank, or CodeChef).",
         path: ["leetcodeUsername"]
     }
 );
@@ -143,6 +149,12 @@ const updateProfileSchema = z.object({
         .transform((val) => (val ? val.trim() : undefined)),
 
     hackerrankUsername: z
+        .string()
+        .trim()
+        .optional()
+        .transform((val) => (val ? val.trim() : undefined)),
+
+    codechefUsername: z
         .string()
         .trim()
         .optional()

@@ -69,6 +69,12 @@ const adminUpdateStudentSchema = z.object({
         .string()
         .trim()
         .optional()
+        .nullable(),
+
+    codechefUsername: z
+        .string()
+        .trim()
+        .optional()
         .nullable()
 });
 

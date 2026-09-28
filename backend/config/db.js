@@ -65,6 +65,18 @@ const syncUserIndexes = async () => {
                     await usersCollection.dropIndex("hackerrankUsername_1");
                 }
             }
+
+            // Drop obsolete codechefUsername index if needed
+            if (idx.name === "codechefUsername_1") {
+                const isPartialString = idx.partialFilterExpression &&
+                    idx.partialFilterExpression.codechefUsername &&
+                    idx.partialFilterExpression.codechefUsername.$type === "string";
+
+                if (!isPartialString) {
+                    console.log(`[db] Dropping obsolete ${idx.name} index to replace with partialFilterExpression...`);
+                    await usersCollection.dropIndex("codechefUsername_1");
+                }
+            }
         }
 
         // 3. Ensure partial unique indexes exist
@@ -100,6 +112,15 @@ const syncUserIndexes = async () => {
             {
                 unique: true,
                 partialFilterExpression: { hackerrankUsername: { $type: "string" } },
+                background: true
+            }
+        );
+
+        await usersCollection.createIndex(
+            { codechefUsername: 1 },
+            {
+                unique: true,
+                partialFilterExpression: { codechefUsername: { $type: "string" } },
                 background: true
             }
         );

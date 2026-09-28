@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
+const CodeChefStats = require("../models/CodeChefStats");
 const RefreshToken = require("../models/RefreshToken");
 const cloudinary = require("../config/cloudinary");
 
@@ -85,6 +86,7 @@ const permanentlyDeleteStudent = async (userOrId) => {
         LeetCodeStats.deleteOne({ userId: user._id }),
         CodeforcesStats.deleteOne({ userId: user._id }),
         HackerRankStats.deleteOne({ userId: user._id }),
+        CodeChefStats.deleteOne({ userId: user._id }),
         RefreshToken.deleteMany({ userId: user._id }),
         user.deleteOne()
     ]);

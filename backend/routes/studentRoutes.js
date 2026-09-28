@@ -7,13 +7,20 @@ const User = require("../models/User");
 const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
+const CodeChefStats = require("../models/CodeChefStats");
 
 const asyncHandler = require("../middleware/asyncHandler");
 const cloudinary = require("../config/cloudinary");
 const upload = require("../middleware/upload");
 const authenticateToken = require("../middleware/authMiddleware");
 const { getCampusRank, getYearRank } = require("../services/rankService");
-const { syncStudentStats, syncStudentAllPlatforms } = require("../services/syncService");
+const {
+    syncStudentStats,
+    syncStudentCodeforcesStats,
+    syncStudentHackerRankStats,
+    syncStudentCodeChefStats,
+    syncStudentAllPlatforms
+} = require("../services/syncService");
 const { getCloudinaryPublicId } = require("../services/accountService");
 
 
@@ -197,10 +204,11 @@ router.get(
         }
 
         // Find stats for all platforms
-        let [lcStats, cfStats, hrStats] = await Promise.all([
+        let [lcStats, cfStats, hrStats, ccStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
             CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
-            HackerRankStats.findOne({ userId: user._id }).select("-__v")
+            HackerRankStats.findOne({ userId: user._id }).select("-__v"),
+            CodeChefStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
         // If handles are set but stats doc does not exist yet or never synced, create and sync
@@ -225,11 +233,19 @@ router.get(
             await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
         }
 
+        if (user.codechefUsername && !ccStats) {
+            ccStats = await CodeChefStats.create({ userId: user._id, codechefUsername: user.codechefUsername });
+            await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
+        } else if (ccStats && !ccStats.lastUpdated) {
+            await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
+        }
+
         const lcPoints = lcStats?.leetcodePoints || 0;
         const cfPoints = cfStats?.codeforcesPoints || 0;
         const hrPoints = hrStats?.hackerrankPoints || 0;
-        const totalPoints = lcPoints + cfPoints + hrPoints;
-        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0);
+        const ccPoints = ccStats?.codechefPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints + ccPoints;
+        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0) + (ccStats?.totalSolved || 0);
 
         // Dashboard ranks using composite points
         const [campusRank, yearRank] = await Promise.all([
@@ -248,6 +264,7 @@ router.get(
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
+                codechefUsername: user.codechefUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             },
@@ -287,8 +304,21 @@ router.get(
                 points: hrStats.hackerrankPoints,
                 badgesCount: hrStats.badgesCount,
                 starsCount: hrStats.starsCount,
-                ranking: hrStats.ranking,
+                certificatesCount: hrStats.certificatesCount,
                 lastUpdated: hrStats.lastUpdated
+            } : null,
+            codechef: ccStats ? {
+                totalSolved: ccStats.totalSolved,
+                easySolved: ccStats.easySolved,
+                mediumSolved: ccStats.mediumSolved,
+                hardSolved: ccStats.hardSolved,
+                points: ccStats.codechefPoints,
+                rating: ccStats.rating,
+                maxRating: ccStats.maxRating,
+                stars: ccStats.stars,
+                globalRank: ccStats.globalRank,
+                countryRank: ccStats.countryRank,
+                lastUpdated: ccStats.lastUpdated
             } : null
         });
     })
@@ -317,17 +347,19 @@ router.get(
         }
 
         // Find stats for all platforms
-        const [lcStats, cfStats, hrStats] = await Promise.all([
+        const [lcStats, cfStats, hrStats, ccStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
             CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
-            HackerRankStats.findOne({ userId: user._id }).select("-__v")
+            HackerRankStats.findOne({ userId: user._id }).select("-__v"),
+            CodeChefStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
         const lcPoints = lcStats?.leetcodePoints || 0;
         const cfPoints = cfStats?.codeforcesPoints || 0;
         const hrPoints = hrStats?.hackerrankPoints || 0;
-        const totalPoints = lcPoints + cfPoints + hrPoints;
-        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0);
+        const ccPoints = ccStats?.codechefPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints + ccPoints;
+        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0) + (ccStats?.totalSolved || 0);
 
         const [campusRank, yearRank] = await Promise.all([
             getCampusRank(null, user),
@@ -343,6 +375,7 @@ router.get(
             leetcodeUsername: user.leetcodeUsername,
             codeforcesUsername: user.codeforcesUsername,
             hackerrankUsername: user.hackerrankUsername,
+            codechefUsername: user.codechefUsername,
             totalPoints,
             totalSolved,
             points: totalPoints, // Backwards-compatible
@@ -381,6 +414,19 @@ router.get(
                 badgesCount: hrStats.badgesCount,
                 ranking: hrStats.ranking,
                 lastUpdated: hrStats.lastUpdated
+            } : null,
+            codechef: ccStats ? {
+                totalSolved: ccStats.totalSolved,
+                easySolved: ccStats.easySolved,
+                mediumSolved: ccStats.mediumSolved,
+                hardSolved: ccStats.hardSolved,
+                points: ccStats.codechefPoints,
+                rating: ccStats.rating,
+                maxRating: ccStats.maxRating,
+                stars: ccStats.stars,
+                globalRank: ccStats.globalRank,
+                countryRank: ccStats.countryRank,
+                lastUpdated: ccStats.lastUpdated
             } : null
         });
     })
@@ -399,7 +445,7 @@ router.post(
             return res.status(404).json({ message: "Student not found." });
         }
 
-        if (!user.leetcodeUsername && !user.codeforcesUsername && !user.hackerrankUsername) {
+        if (!user.leetcodeUsername && !user.codeforcesUsername && !user.hackerrankUsername && !user.codechefUsername) {
             return res.status(400).json({ message: "Please link at least one coding handle first." });
         }
 
@@ -407,17 +453,19 @@ router.post(
         await syncStudentAllPlatforms(user._id, { force: true });
 
         // Retrieve fresh stats
-        const [lcStats, cfStats, hrStats] = await Promise.all([
+        const [lcStats, cfStats, hrStats, ccStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }),
             CodeforcesStats.findOne({ userId: user._id }),
-            HackerRankStats.findOne({ userId: user._id })
+            HackerRankStats.findOne({ userId: user._id }),
+            CodeChefStats.findOne({ userId: user._id })
         ]);
 
         const lcPoints = lcStats?.leetcodePoints || 0;
         const cfPoints = cfStats?.codeforcesPoints || 0;
         const hrPoints = hrStats?.hackerrankPoints || 0;
-        const totalPoints = lcPoints + cfPoints + hrPoints;
-        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0);
+        const ccPoints = ccStats?.codechefPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints + ccPoints;
+        const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0) + (ccStats?.totalSolved || 0);
 
         const [campusRank, yearRank] = await Promise.all([
             getCampusRank(null, user),
@@ -437,7 +485,8 @@ router.post(
                 role: user.role,
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
-                hackerrankUsername: user.hackerrankUsername
+                hackerrankUsername: user.hackerrankUsername,
+                codechefUsername: user.codechefUsername
             },
             totalPoints,
             totalSolved,
@@ -472,6 +521,19 @@ router.post(
                 badgesCount: hrStats.badgesCount,
                 ranking: hrStats.ranking,
                 lastUpdated: hrStats.lastUpdated
+            } : null,
+            codechef: ccStats ? {
+                totalSolved: ccStats.totalSolved,
+                easySolved: ccStats.easySolved,
+                mediumSolved: ccStats.mediumSolved,
+                hardSolved: ccStats.hardSolved,
+                points: ccStats.codechefPoints,
+                rating: ccStats.rating,
+                maxRating: ccStats.maxRating,
+                stars: ccStats.stars,
+                globalRank: ccStats.globalRank,
+                countryRank: ccStats.countryRank,
+                lastUpdated: ccStats.lastUpdated
             } : null,
             ranking: {
                 campusRank,

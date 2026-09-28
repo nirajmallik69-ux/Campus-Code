@@ -8,13 +8,14 @@ import Reveal from "../components/Reveal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import Button from "../components/Button";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 import {
   formatNumber,
   formatOrdinalRank,
   leetcodeProfileUrl,
   codeforcesProfileUrl,
   hackerrankProfileUrl,
+  codechefProfileUrl,
   friendlyErrorMessage
 } from "../lib/utils";
 
@@ -75,18 +76,21 @@ export default function PublicStudent() {
     leetcodeUsername,
     codeforcesUsername,
     hackerrankUsername,
+    codechefUsername,
     profilePicture,
     ranking,
     totalPoints,
     totalSolved,
     leetcode,
     codeforces,
-    hackerrank
+    hackerrank,
+    codechef
   } = data;
 
   const lcUrl = leetcodeProfileUrl(leetcodeUsername);
   const cfUrl = codeforcesProfileUrl(codeforcesUsername);
   const hrUrl = hackerrankProfileUrl(hackerrankUsername);
+  const ccUrl = codechefProfileUrl(codechefUsername);
 
   return (
     <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
@@ -129,6 +133,11 @@ export default function PublicStudent() {
             {hrUrl && (
               <Button as="a" href={hrUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
                 HackerRank <ExternalLink size={13} />
+              </Button>
+            )}
+            {ccUrl && (
+              <Button as="a" href={ccUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
+                CodeChef <ExternalLink size={13} />
               </Button>
             )}
           </div>
@@ -334,6 +343,64 @@ export default function PublicStudent() {
             ) : (
               <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
                 This student has not linked a HackerRank profile.
+              </p>
+            )}
+          </div>
+        </Reveal>
+
+        {/* 4. CODECHEF CARD */}
+        <Reveal delay={240}>
+          <div className="card card-padded" style={{ borderLeft: "4px solid #5B4638" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <CodeChefIcon size={24} />
+                <div>
+                  <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
+                  {codechefUsername ? (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>
+                      @{codechefUsername}
+                      {codechef?.stars ? ` · ${codechef.stars}` : ""}
+                      {codechef?.rating ? ` · Rating: ${codechef.rating}` : ""}
+                      {codechef?.globalRank ? ` · Global #${formatNumber(codechef.globalRank)}` : ""}
+                    </span>
+                  ) : (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>Not linked yet</span>
+                  )}
+                </div>
+              </div>
+              {ccUrl && (
+                <a href={ccUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
+
+            {codechef ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Total Solved</div>
+                  <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(codechef.totalSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
+                  <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codechef.easySolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
+                  <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(codechef.mediumSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard</div>
+                  <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(codechef.hardSolved)}</strong>
+                </div>
+                <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Points</div>
+                  <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(codechef.points)}</strong>
+                </div>
+              </div>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
+                This student has not linked a CodeChef profile.
               </p>
             )}
           </div>

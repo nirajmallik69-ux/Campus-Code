@@ -10,7 +10,7 @@ import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 
 const CONTACT_ADMIN_MESSAGE =
   "This can't be changed here. Please contact an admin via the About page to make this change.";
@@ -27,7 +27,8 @@ export default function Profile() {
     whatsappNumber: user?.whatsappNumber || "",
     leetcodeUsername: user?.leetcodeUsername || "",
     codeforcesUsername: user?.codeforcesUsername || "",
-    hackerrankUsername: user?.hackerrankUsername || ""
+    hackerrankUsername: user?.hackerrankUsername || "",
+    codechefUsername: user?.codechefUsername || ""
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -45,7 +46,8 @@ export default function Profile() {
         whatsappNumber: user.whatsappNumber || "",
         leetcodeUsername: user.leetcodeUsername || "",
         codeforcesUsername: user.codeforcesUsername || "",
-        hackerrankUsername: user.hackerrankUsername || ""
+        hackerrankUsername: user.hackerrankUsername || "",
+        codechefUsername: user.codechefUsername || ""
       });
     }
   }, [user]);
@@ -69,7 +71,8 @@ export default function Profile() {
     form.whatsappNumber !== (user?.whatsappNumber || "") ||
     (!user?.leetcodeUsername && form.leetcodeUsername !== (user?.leetcodeUsername || "")) ||
     (!user?.codeforcesUsername && form.codeforcesUsername !== (user?.codeforcesUsername || "")) ||
-    (!user?.hackerrankUsername && form.hackerrankUsername !== (user?.hackerrankUsername || ""));
+    (!user?.hackerrankUsername && form.hackerrankUsername !== (user?.hackerrankUsername || "")) ||
+    (!user?.codechefUsername && form.codechefUsername !== (user?.codechefUsername || ""));
 
   const validate = () => {
     const next = {};
@@ -99,6 +102,9 @@ export default function Profile() {
       if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
         payload.hackerrankUsername = form.hackerrankUsername.trim();
       }
+      if (!user?.codechefUsername && form.codechefUsername?.trim()) {
+        payload.codechefUsername = form.codechefUsername.trim();
+      }
 
       await updateProfile(payload);
       await refreshUser();
@@ -124,6 +130,9 @@ export default function Profile() {
     }
     if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
       newHandles.push({ platform: "HackerRank", icon: <HackerRankIcon size={16} />, username: form.hackerrankUsername.trim() });
+    }
+    if (!user?.codechefUsername && form.codechefUsername?.trim()) {
+      newHandles.push({ platform: "CodeChef", icon: <CodeChefIcon size={16} />, username: form.codechefUsername.trim() });
     }
 
     if (newHandles.length > 0) {
@@ -260,6 +269,24 @@ export default function Profile() {
                   placeholder="e.g. coder_99"
                   value={form.hackerrankUsername}
                   onChange={update("hackerrankUsername")}
+                  hint="Once saved, this field locks. Contact an admin if you need to change it."
+                />
+              )}
+            </div>
+
+            <div className="field full">
+              {user?.codechefUsername ? (
+                <LockedField
+                  label="CodeChef username"
+                  value={user.codechefUsername}
+                  onClick={handleLockedFieldClick}
+                />
+              ) : (
+                <Input
+                  label="CodeChef username"
+                  placeholder="e.g. chef_coder"
+                  value={form.codechefUsername}
+                  onChange={update("codechefUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}

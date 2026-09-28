@@ -68,6 +68,11 @@ export function hackerrankProfileUrl(username) {
   return `https://www.hackerrank.com/profile/${encodeURIComponent(username)}`;
 }
 
+export function codechefProfileUrl(username) {
+  if (!username) return null;
+  return `https://www.codechef.com/users/${encodeURIComponent(username)}`;
+}
+
 export function isValidSiliconEmail(email) {
   return /^[^\s@]+@silicon\.ac\.in$/i.test(email.trim());
 }

@@ -96,6 +96,12 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
+        codechefUsername: {
+            type: String,
+            required: false,
+            trim: true
+        },
+
         profilePicture: {
             type: String,
             default: null
@@ -149,6 +155,14 @@ userSchema.index(
     {
         unique: true,
         partialFilterExpression: { hackerrankUsername: { $type: "string" } }
+    }
+);
+
+userSchema.index(
+    { codechefUsername: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { codechefUsername: { $type: "string" } }
     }
 );
 

@@ -9,7 +9,7 @@ import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 
 const STEPS = ["Your Identity", "Your Coding Profile", "Finish"];
 
@@ -34,7 +34,8 @@ export default function Onboarding() {
     whatsappNumber: "",
     leetcodeUsername: "",
     codeforcesUsername: "",
-    hackerrankUsername: ""
+    hackerrankUsername: "",
+    codechefUsername: ""
   });
 
   const capitalizeName = (str) => {
@@ -65,10 +66,11 @@ export default function Onboarding() {
     const hasAny = Boolean(
       form.leetcodeUsername.trim() ||
       form.codeforcesUsername.trim() ||
-      form.hackerrankUsername.trim()
+      form.hackerrankUsername.trim() ||
+      form.codechefUsername.trim()
     );
     if (!hasAny) {
-      next.leetcodeUsername = "Please provide at least one coding handle (LeetCode, Codeforces, or HackerRank).";
+      next.leetcodeUsername = "Please provide at least one coding handle (LeetCode, Codeforces, HackerRank, or CodeChef).";
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -106,6 +108,7 @@ export default function Onboarding() {
         leetcodeUsername: form.leetcodeUsername.trim() || undefined,
         codeforcesUsername: form.codeforcesUsername.trim() || undefined,
         hackerrankUsername: form.hackerrankUsername.trim() || undefined,
+        codechefUsername: form.codechefUsername.trim() || undefined,
         termsAccepted: true
       });
       toast.success("Profile created successfully");
@@ -217,6 +220,14 @@ export default function Onboarding() {
                 error={errors.hackerrankUsername}
                 hint="Optional — syncs challenges solved and difficulty score."
               />
+              <Input
+                label="CodeChef username"
+                placeholder="e.g. chef_coder"
+                value={form.codechefUsername}
+                onChange={update("codechefUsername")}
+                error={errors.codechefUsername}
+                hint="Optional — syncs rating, stars, and points (Easy 1, Medium 2, Hard 3)."
+              />
             </>
           )}
 
@@ -257,6 +268,10 @@ export default function Onboarding() {
               <div className="summary-row">
                 <span>HackerRank</span>
                 <span>{form.hackerrankUsername || "—"}</span>
+              </div>
+              <div className="summary-row">
+                <span>CodeChef</span>
+                <span>{form.codechefUsername || "—"}</span>
               </div>
 
               <label
@@ -377,12 +392,20 @@ export default function Onboarding() {
               {form.codeforcesUsername.trim() || "(None)"}
             </span>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
             <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
               <HackerRankIcon size={16} /> HackerRank
             </span>
             <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.hackerrankUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
               {form.hackerrankUsername.trim() || "(None)"}
+            </span>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5 }}>
+            <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
+              <CodeChefIcon size={16} /> CodeChef
+            </span>
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.codechefUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {form.codechefUsername.trim() || "(None)"}
             </span>
           </div>
         </div>

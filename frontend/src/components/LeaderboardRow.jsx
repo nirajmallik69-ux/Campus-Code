@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
 import AnimatedNumber from "./AnimatedNumber";
 import { formatNumber } from "../lib/utils";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon } from "./PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "./PlatformIcons";
 
 function RankBadge({ rank }) {
   if (rank <= 3) {
@@ -36,6 +36,7 @@ export default function LeaderboardRow({ student, index = 0 }) {
                 {student.leetcodeUsername && <span title={`LeetCode: @${student.leetcodeUsername}`}><LeetCodeIcon size={14} /></span>}
                 {student.codeforcesUsername && <span title={`Codeforces: @${student.codeforcesUsername}`}><CodeforcesIcon size={14} /></span>}
                 {student.hackerrankUsername && <span title={`HackerRank: @${student.hackerrankUsername}`}><HackerRankIcon size={14} /></span>}
+                {student.codechefUsername && <span title={`CodeChef: @${student.codechefUsername}`}><CodeChefIcon size={14} /></span>}
               </span>
             </div>
             <div className="student-sic">{student.sicId}</div>
@@ -48,7 +49,7 @@ export default function LeaderboardRow({ student, index = 0 }) {
       <td>{formatNumber(student.hardSolved)}</td>
       <td
         className="points-cell"
-        title={`Points Breakdown: LC ${student.leetcodePoints || 0} | CF ${student.codeforcesPoints || 0} | HR ${student.hackerrankPoints || 0}`}
+        title={`Points Breakdown: LC ${student.leetcodePoints || 0} | CF ${student.codeforcesPoints || 0} | HR ${student.hackerrankPoints || 0} | CC ${student.codechefPoints || 0}`}
       >
         <AnimatedNumber value={student.totalPoints ?? student.points ?? student.leetcodePoints} />
       </td>
@@ -80,6 +81,7 @@ export function StudentCardRow({ student, index = 0 }) {
             {student.leetcodeUsername && <span title="LeetCode"><LeetCodeIcon size={12} /></span>}
             {student.codeforcesUsername && <span title="Codeforces"><CodeforcesIcon size={12} /></span>}
             {student.hackerrankUsername && <span title="HackerRank"><HackerRankIcon size={12} /></span>}
+            {student.codechefUsername && <span title="CodeChef"><CodeChefIcon size={12} /></span>}
           </span>
         </div>
         <div className="student-card-meta">
@@ -90,7 +92,7 @@ export function StudentCardRow({ student, index = 0 }) {
       <div className="student-card-points">
         <span
           className="points-cell"
-          title={`Points: LC ${student.leetcodePoints || 0} | CF ${student.codeforcesPoints || 0} | HR ${student.hackerrankPoints || 0}`}
+          title={`Points: LC ${student.leetcodePoints || 0} | CF ${student.codeforcesPoints || 0} | HR ${student.hackerrankPoints || 0} | CC ${student.codechefPoints || 0}`}
         >
           <AnimatedNumber value={student.totalPoints ?? student.points ?? student.leetcodePoints} />
         </span>

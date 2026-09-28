@@ -1,10 +1,12 @@
 const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
+const CodeChefStats = require("../models/CodeChefStats");
 const User = require("../models/User");
 const { getLeetCodeUserData } = require("./leetcodeService");
 const { getCodeforcesUserData } = require("./codeforcesService");
 const { getHackerRankUserData } = require("./hackerrankService");
+const { getCodeChefUserData } = require("./codechefService");
 
 // 2 hours freshness duration
 const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 1000;
@@ -180,6 +182,63 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
 };
 
 /*
+    Sync one student's CodeChef stats.
+*/
+const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
+    const username = statsDoc.codechefUsername;
+    if (!username) return { status: "skipped-no-handle" };
+
+    if (!force && statsDoc.lastUpdated) {
+        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+        if (age < CACHE_DURATION) {
+            return {
+                userId: statsDoc.userId,
+                username,
+                platform: "codechef",
+                status: "skipped-cached"
+            };
+        }
+    }
+
+    try {
+        const data = await getCodeChefUserData(username);
+
+        statsDoc.totalSolved = data.totalSolved;
+        statsDoc.easySolved = data.easySolved;
+        statsDoc.mediumSolved = data.mediumSolved;
+        statsDoc.hardSolved = data.hardSolved;
+        statsDoc.codechefPoints = data.codechefPoints;
+        statsDoc.rating = data.rating;
+        statsDoc.maxRating = data.maxRating;
+        statsDoc.stars = data.stars;
+        statsDoc.globalRank = data.globalRank;
+        statsDoc.countryRank = data.countryRank;
+        statsDoc.lastUpdated = new Date();
+
+        await statsDoc.save();
+
+        return {
+            userId: statsDoc.userId,
+            username,
+            platform: "codechef",
+            status: "synced",
+            points: statsDoc.codechefPoints
+        };
+    } catch (error) {
+        statsDoc.lastUpdated = new Date();
+        await statsDoc.save().catch(() => {});
+
+        return {
+            userId: statsDoc.userId,
+            username,
+            platform: "codechef",
+            status: "failed",
+            error: error.message
+        };
+    }
+};
+
+/*
     Sync all connected platforms for a student.
 */
 const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
@@ -213,6 +272,15 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
             hr = await HackerRankStats.create({ userId, hackerrankUsername: user.hackerrankUsername });
         }
         results.push(await syncStudentHackerRankStats(hr, { force }));
+    }
+
+    // CodeChef
+    if (user.codechefUsername) {
+        let cc = await CodeChefStats.findOne({ userId });
+        if (!cc) {
+            cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
+        }
+        results.push(await syncStudentCodeChefStats(cc, { force }));
     }
 
     return results;
@@ -275,17 +343,26 @@ const syncAllStudents = async ({ force = false } = {}) => {
                 { upsert: true }
             );
         }
+        if (student.codechefUsername) {
+            await CodeChefStats.updateOne(
+                { userId: student._id },
+                { $setOnInsert: { userId: student._id }, $set: { codechefUsername: student.codechefUsername } },
+                { upsert: true }
+            );
+        }
     }
 
     const lcDocs = await LeetCodeStats.find({});
     const cfDocs = await CodeforcesStats.find({});
     const hrDocs = await HackerRankStats.find({});
+    const ccDocs = await CodeChefStats.find({});
 
     const lcResults = await runInGroups(lcDocs, syncStudentStats, { force, concurrency: 2, delayMs: 800 });
     const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800 });
     const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force, concurrency: 2, delayMs: 800 });
+    const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force, concurrency: 2, delayMs: 800 });
 
-    const allResults = [...lcResults, ...cfResults, ...hrResults];
+    const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults];
 
     return {
         summary: summarize(allResults),
@@ -309,17 +386,19 @@ const syncStaleStudentsChunk = async () => {
         ]
     };
 
-    const [lcDocs, cfDocs, hrDocs] = await Promise.all([
+    const [lcDocs, cfDocs, hrDocs, ccDocs] = await Promise.all([
         LeetCodeStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
         CodeforcesStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
-        HackerRankStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
+        HackerRankStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
+        CodeChefStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
     ]);
 
     const lcResults = await runInGroups(lcDocs, syncStudentStats, { force: false, concurrency, delayMs });
     const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force: false, concurrency, delayMs });
     const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force: false, concurrency, delayMs });
+    const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force: false, concurrency, delayMs });
 
-    const allResults = [...lcResults, ...cfResults, ...hrResults];
+    const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults];
 
     return {
         summary: summarize(allResults),
@@ -331,6 +410,7 @@ module.exports = {
     syncStudentStats,
     syncStudentCodeforcesStats,
     syncStudentHackerRankStats,
+    syncStudentCodeChefStats,
     syncStudentAllPlatforms,
     syncAllStudents,
     syncStaleStudentsChunk,
