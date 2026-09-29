@@ -11,6 +11,7 @@ import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatOrdinalRank, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 import Button from "../components/Button";
 import { ConfirmDialog } from "../components/Modal";
+import AnimatedCryingEmoji from "../components/AnimatedCryingEmoji";
 import { useToast } from "../context/ToastContext";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 
@@ -282,6 +283,8 @@ export default function Dashboard() {
 
       <ConfirmDialog
         open={deleteOpen}
+        icon={<AnimatedCryingEmoji size={72} />}
+        centered
         title="Delete Your Account Permanently?"
         description="Are you absolutely sure you want to delete your Campus Code account? This action cannot be undone. All your scores, ranking, stats across LeetCode, Codeforces, HackerRank, and CodeChef, active sessions, and profile picture on Cloudinary will be permanently removed."
         confirmLabel="Yes, Delete My Account"

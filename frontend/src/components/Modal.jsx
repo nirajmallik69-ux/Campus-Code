@@ -36,25 +36,36 @@ export function ConfirmDialog({
   cancelLabel = "Cancel",
   danger = false,
   loading = false,
+  icon = null,
+  centered = false,
   onConfirm,
   onCancel
 }) {
   return (
     <Modal open={open} onClose={onCancel}>
-      <h3>{title}</h3>
-      <p>{description}</p>
-      <div className="modal-actions">
-        <button className="btn btn-ghost" onClick={onCancel} disabled={loading}>
-          {cancelLabel}
-        </button>
-        <button
-          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
-          onClick={onConfirm}
-          disabled={loading}
-        >
-          {loading && <span className="spinner" aria-hidden="true" />}
-          {confirmLabel}
-        </button>
+      <div className={`confirm-dialog-content ${centered ? "centered" : ""}`}>
+        {icon && <div className="modal-icon-header">{icon}</div>}
+        <h3>{title}</h3>
+        <p>{description}</p>
+        <div className={`modal-actions ${centered ? "modal-actions-equal" : ""}`}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onCancel}
+            disabled={loading}
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+            onClick={onConfirm}
+            disabled={loading}
+          >
+            {loading && <span className="spinner" aria-hidden="true" />}
+            <span>{confirmLabel}</span>
+          </button>
+        </div>
       </div>
     </Modal>
   );
