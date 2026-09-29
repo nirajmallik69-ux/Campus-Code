@@ -6,6 +6,8 @@ const CodeChefStats = require("../models/CodeChefStats");
 const RefreshToken = require("../models/RefreshToken");
 const cloudinary = require("../config/cloudinary");
 
+const OTP = require("../models/OTP");
+
 /**
  * Extracts a Cloudinary public_id from a user document or profile picture URL.
  * Checks user.profilePicturePublicId first, and falls back to parsing
@@ -42,7 +44,7 @@ const deleteCloudinaryProfilePicture = async (user) => {
 
     try {
         console.log(`[Cloudinary] Deleting profile picture (${publicId}) for user ${user._id || user.email || "unknown"}...`);
-        const result = await cloudinary.uploader.destroy(publicId, { invalidate: true });
+        const result = await cloudinary.uploader.destroy(publicId, { resource_type: "image", invalidate: true });
         console.log(`[Cloudinary] Deletion result for (${publicId}):`, result?.result || result);
         return result;
     } catch (error) {
@@ -53,27 +55,19 @@ const deleteCloudinaryProfilePicture = async (user) => {
 
 /*
     Permanently removes a student: their user document, cached
-    coding stats across all platforms, active sessions, and Cloudinary profile picture.
+    coding stats across all platforms, active sessions, OTPs, and Cloudinary profile picture.
 
-    This is genuinely irreversible - used by the admin's explicit
-    "Delete Account" button (routes/adminRoutes.js) and by the
-    automatic year-progression job that removes 4th-years one year
-    after they became 4th-years (services/yearProgressionService.js).
-
-    Both callers write an AuditLog entry (see models/AuditLog.js)
-    with the student's name/SIC ID/email before deleting, so there's
-    at least a record of who was removed and when even though the
-    account itself is gone for good - deliberately chosen over
-    keeping deleted accounts around "just in case," since running on
-    free-tier storage means every kept document has a real,
-    ongoing cost.
+    This is genuinely irreversible - used by:
+      1. Student's self-deletion on Dashboard (routes/studentRoutes.js)
+      2. Admin's explicit "Delete Account" button (routes/adminRoutes.js)
+      3. Automatic year-progression job (services/yearProgressionService.js)
 */
 const permanentlyDeleteStudent = async (userOrId) => {
     let user = userOrId;
     if (!user) return;
 
+    const User = require("../models/User");
     if (typeof user === "string" || user instanceof mongoose.Types.ObjectId) {
-        const User = require("../models/User");
         user = await User.findById(userOrId);
         if (!user) return;
     }
@@ -82,14 +76,22 @@ const permanentlyDeleteStudent = async (userOrId) => {
     await deleteCloudinaryProfilePicture(user);
 
     // 2. Permanently clean up all associated records in MongoDB
-    await Promise.all([
-        LeetCodeStats.deleteOne({ userId: user._id }),
-        CodeforcesStats.deleteOne({ userId: user._id }),
-        HackerRankStats.deleteOne({ userId: user._id }),
-        CodeChefStats.deleteOne({ userId: user._id }),
+    const userEmail = (user.email && typeof user.email === "string") ? user.email.toLowerCase().trim() : null;
+
+    const deleteOperations = [
+        LeetCodeStats.deleteMany({ userId: user._id }),
+        CodeforcesStats.deleteMany({ userId: user._id }),
+        HackerRankStats.deleteMany({ userId: user._id }),
+        CodeChefStats.deleteMany({ userId: user._id }),
         RefreshToken.deleteMany({ userId: user._id }),
-        user.deleteOne()
-    ]);
+        User.deleteOne({ _id: user._id })
+    ];
+
+    if (userEmail) {
+        deleteOperations.push(OTP.deleteMany({ email: userEmail }));
+    }
+
+    await Promise.all(deleteOperations);
 };
 
 module.exports = {

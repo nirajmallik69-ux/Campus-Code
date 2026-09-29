@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { authApi } from "../lib/api";
+import { authApi, studentApi } from "../lib/api";
 import { setTokens, clearTokens, hasSession, getRefreshToken, getCachedUser, setCachedUser } from "../lib/auth";
 import { useToast } from "./ToastContext";
 
@@ -110,6 +110,14 @@ export function AuthProvider({ children }) {
     setStatus("guest");
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    await studentApi.deleteAccount();
+    clearTokens();
+    setUser(null);
+    setLeetcode(null);
+    setStatus("guest");
+  }, []);
+
   const value = {
     status,
     isCheckingSession: status === "checking",
@@ -123,6 +131,7 @@ export function AuthProvider({ children }) {
     verifyOtp,
     completeProfile,
     updateProfile,
+    deleteAccount,
     logout
   };
 

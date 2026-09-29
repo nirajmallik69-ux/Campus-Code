@@ -218,6 +218,8 @@ export const studentApi = {
 
   sync: () => request("/students/me/sync", { method: "POST" }),
 
+  deleteAccount: () => request("/students/me", { method: "DELETE" }),
+
   publicProfile: (sicId) => request(`/students/${encodeURIComponent(sicId)}`, { auth: false }),
 
   uploadProfilePicture: (sicId, file) => {

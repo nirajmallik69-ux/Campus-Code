@@ -21,7 +21,8 @@ const {
     syncStudentCodeChefStats,
     syncStudentAllPlatforms
 } = require("../services/syncService");
-const { getCloudinaryPublicId } = require("../services/accountService");
+const { getCloudinaryPublicId, permanentlyDeleteStudent } = require("../services/accountService");
+const AuditLog = require("../models/AuditLog");
 
 
 // ======================================================
@@ -539,6 +540,58 @@ router.post(
                 campusRank,
                 yearRank
             }
+        });
+    })
+);
+
+// ======================================================
+// DELETE LOGGED-IN STUDENT ACCOUNT
+// DELETE /api/students/me
+// Permanently removes the student's account, profile
+// picture from Cloudinary, all platform stats, tokens, and OTPs.
+// ======================================================
+router.delete(
+    "/me",
+    authenticateToken,
+    asyncHandler(async (req, res) => {
+        const user = await User.findById(req.user.userId);
+        if (!user) {
+            return res.status(404).json({ message: "Student not found." });
+        }
+
+        if (user.role === "admin") {
+            const adminCount = await User.countDocuments({ role: "admin" });
+            if (adminCount <= 1) {
+                return res.status(400).json({
+                    message: "Cannot delete the sole administrator account. Promote another admin first."
+                });
+            }
+        }
+
+        const userDetails = {
+            name: user.name,
+            sicId: user.sicId,
+            email: user.email
+        };
+
+        await permanentlyDeleteStudent(user);
+
+        // Record audit log for tracking
+        try {
+            await AuditLog.create({
+                actorType: "system",
+                actorName: user.name || user.email,
+                action: "self_delete_account",
+                targetType: "User",
+                targetId: user._id,
+                details: userDetails
+            });
+        } catch (auditErr) {
+            console.error("Failed to create audit log for account deletion:", auditErr.message);
+        }
+
+        return res.json({
+            message: "Account and all associated data permanently deleted successfully."
         });
     })
 );

@@ -2478,6 +2478,22 @@ img {
   .solved-stat .solved-label {
     font-size: 11px;
   }
+
+  .danger-zone-card .btn {
+    width: 100%;
+  }
+
+  .modal {
+    padding: 22px 18px;
+  }
+
+  .modal h3 {
+    font-size: 18px;
+  }
+
+  .modal p {
+    font-size: 13.5px;
+  }
   .podium {
     grid-template-columns: 1fr 1fr 1fr;
     gap: 8px;

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2, Trash2, AlertTriangle } from "lucide-react";
 import { studentApi } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import StatCard from "../components/StatCard";
 import AnimatedNumber from "../components/AnimatedNumber";
 import Reveal from "../components/Reveal";
@@ -8,6 +10,7 @@ import { StatCardSkeleton, SkeletonBlock } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatOrdinalRank, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 import Button from "../components/Button";
+import { ConfirmDialog } from "../components/Modal";
 import { useToast } from "../context/ToastContext";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
 
@@ -36,6 +39,23 @@ export default function Dashboard() {
   const toast = useToast();
   const [isSyncing, setIsSyncing] = useState(false);
   const [activePlatform, setActivePlatform] = useState("leetcode");
+  const { deleteAccount } = useAuth();
+  const navigate = useNavigate();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    try {
+      await deleteAccount();
+      toast.success("Your account and all associated data have been permanently deleted.");
+      setDeleteOpen(false);
+      navigate("/");
+    } catch (err) {
+      toast.error(friendlyErrorMessage(err, "Failed to delete account. Please try again."));
+      setIsDeleting(false);
+    }
+  };
 
   const handleSync = async () => {
     setIsSyncing(true);
@@ -234,6 +254,43 @@ export default function Dashboard() {
           </div>
         </div>
       </Reveal>
+
+      <Reveal delay={180}>
+        <div className="card card-padded mt-lg danger-zone-card" style={{ borderColor: "rgba(193, 39, 45, 0.28)", marginTop: 24 }}>
+          <div className="flex-between" style={{ flexWrap: "wrap", gap: 16 }}>
+            <div style={{ maxWidth: 640 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--danger)" }}>
+                <AlertTriangle size={18} />
+                <strong style={{ fontSize: 16 }}>Danger Zone</strong>
+              </div>
+              <p className="text-secondary" style={{ fontSize: 13.5, marginTop: 6, lineHeight: 1.5 }}>
+                Permanently delete your account. This will completely erase your profile, all connected platform statistics (LeetCode, Codeforces, HackerRank, CodeChef), your campus ranking, and delete your profile picture from Cloudinary. This action is irreversible.
+              </p>
+            </div>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+              style={{ flexShrink: 0 }}
+            >
+              <Trash2 size={14} />
+              <span>Delete Account</span>
+            </Button>
+          </div>
+        </div>
+      </Reveal>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        title="Delete Your Account Permanently?"
+        description="Are you absolutely sure you want to delete your Campus Code account? This action cannot be undone. All your scores, ranking, stats across LeetCode, Codeforces, HackerRank, and CodeChef, active sessions, and profile picture on Cloudinary will be permanently removed."
+        confirmLabel="Yes, Delete My Account"
+        cancelLabel="Keep Account"
+        danger
+        loading={isDeleting}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => !isDeleting && setDeleteOpen(false)}
+      />
     </div>
   );
 }
