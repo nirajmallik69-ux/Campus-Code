@@ -6,6 +6,7 @@ import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
+import { TextScramble, HighlightWipe, StaggerGrid, SectionFade, SideProgressDots } from "../animations";
 
 function HeroPreview() {
   const navigate = useNavigate();
@@ -103,7 +104,7 @@ function LiveNumbers() {
   }, []);
 
   return (
-    <div className="numbers-strip numbers-strip-2">
+    <StaggerGrid className="numbers-strip numbers-strip-2" staggerMs={90}>
       <div className="numbers-strip-item">
         <div className="numbers-strip-value" style={{ color: "#ffffff" }}>
           {totalStudents === null ? (
@@ -124,7 +125,7 @@ function LiveNumbers() {
         </div>
         <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Top Score This Term</div>
       </div>
-    </div>
+    </StaggerGrid>
   );
 }
 
@@ -187,14 +188,24 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero">
+      <SideProgressDots
+        sections={[
+          { id: "hero", label: "Overview" },
+          { id: "numbers", label: "Campus Numbers" },
+          { id: "contrast", label: "The Difference" },
+          { id: "how-it-works", label: "How It Works" },
+          { id: "leaderboard", label: "Leaderboard" }
+        ]}
+      />
+
+      <SectionFade as="section" className="hero" id="hero">
         <div className="container hero-grid">
           <div>
             <span className="eyebrow">Silicon University</span>
             <h1 className="hero-title">
-              <span>Code.</span>
-              <span>Compete.</span>
-              <span style={{ color: "var(--accent)" }}>Climb.</span>
+              <span><TextScramble text="Code." /></span>{" "}
+              <span><TextScramble text="Compete." /></span>{" "}
+              <span style={{ color: "var(--accent)" }}><TextScramble text="Climb." /></span>
             </h1>
             <p className="hero-subtitle">
               Every registered student's LeetCode progress, tracked in one place and ranked
@@ -224,17 +235,17 @@ export default function Home() {
             <HeroPreview />
           </Reveal>
         </div>
-      </section>
+      </SectionFade>
 
       <div className="container">
         <div className="diagonal-divider" />
       </div>
 
-      <div className="diagonal-band">
+      <SectionFade as="div" className="diagonal-band" id="numbers">
         <div className="container">
           <div className="flag-heading">
             <h2>
-              <strong>Campus</strong> Numbers
+              <HighlightWipe variant="marker"><strong>Campus</strong> Numbers</HighlightWipe>
             </h2>
           </div>
           <p style={{ marginBottom: 32 }}>
@@ -242,9 +253,9 @@ export default function Home() {
           </p>
           <LiveNumbers />
         </div>
-      </div>
+      </SectionFade>
 
-      <section className="container" style={{ paddingTop: 64, paddingBottom: 64 }}>
+      <SectionFade as="section" className="container" id="contrast" style={{ paddingTop: 64, paddingBottom: 64 }}>
         <Reveal>
           <div className="contrast-section">
             <div className="contrast-panel is-problem">
@@ -265,20 +276,20 @@ export default function Home() {
             </div>
           </div>
         </Reveal>
-      </section>
+      </SectionFade>
 
-      <section className="container" style={{ paddingBottom: 40 }}>
+      <SectionFade as="section" className="container" id="how-it-works" style={{ paddingBottom: 40 }}>
         <Reveal>
           <div className="flag-heading">
             <h2>
-              <strong>How Campus</strong> Code Works
+              <HighlightWipe variant="marker"><strong>How Campus</strong> Code Works</HighlightWipe>
             </h2>
           </div>
         </Reveal>
 
-        {FEATURES.map((feature, i) => (
-          <Reveal key={feature.index} as="div">
-            <div className={`feature-row ${i % 2 === 1 ? "reverse" : ""}`}>
+        <StaggerGrid staggerMs={85}>
+          {FEATURES.map((feature, i) => (
+            <div key={feature.index} className={`feature-row ${i % 2 === 1 ? "reverse" : ""}`}>
               <div className="feature-copy">
                 <div className="feature-index">{feature.index}</div>
                 <h3>{feature.title}</h3>
@@ -286,11 +297,12 @@ export default function Home() {
               </div>
               <div className="feature-visual">{feature.visual}</div>
             </div>
-          </Reveal>
-        ))}
-      </section>
+          ))}
+        </StaggerGrid>
+      </SectionFade>
 
-      <section
+      <SectionFade
+        as="section"
         className="container"
         id="leaderboard"
         style={{ paddingTop: 24, paddingBottom: 80, scrollMarginTop: "calc(var(--nav-height) + 16px)" }}
@@ -299,7 +311,7 @@ export default function Home() {
           <div className="flex-between" style={{ flexWrap: "wrap", gap: 16, marginBottom: 24 }}>
             <div className="flag-heading">
               <h2>
-                <strong>Campus</strong> Leaderboard
+                <HighlightWipe variant="bar"><strong>Campus</strong> Leaderboard</HighlightWipe>
               </h2>
             </div>
 
@@ -320,7 +332,7 @@ export default function Home() {
         </Reveal>
 
         <Leaderboard year={year} />
-      </section>
+      </SectionFade>
     </>
   );
 }
