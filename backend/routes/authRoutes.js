@@ -761,7 +761,7 @@ router.patch(
                 LeetCodeStats.findOneAndUpdate(
                     { userId: user._id },
                     { $set: { leetcodeUsername } },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 ).then((doc) => syncStudentStats(doc, { force: true })).catch(() => {})
             );
         }
@@ -780,7 +780,7 @@ router.patch(
                 CodeforcesStats.findOneAndUpdate(
                     { userId: user._id },
                     { $set: { codeforcesUsername } },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {})
             );
         }
@@ -799,7 +799,7 @@ router.patch(
                 HackerRankStats.findOneAndUpdate(
                     { userId: user._id },
                     { $set: { hackerrankUsername } },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {})
             );
         }
@@ -818,7 +818,7 @@ router.patch(
                 CodeChefStats.findOneAndUpdate(
                     { userId: user._id },
                     { $set: { codechefUsername } },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 ).then((doc) => syncStudentCodeChefStats(doc, { force: true })).catch(() => {})
             );
         }

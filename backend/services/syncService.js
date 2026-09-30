@@ -378,7 +378,10 @@ const syncStaleStudentsChunk = async () => {
     const concurrency = Number(process.env.SYNC_CONCURRENCY) || 2;
     const delayMs = Number(process.env.SYNC_BATCH_DELAY_MS) || 1000;
 
-    const cutoff = new Date(Date.now() - CACHE_DURATION);
+    // Buffer of 5 minutes so runs scheduled every 2 hours don't skip
+    // just because the previous run took 45-60 seconds to finish.
+    const CLOCK_BUFFER_MS = 5 * 60 * 1000;
+    const cutoff = new Date(Date.now() - (CACHE_DURATION - CLOCK_BUFFER_MS));
     const staleQuery = {
         $or: [
             { lastUpdated: null },
@@ -393,10 +396,10 @@ const syncStaleStudentsChunk = async () => {
         CodeChefStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
     ]);
 
-    const lcResults = await runInGroups(lcDocs, syncStudentStats, { force: false, concurrency, delayMs });
-    const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force: false, concurrency, delayMs });
-    const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force: false, concurrency, delayMs });
-    const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force: false, concurrency, delayMs });
+    const lcResults = await runInGroups(lcDocs, syncStudentStats, { force: true, concurrency, delayMs });
+    const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs });
+    const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force: true, concurrency, delayMs });
+    const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force: true, concurrency, delayMs });
 
     const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults];
 

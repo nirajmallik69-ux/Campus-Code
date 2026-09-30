@@ -336,7 +336,7 @@ router.patch(
                         leetcodeRank: null,
                         lastUpdated: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentStats(newStats, { force: true }).catch(() => {});
             } else {
@@ -378,7 +378,7 @@ router.patch(
                         points: 0,
                         lastUpdated: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentCodeforcesStats(cfDoc, { force: true }).catch(() => {});
             } else {
@@ -419,7 +419,7 @@ router.patch(
                         points: 0,
                         lastUpdated: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentHackerRankStats(hrDoc, { force: true }).catch(() => {});
             } else {
@@ -462,7 +462,7 @@ router.patch(
                         codechefPoints: 0,
                         lastUpdated: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentCodeChefStats(ccDoc, { force: true }).catch(() => {});
             } else {
