@@ -1157,13 +1157,7 @@ img {
   line-height: 1.65;
 }
 
-/* ---------------- Feature showcase: alternating rows & dynamic slide-in ---------------- */
-
-.feature-row-wrapper {
-  overflow-x: clip;
-  transform: none !important;
-  opacity: 1 !important;
-}
+/* ---------------- Feature showcase: alternating rows ---------------- */
 
 .feature-row {
   display: grid;
@@ -1179,78 +1173,6 @@ img {
 
 .feature-row.reverse .feature-copy {
   order: 2;
-}
-
-/* Base state before entering viewport */
-.feature-row-wrapper .feature-copy,
-.feature-row-wrapper .feature-visual {
-  opacity: 0;
-  will-change: transform, opacity;
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Desktop: Normal row (01, 03) */
-/* Left side: copy arrives from left */
-.feature-row-wrapper .feature-row:not(.reverse) .feature-copy {
-  transform: translate3d(-52px, 0, 0);
-}
-/* Right side: visual box arrives from right */
-.feature-row-wrapper .feature-row:not(.reverse) .feature-visual {
-  transform: translate3d(52px, 0, 0);
-  transition-delay: 0.08s;
-}
-
-/* Desktop: Reverse row (02) */
-/* Left side: visual box arrives from left */
-.feature-row-wrapper .feature-row.reverse .feature-visual {
-  transform: translate3d(-52px, 0, 0);
-}
-/* Right side: copy arrives from right */
-.feature-row-wrapper .feature-row.reverse .feature-copy {
-  transform: translate3d(52px, 0, 0);
-  transition-delay: 0.08s;
-}
-
-/* Scrolled into view */
-.feature-row-wrapper.reveal-visible .feature-copy,
-.feature-row-wrapper.reveal-visible .feature-visual {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-/* Responsive: Mobile & Tablets (<= 900px) */
-@media (max-width: 900px) {
-  .feature-row-wrapper {
-    overflow-x: clip;
-  }
-
-  /* Safe, responsive translation on mobile preventing horizontal page swaying */
-  .feature-row-wrapper .feature-row:not(.reverse) .feature-copy {
-    transform: translate3d(-24px, 12px, 0);
-  }
-  .feature-row-wrapper .feature-row:not(.reverse) .feature-visual {
-    transform: translate3d(24px, 12px, 0);
-    transition-delay: 0.1s;
-  }
-
-  .feature-row-wrapper .feature-row.reverse .feature-copy {
-    transform: translate3d(24px, 12px, 0);
-  }
-  .feature-row-wrapper .feature-row.reverse .feature-visual {
-    transform: translate3d(-24px, 12px, 0);
-    transition-delay: 0.1s;
-  }
-}
-
-/* Accessibility: Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .feature-row-wrapper .feature-copy,
-  .feature-row-wrapper .feature-visual {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-  }
 }
 
 .feature-index {
