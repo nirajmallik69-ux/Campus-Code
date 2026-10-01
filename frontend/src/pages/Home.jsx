@@ -267,7 +267,7 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <section className="container" style={{ paddingBottom: 40 }}>
+      <section className="container" style={{ paddingBottom: 40, overflowX: "clip" }}>
         <Reveal>
           <div className="flag-heading">
             <h2>
@@ -277,7 +277,7 @@ export default function Home() {
         </Reveal>
 
         {FEATURES.map((feature, i) => (
-          <Reveal key={feature.index} as="div">
+          <Reveal key={feature.index} as="div" className="feature-row-wrapper">
             <div className={`feature-row ${i % 2 === 1 ? "reverse" : ""}`}>
               <div className="feature-copy">
                 <div className="feature-index">{feature.index}</div>
