@@ -6,6 +6,7 @@ import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
+import { ErosionTrail } from "@/components/ui/terrain-erosion-carve";
 
 function HeroPreview() {
   const navigate = useNavigate();
@@ -288,6 +289,27 @@ export default function Home() {
             </div>
           </Reveal>
         ))}
+      </section>
+
+      <section className="container" style={{ paddingBottom: 56 }}>
+        <Reveal>
+          <div className="card" style={{ padding: "28px 24px", position: "relative", overflow: "hidden" }}>
+            <div style={{ marginBottom: "16px" }}>
+              <span className="eyebrow" style={{ color: "var(--accent)", fontSize: "11px", fontWeight: 700, letterSpacing: "0.1em" }}>
+                Interactive Topography
+              </span>
+              <h3 style={{ fontSize: "22px", fontWeight: 700, margin: "6px 0 8px" }}>
+                Terrain Erosion Carve
+              </h3>
+              <p style={{ fontSize: "13.5px", color: "var(--text-secondary)", margin: 0, maxWidth: "620px" }}>
+                Drag your cursor across the heightfield to carve live river channels through the terrain. The marching-squares isolines reflow into canyon walls with a flowing waterline, before sediment naturally heals the surface.
+              </p>
+            </div>
+            <div style={{ borderRadius: "var(--radius-md)", overflow: "hidden", border: "1px solid var(--border)", background: "#ffffff", height: "360px" }}>
+              <ErosionTrail className="h-full w-full" />
+            </div>
+          </div>
+        </Reveal>
       </section>
 
       <section
