@@ -1,9 +1,13 @@
-import InductionButton from "@/components/ui/induction-button";
+import { GlowCard } from "@/components/ui/spotlight-card";
 
-export default function InductionButtonDemo() {
+export function Default() {
   return (
-    <div className="h-[560px] w-full overflow-hidden rounded-lg bg-neutral-950">
-      <InductionButton className="h-full w-full" />
+    <div className="w-screen h-screen flex flex-row items-center justify-center gap-10 custom-cursor">
+      <GlowCard />
+      <GlowCard />
+      <GlowCard />
     </div>
   );
 }
+
+export default Default;
