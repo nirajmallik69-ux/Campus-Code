@@ -17,15 +17,17 @@ import ErrorPage404 from "./pages/ErrorPage404";
 import About from "./pages/About";
 import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
+import { TerrainErosionCarve } from "./components/ui/terrain-erosion-carve";
 
 export default function App() {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", position: "relative" }}>
+      <TerrainErosionCarve fullScreen />
       <SplashScreen />
       <ScrollToTop />
       <Navbar />
 
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, position: "relative", zIndex: 1 }}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Home />} />

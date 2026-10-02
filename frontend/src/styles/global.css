@@ -868,8 +868,9 @@ img {
   z-index: 100;
   height: var(--nav-height);
   display: flex;
-  align-items: center;
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
 }
 
