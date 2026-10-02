@@ -1,0 +1,67 @@
+:root {
+  --cursor-fill: #14468f;
+  --cursor-stroke: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body.smooth-cursor-active,
+  body.smooth-cursor-active * {
+    cursor: none !important;
+  }
+
+  /* Keep native text selection I-beam over inputs and textareas */
+  body.smooth-cursor-active input:not([type="submit"]):not([type="button"]):not([type="checkbox"]):not([type="radio"]),
+  body.smooth-cursor-active textarea,
+  body.smooth-cursor-active [contenteditable="true"] {
+    cursor: text !important;
+  }
+}
+
+.smooth-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999999;
+  pointer-events: none;
+  user-select: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+
+.smooth-cursor[data-visible="true"] {
+  opacity: 1;
+}
+
+.smooth-cursor-arrow,
+.smooth-cursor-hand {
+  display: block;
+  transition: opacity 0.12s ease-out, scale 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  filter: drop-shadow(0 2px 6px rgba(20, 70, 143, 0.35));
+}
+
+.smooth-cursor-arrow {
+  margin-top: -5px;
+  margin-left: -12.5px;
+  transform-origin: 12.5px 5.5px;
+}
+
+.smooth-cursor-hand {
+  opacity: 0;
+  position: absolute;
+  top: -3px;
+  left: -11px;
+}
+
+.smooth-cursor[data-hand="true"] .smooth-cursor-arrow {
+  opacity: 0;
+}
+
+.smooth-cursor[data-hand="true"] .smooth-cursor-hand {
+  opacity: 1;
+}
+
+.smooth-cursor[data-down="true"] .smooth-cursor-arrow,
+.smooth-cursor[data-down="true"] .smooth-cursor-hand {
+  scale: 0.82;
+}
