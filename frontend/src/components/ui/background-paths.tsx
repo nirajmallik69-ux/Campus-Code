@@ -1,34 +1,48 @@
 "use client";
 
+import { useMemo, memo } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 
-export function FloatingPaths({
+export const FloatingPaths = memo(function FloatingPaths({
     position,
     className = "",
 }: {
     position: number;
     className?: string;
 }) {
-    const paths = Array.from({ length: 36 }, (_, i) => ({
-        id: i,
-        d: `M-${380 - i * 5 * position} -${189 + i * 6}C-${
-            380 - i * 5 * position
-        } -${189 + i * 6} -${312 - i * 5 * position} ${216 - i * 6} ${
-            152 - i * 5 * position
-        } ${343 - i * 6}C${616 - i * 5 * position} ${470 - i * 6} ${
-            684 - i * 5 * position
-        } ${875 - i * 6} ${684 - i * 5 * position} ${875 - i * 6}`,
-        color: `rgba(15,23,42,${0.1 + i * 0.03})`,
-        width: 0.5 + i * 0.03,
-    }));
+    const paths = useMemo(
+        () =>
+            Array.from({ length: 20 }, (_, i) => ({
+                id: i,
+                d: `M-${380 - i * 9 * position} -${189 + i * 11}C-${
+                    380 - i * 9 * position
+                } -${189 + i * 11} -${312 - i * 9 * position} ${216 - i * 11} ${
+                    152 - i * 9 * position
+                } ${343 - i * 11}C${616 - i * 9 * position} ${470 - i * 11} ${
+                    684 - i * 9 * position
+                } ${875 - i * 11} ${684 - i * 9 * position} ${875 - i * 11}`,
+                width: 0.75 + (i % 5) * 0.15,
+                duration: 22 + (i % 6) * 3,
+                opacity: 0.12 + (i % 8) * 0.025,
+            })),
+        [position]
+    );
 
     return (
-        <div className={`absolute inset-0 pointer-events-none ${className}`}>
+        <div
+            className={`absolute inset-0 pointer-events-none ${className}`}
+            style={{
+                willChange: "transform",
+                transform: "translate3d(0, 0, 0)",
+                backfaceVisibility: "hidden",
+            }}
+        >
             <svg
-                className="w-full h-full text-slate-950 dark:text-white"
+                className="w-full h-full text-slate-800/50 dark:text-cyan-200/50"
                 viewBox="0 0 696 316"
                 fill="none"
+                style={{ overflow: "hidden" }}
             >
                 <title>Background Paths</title>
                 {paths.map((path) => (
@@ -37,15 +51,14 @@ export function FloatingPaths({
                         d={path.d}
                         stroke="currentColor"
                         strokeWidth={path.width}
-                        strokeOpacity={0.1 + path.id * 0.03}
-                        initial={{ pathLength: 0.3, opacity: 0.6 }}
+                        strokeOpacity={path.opacity}
+                        initial={{ pathLength: 0.35, pathOffset: 0 }}
                         animate={{
-                            pathLength: 1,
-                            opacity: [0.3, 0.6, 0.3],
-                            pathOffset: [0, 1, 0],
+                            pathLength: [0.35, 0.85, 0.35],
+                            pathOffset: [0, 1],
                         }}
                         transition={{
-                            duration: 20 + Math.random() * 10,
+                            duration: path.duration,
                             repeat: Number.POSITIVE_INFINITY,
                             ease: "linear",
                         }}
@@ -54,7 +67,7 @@ export function FloatingPaths({
             </svg>
         </div>
     );
-}
+});
 
 export function BackgroundPaths({
     title = "Background Paths",
