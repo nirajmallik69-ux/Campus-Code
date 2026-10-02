@@ -254,57 +254,119 @@ img {
   padding: 24px;
 }
 
-/* ---------------- Buttons ---------------- */
+/* ---------------- Kinetic Induction Buttons (VALENCE Inspired) ---------------- */
 
 .btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   font-family: var(--font-body);
   font-weight: 700;
   font-size: 13.5px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius-sm);
+  letter-spacing: 0.08em;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   padding: 13px 26px;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
+  user-select: none;
+  isolation: isolate;
+  overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.22s cubic-bezier(0.34, 1.4, 0.5, 1),
+              box-shadow 0.25s ease,
+              background 0.25s ease,
+              border-color 0.25s ease,
+              filter 0.18s ease,
+              opacity 0.15s ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
+  filter: brightness(1.2) contrast(1.05);
+  transition-duration: 0.08s;
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+  filter: grayscale(0.2);
 }
 
+/* Kinetic Primary Button (Deep Navy Core with Electric Cyan Perimeter Glow) */
 .btn-primary {
-  background: var(--accent-strong);
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(20, 70, 143, 0.22);
+  background: linear-gradient(180deg, #10264b 0%, #09172e 100%);
+  color: #e0f7f8;
+  text-shadow: 0 0 10px rgba(0, 210, 255, 0.45), 0 1px 3px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.35),
+              0 6px 22px rgba(20, 70, 143, 0.35),
+              inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 242, 254, 0.85) 0%,
+    rgba(20, 70, 143, 0.25) 35%,
+    rgba(0, 210, 255, 0.15) 65%,
+    rgba(0, 242, 254, 0.9) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.75;
+  transition: opacity 0.3s ease, filter 0.3s ease;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent);
-  box-shadow: 0 10px 30px rgba(20, 70, 143, 0.28);
+  background: linear-gradient(180deg, #143160 0%, #0c1c38 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1.5px #00f2fe,
+              0 8px 30px rgba(0, 210, 255, 0.35),
+              0 0 40px rgba(20, 70, 143, 0.45);
+  color: #ffffff;
 }
 
+.btn-primary:hover:not(:disabled)::before {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(0, 242, 254, 0.9));
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow: 0 0 0 2px #00f2fe, 0 0 32px rgba(0, 242, 254, 0.75), inset 0 0 12px rgba(0, 242, 254, 0.4);
+}
+
+/* Secondary Button (Elevated Plate with Subtle Electric Perimeter) */
 .btn-secondary {
-  background: var(--surface-2);
-  border-color: var(--border-strong);
+  background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+  border: 1px solid var(--border-strong);
   color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--surface-hover);
-  border-color: var(--accent);
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f7 100%);
+  transform: translateY(-2px);
+  border-color: rgba(0, 210, 255, 0.65);
+  color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 210, 255, 0.5), 0 6px 20px rgba(20, 70, 143, 0.14);
 }
 
+.btn-secondary:active:not(:disabled) {
+  box-shadow: 0 0 0 1.5px rgba(0, 210, 255, 0.7), 0 0 16px rgba(0, 210, 255, 0.25);
+}
+
+/* Ghost Button (Ambient Surface with Hover Kinetic Tint) */
 .btn-ghost {
   background: transparent;
   color: var(--text-secondary);
@@ -313,16 +375,28 @@ img {
 .btn-ghost:hover:not(:disabled) {
   color: var(--text-primary);
   background: var(--surface-2);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px rgba(20, 70, 143, 0.2);
 }
 
+/* Danger Button (Valence Thermal Arcs) */
 .btn-danger {
-  background: rgba(248, 113, 113, 0.12);
+  background: linear-gradient(180deg, rgba(193, 39, 45, 0.12) 0%, rgba(193, 39, 45, 0.06) 100%);
   color: var(--danger);
-  border-color: rgba(248, 113, 113, 0.3);
+  border: 1px solid rgba(193, 39, 45, 0.3);
+  box-shadow: 0 1px 3px rgba(193, 39, 45, 0.08);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: rgba(248, 113, 113, 0.2);
+  background: linear-gradient(180deg, rgba(193, 39, 45, 0.22) 0%, rgba(193, 39, 45, 0.12) 100%);
+  transform: translateY(-2px);
+  border-color: #ef4444;
+  box-shadow: 0 0 0 1.5px rgba(239, 68, 68, 0.6), 0 6px 24px rgba(193, 39, 45, 0.25);
+  color: #ffffff;
+}
+
+.btn-danger:active:not(:disabled) {
+  box-shadow: 0 0 0 2px #ef4444, 0 0 28px rgba(239, 68, 68, 0.6);
 }
 
 .btn-block {
@@ -330,13 +404,15 @@ img {
 }
 
 .btn-sm {
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
 }
 
 .btn-lg {
-  padding: 15px 28px;
-  font-size: 16px;
+  padding: 16px 30px;
+  font-size: 15px;
+  letter-spacing: 0.09em;
 }
 
 .spinner {
@@ -2295,40 +2371,6 @@ img {
   color: var(--accent);
 }
 
-/* ---------------- Button physics ---------------- */
-
-.btn {
-  transition: transform 0.25s var(--ease-premium), box-shadow 0.25s var(--ease-premium),
-    background 0.25s ease, border-color 0.25s ease, opacity 0.15s ease;
-}
-
-.btn-primary {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-primary::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.16), transparent);
-  transform: translateX(-120%);
-  transition: transform 0.6s var(--ease-premium);
-}
-
-.btn-primary:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 34px rgba(20, 70, 143, 0.22);
-}
-
-.btn-primary:hover:not(:disabled)::before {
-  transform: translateX(120%);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  transform: translateY(-2px);
-}
-
 /* ---------------- Navbar depth on scroll ---------------- */
 
 .navbar {
@@ -2689,6 +2731,16 @@ img {
   }
   .hero-actions .btn {
     width: 100%;
+  }
+  .btn {
+    min-height: 44px;
+    padding: 12px 20px;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+  .btn-lg {
+    padding: 14px 24px;
+    font-size: 14.5px;
   }
   .contrast-panel {
     padding: 32px 24px;
