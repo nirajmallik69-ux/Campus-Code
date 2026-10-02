@@ -6,6 +6,7 @@ import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
+import { GlowCard } from "@/components/ui/spotlight-card";
 
 function HeroPreview() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ function HeroPreview() {
   }, []);
 
   return (
-    <div className="card card-glass hero-preview-card">
+    <GlowCard customSize glowColor="blue" className="card card-glass hero-preview-card">
       <span className="preview-badge">
         <Trophy size={13} /> Campus Rankings
       </span>
@@ -72,7 +73,7 @@ function HeroPreview() {
             </span>
           </div>
         ))}
-    </div>
+    </GlowCard>
   );
 }
 
