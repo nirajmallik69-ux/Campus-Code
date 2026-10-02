@@ -18,12 +18,10 @@ import About from "./pages/About";
 import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
 import { TerrainErosionCarve } from "./components/ui/terrain-erosion-carve";
-import CustomCursor from "./components/CustomCursor";
 
 export default function App() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", position: "relative" }}>
-      <CustomCursor />
       <TerrainErosionCarve fullScreen />
       <SplashScreen />
       <ScrollToTop />
