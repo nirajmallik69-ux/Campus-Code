@@ -6,7 +6,8 @@ const FOOTER_COLUMNS = [
     links: [
       { to: "/", label: "Leaderboard" },
       { to: "/about", label: "About" },
-      { to: "/terms", label: "Terms & Conditions" }
+      { to: "/terms", label: "Terms & Conditions" },
+      { to: "/spotlight", label: "Spotlight Cards" }
     ]
   },
   {
