@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Trophy, RefreshCw, Users, LayoutList, Sparkles } from "lucide-react";
+import { ArrowRight, Trophy, RefreshCw, Users, LayoutList } from "lucide-react";
 import Leaderboard from "../components/Leaderboard";
 import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
-import { GlowCard } from "@/components/ui/spotlight-card";
 
 function HeroPreview() {
   const navigate = useNavigate();
@@ -289,89 +288,6 @@ export default function Home() {
             </div>
           </Reveal>
         ))}
-      </section>
-
-      <section className="container" style={{ paddingBottom: 64 }}>
-        <Reveal>
-          <div className="flag-heading" style={{ marginBottom: 12 }}>
-            <h2>
-              <strong>Interactive</strong> Spotlight Features
-            </h2>
-          </div>
-          <p style={{ color: "var(--text-secondary)", marginBottom: 28, maxWidth: 640 }}>
-            Hover or move your cursor across the cards below to see the dynamic radial spotlight beam and radiant perimeter glow.
-          </p>
-        </Reveal>
-
-        <Reveal as="div">
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 24
-            }}
-          >
-            <GlowCard glowColor="blue" customSize className="p-6">
-              <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", minHeight: 180 }}>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#0284c7" }}>
-                    Automated Sync
-                  </span>
-                  <h3 style={{ fontSize: 19, fontWeight: 700, margin: "8px 0" }}>
-                    LeetCode Integration
-                  </h3>
-                  <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-                    Real-time problem tracking with difficulty-weighted scoring. Easy=1pt, Medium=2pts, Hard=3pts.
-                  </p>
-                </div>
-                <div style={{ paddingTop: 14, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Active Sync</span>
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#00d2ff", boxShadow: "0 0 8px #00d2ff" }} />
-                </div>
-              </div>
-            </GlowCard>
-
-            <GlowCard glowColor="purple" customSize className="p-6">
-              <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", minHeight: 180 }}>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#9333ea" }}>
-                    Campus Rankings
-                  </span>
-                  <h3 style={{ fontSize: 19, fontWeight: 700, margin: "8px 0" }}>
-                    Year-Wise Podiums
-                  </h3>
-                  <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-                    Fair competition split by batch. Compare progress directly with your classmates and year cohort.
-                  </p>
-                </div>
-                <div style={{ paddingTop: 14, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Division Ranks</span>
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#a855f7", boxShadow: "0 0 8px #a855f7" }} />
-                </div>
-              </div>
-            </GlowCard>
-
-            <GlowCard glowColor="orange" customSize className="p-6">
-              <div style={{ display: "flex", flexDirection: "column", height: "100%", justifyContent: "space-between", minHeight: 180 }}>
-                <div>
-                  <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#ea580c" }}>
-                    Student Profiles
-                  </span>
-                  <h3 style={{ fontSize: 19, fontWeight: 700, margin: "8px 0" }}>
-                    Verified Portfolios
-                  </h3>
-                  <p style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.55 }}>
-                    Public student profiles showing verified solve distribution, total score, and official SIC ID.
-                  </p>
-                </div>
-                <div style={{ paddingTop: 14, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Verified Profile</span>
-                  <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f97316", boxShadow: "0 0 8px #f97316" }} />
-                </div>
-              </div>
-            </GlowCard>
-          </div>
-        </Reveal>
       </section>
 
       <section

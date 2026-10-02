@@ -6,7 +6,6 @@ import Avatar from "./Avatar";
 
 const publicLinks = [
   { to: "/", label: "Home", end: true },
-  { to: "/spotlight", label: "Spotlight" },
   { to: "/about", label: "About" }
 ];
 

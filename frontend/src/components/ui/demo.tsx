@@ -1,13 +1,9 @@
-import { GlowCard } from "@/components/ui/spotlight-card";
+import InductionButton from "@/components/ui/induction-button";
 
-export function Default() {
+export default function InductionButtonDemo() {
   return (
-    <div className="w-full py-12 px-4 flex flex-col md:flex-row items-center justify-center gap-8 custom-cursor">
-      <GlowCard glowColor="blue" />
-      <GlowCard glowColor="purple" />
-      <GlowCard glowColor="orange" />
+    <div className="h-[560px] w-full overflow-hidden rounded-lg bg-neutral-950">
+      <InductionButton className="h-full w-full" />
     </div>
   );
 }
-
-export default Default;

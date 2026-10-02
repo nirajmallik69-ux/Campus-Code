@@ -17,7 +17,6 @@ import ErrorPage404 from "./pages/ErrorPage404";
 import About from "./pages/About";
 import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
-import SpotlightDemo from "./pages/SpotlightDemo";
 
 export default function App() {
   return (
@@ -30,7 +29,6 @@ export default function App() {
         <Routes>
           {/* Public */}
           <Route path="/" element={<Home />} />
-          <Route path="/spotlight" element={<SpotlightDemo />} />
           <Route path="/about" element={<About />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/student/:sicId" element={<PublicStudent />} />
