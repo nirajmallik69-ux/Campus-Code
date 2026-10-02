@@ -3,7 +3,13 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 
-function FloatingPaths({ position }: { position: number }) {
+export function FloatingPaths({
+    position,
+    className = "",
+}: {
+    position: number;
+    className?: string;
+}) {
     const paths = Array.from({ length: 36 }, (_, i) => ({
         id: i,
         d: `M-${380 - i * 5 * position} -${189 + i * 6}C-${
@@ -18,7 +24,7 @@ function FloatingPaths({ position }: { position: number }) {
     }));
 
     return (
-        <div className="absolute inset-0 pointer-events-none">
+        <div className={`absolute inset-0 pointer-events-none ${className}`}>
             <svg
                 className="w-full h-full text-slate-950 dark:text-white"
                 viewBox="0 0 696 316"
@@ -130,3 +136,17 @@ export function BackgroundPaths({
         </div>
     );
 }
+
+export function SiteBackgroundPaths() {
+    return (
+        <div
+            className="fixed inset-0 pointer-events-none overflow-hidden z-0"
+            style={{ opacity: 0.32, pointerEvents: "none" }}
+            aria-hidden="true"
+        >
+            <FloatingPaths position={1} />
+            <FloatingPaths position={-1} />
+        </div>
+    );
+}
+

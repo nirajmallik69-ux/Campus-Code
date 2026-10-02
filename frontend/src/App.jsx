@@ -4,6 +4,7 @@ import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
 import SplashScreen from "./components/SplashScreen";
 import ProtectedRoute, { AdminRoute, GuestOnlyRoute, OnboardingRoute } from "./components/ProtectedRoute";
+import { SiteBackgroundPaths } from "./components/ui/background-paths";
 
 import Home from "./pages/Home";
 import Auth from "./pages/Auth";
@@ -20,12 +21,13 @@ import NotFound from "./pages/NotFound";
 
 export default function App() {
   return (
-    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", position: "relative" }}>
+      <SiteBackgroundPaths />
       <SplashScreen />
       <ScrollToTop />
       <Navbar />
 
-      <main style={{ flex: 1 }}>
+      <main style={{ flex: 1, position: "relative", zIndex: 1 }}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Home />} />
