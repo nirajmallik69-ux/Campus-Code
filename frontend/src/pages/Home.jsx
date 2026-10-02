@@ -6,7 +6,6 @@ import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
-import { FloatingPaths } from "@/components/ui/background-paths";
 
 function HeroPreview() {
   const navigate = useNavigate();
@@ -188,23 +187,8 @@ export default function Home() {
 
   return (
     <>
-      <section className="hero" style={{ position: "relative", overflow: "hidden", isolation: "isolate" }}>
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 0,
-            opacity: 0.32,
-            pointerEvents: "none",
-            overflow: "hidden"
-          }}
-          aria-hidden="true"
-        >
-          <FloatingPaths position={1} />
-          <FloatingPaths position={-1} />
-        </div>
-
-        <div className="container hero-grid" style={{ position: "relative", zIndex: 1 }}>
+      <section className="hero">
+        <div className="container hero-grid">
           <div>
             <span className="eyebrow">Silicon University</span>
             <h1 className="hero-title">

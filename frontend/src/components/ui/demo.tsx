@@ -1,5 +1,9 @@
-import { BackgroundPaths } from "@/components/ui/background-paths"
+import InductionButton from "@/components/ui/induction-button";
 
-export function DemoBackgroundPaths() {
-    return <BackgroundPaths title="Background Paths" />
+export default function InductionButtonDemo() {
+  return (
+    <div className="h-[560px] w-full overflow-hidden rounded-lg bg-neutral-950">
+      <InductionButton className="h-full w-full" />
+    </div>
+  );
 }
