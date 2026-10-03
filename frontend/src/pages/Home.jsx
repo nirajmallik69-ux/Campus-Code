@@ -6,7 +6,6 @@ import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
-import ScrollytellingSection from "../components/ScrollytellingSection";
 
 function HeroPreview() {
   const navigate = useNavigate();
@@ -129,6 +128,58 @@ function LiveNumbers() {
   );
 }
 
+const FEATURES = [
+  {
+    icon: LayoutList,
+    index: "01",
+    title: "Points that reward difficulty",
+    body: "Easy problems are worth 1 point, Medium 2, and Hard 3 — so grinding harder problems actually moves your rank, not just padding a solved count.",
+    visual: (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 260 }}>
+        {[
+          ["Easy", 1, "var(--success)"],
+          ["Medium", 2, "var(--warning)"],
+          ["Hard", 3, "var(--danger)"]
+        ].map(([label, pts, color]) => (
+          <div key={label} className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 18px" }}>
+            <span style={{ fontWeight: 600, fontSize: 14 }}>{label}</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, color }}>{pts} pt{pts > 1 ? "s" : ""}</span>
+          </div>
+        ))}
+      </div>
+    )
+  },
+  {
+    icon: RefreshCw,
+    index: "02",
+    title: "Synced automatically, not scraped live",
+    body: "Stats refresh from LeetCode on a set schedule, so rankings stay accurate without hammering LeetCode's own servers — nothing for students to click.",
+    visual: (
+      <div className="card sync-panel" style={{ maxWidth: 280 }}>
+        <RefreshCw size={26} color="var(--accent)" className="sync-icon-pulse" />
+        <div>
+          <strong style={{ fontSize: 15 }}>Auto-Sync</strong>
+          <p className="sync-last" style={{ marginTop: 4 }}>Runs on a fixed schedule</p>
+        </div>
+      </div>
+    )
+  },
+  {
+    icon: Users,
+    index: "03",
+    title: "Campus, year, and public rankings",
+    body: "Every student gets a shareable public profile with their solved counts, points, and rank — filterable by year, so first-years compete on a level field with first-years.",
+    visual: (
+      <div className="card" style={{ padding: 20, width: "100%", maxWidth: 280, display: "flex", alignItems: "center", gap: 14 }}>
+        <div className="avatar" style={{ width: 52, height: 52, fontSize: 17 }}>ES</div>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 15 }}>Example Student</div>
+          <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>Year 2 · Public profile</div>
+        </div>
+      </div>
+    )
+  }
+];
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
@@ -216,7 +267,28 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <ScrollytellingSection />
+      <section className="container" style={{ paddingBottom: 40 }}>
+        <Reveal>
+          <div className="flag-heading">
+            <h2>
+              <strong>How Campus</strong> Code Works
+            </h2>
+          </div>
+        </Reveal>
+
+        {FEATURES.map((feature, i) => (
+          <Reveal key={feature.index} as="div">
+            <div className={`feature-row ${i % 2 === 1 ? "reverse" : ""}`}>
+              <div className="feature-copy">
+                <div className="feature-index">{feature.index}</div>
+                <h3>{feature.title}</h3>
+                <p>{feature.body}</p>
+              </div>
+              <div className="feature-visual">{feature.visual}</div>
+            </div>
+          </Reveal>
+        ))}
+      </section>
 
       <section
         className="container"
