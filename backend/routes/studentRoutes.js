@@ -22,6 +22,7 @@ const {
     syncStudentCodeChefStats,
     syncStudentAllPlatforms,
     recordUserActivity,
+    sanitizeUserActivity,
     getTodayDateString
 } = require("../services/syncService");
 const { getCloudinaryPublicId, permanentlyDeleteStudent } = require("../services/accountService");
@@ -257,15 +258,11 @@ router.get(
             getYearRank(null, user)
         ]);
 
-        let activityHistory = await UserActivity.find({
+        await sanitizeUserActivity(user._id, totalPoints, totalSolved);
+
+        const activityHistory = await UserActivity.find({
             userId: user._id
         }).sort({ date: 1 }).select("date pointsGained problemsSolved -_id");
-
-        if (activityHistory.length === 0 && (totalPoints > 0 || totalSolved > 0)) {
-            const today = getTodayDateString();
-            await recordUserActivity(user._id, totalPoints, totalSolved);
-            activityHistory = [{ date: today, pointsGained: totalPoints, problemsSolved: totalSolved }];
-        }
 
         return res.json({
             user: {
@@ -381,15 +378,11 @@ router.get(
             getYearRank(null, user)
         ]);
 
-        let activityHistory = await UserActivity.find({
+        await sanitizeUserActivity(user._id, totalPoints, totalSolved);
+
+        const activityHistory = await UserActivity.find({
             userId: user._id
         }).sort({ date: 1 }).select("date pointsGained problemsSolved -_id");
-
-        if (activityHistory.length === 0 && (totalPoints > 0 || totalSolved > 0)) {
-            const today = getTodayDateString();
-            await recordUserActivity(user._id, totalPoints, totalSolved);
-            activityHistory = [{ date: today, pointsGained: totalPoints, problemsSolved: totalSolved }];
-        }
 
         return res.json({
             name: user.name,
@@ -497,6 +490,8 @@ router.post(
             getCampusRank(null, user),
             getYearRank(null, user)
         ]);
+
+        await sanitizeUserActivity(user._id, totalPoints, totalSolved);
 
         const activityHistory = await UserActivity.find({
             userId: user._id

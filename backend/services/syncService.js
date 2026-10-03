@@ -42,6 +42,22 @@ const recordUserActivity = async (userId, pointsDelta, solvedDelta = 0) => {
     }
 };
 
+const sanitizeUserActivity = async (userId, totalPoints = 0, totalSolved = 0) => {
+    if (!userId || (totalPoints <= 0 && totalSolved <= 0)) return;
+
+    try {
+        // Purge any erroneous records where the student's lifetime total was logged as a single day's delta
+        await UserActivity.deleteMany({
+            userId,
+            $or: [
+                { pointsGained: { $gte: totalPoints }, problemsSolved: { $gte: totalSolved } }
+            ]
+        });
+    } catch (err) {
+        console.error(`[UserActivity] Failed to sanitize activity for user ${userId}:`, err.message);
+    }
+};
+
 /*
     Sync one student's LeetCode stats.
 */
@@ -62,6 +78,7 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
         const prevPoints = statsDoc.leetcodePoints || 0;
         const prevSolved = statsDoc.totalSolved || 0;
 
@@ -84,7 +101,7 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
 
         const pointsDelta = (statsDoc.leetcodePoints || 0) - prevPoints;
         const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (pointsDelta > 0 || solvedDelta > 0) {
+        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
             await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
         }
 
@@ -129,6 +146,7 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
         const prevPoints = statsDoc.codeforcesPoints || 0;
         const prevSolved = statsDoc.totalSolved || 0;
 
@@ -149,7 +167,7 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
 
         const pointsDelta = (statsDoc.codeforcesPoints || 0) - prevPoints;
         const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (pointsDelta > 0 || solvedDelta > 0) {
+        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
             await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
         }
 
@@ -194,6 +212,7 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
         const prevPoints = statsDoc.hackerrankPoints || 0;
         const prevSolved = statsDoc.totalSolved || 0;
 
@@ -212,7 +231,7 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
 
         const pointsDelta = (statsDoc.hackerrankPoints || 0) - prevPoints;
         const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (pointsDelta > 0 || solvedDelta > 0) {
+        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
             await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
         }
 
@@ -257,6 +276,7 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
         const prevPoints = statsDoc.codechefPoints || 0;
         const prevSolved = statsDoc.totalSolved || 0;
 
@@ -278,7 +298,7 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
 
         const pointsDelta = (statsDoc.codechefPoints || 0) - prevPoints;
         const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (pointsDelta > 0 || solvedDelta > 0) {
+        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
             await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
         }
 
@@ -346,26 +366,6 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
             cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
         }
         results.push(await syncStudentCodeChefStats(cc, { force }));
-    }
-
-    // If user has points but never had any activity logged before, seed today's entry
-    try {
-        const hadAnyActivity = await UserActivity.exists({ userId });
-        if (!hadAnyActivity) {
-            const [lc, cf, hr, cc] = await Promise.all([
-                LeetCodeStats.findOne({ userId }),
-                CodeforcesStats.findOne({ userId }),
-                HackerRankStats.findOne({ userId }),
-                CodeChefStats.findOne({ userId })
-            ]);
-            const currentPoints = (lc?.leetcodePoints || 0) + (cf?.codeforcesPoints || 0) + (hr?.hackerrankPoints || 0) + (cc?.codechefPoints || 0);
-            const currentSolved = (lc?.totalSolved || 0) + (cf?.totalSolved || 0) + (hr?.totalSolved || 0) + (cc?.totalSolved || 0);
-            if (currentPoints > 0 || currentSolved > 0) {
-                await recordUserActivity(userId, currentPoints, currentSolved);
-            }
-        }
-    } catch (err) {
-        console.error(`[UserActivity] Failed to check baseline for user ${userId}:`, err.message);
     }
 
     return results;
@@ -503,6 +503,7 @@ module.exports = {
     syncAllStudents,
     syncStaleStudentsChunk,
     recordUserActivity,
+    sanitizeUserActivity,
     getTodayDateString,
     CACHE_DURATION
 };
