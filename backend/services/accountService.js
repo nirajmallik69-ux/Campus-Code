@@ -79,10 +79,30 @@ const permanentlyDeleteStudent = async (userOrId) => {
     const userEmail = (user.email && typeof user.email === "string") ? user.email.toLowerCase().trim() : null;
 
     const deleteOperations = [
-        LeetCodeStats.deleteMany({ userId: user._id }),
-        CodeforcesStats.deleteMany({ userId: user._id }),
-        HackerRankStats.deleteMany({ userId: user._id }),
-        CodeChefStats.deleteMany({ userId: user._id }),
+        LeetCodeStats.deleteMany({
+            $or: [
+                { userId: user._id },
+                ...(user.leetcodeUsername ? [{ leetcodeUsername: user.leetcodeUsername }] : [])
+            ]
+        }),
+        CodeforcesStats.deleteMany({
+            $or: [
+                { userId: user._id },
+                ...(user.codeforcesUsername ? [{ codeforcesUsername: user.codeforcesUsername }] : [])
+            ]
+        }),
+        HackerRankStats.deleteMany({
+            $or: [
+                { userId: user._id },
+                ...(user.hackerrankUsername ? [{ hackerrankUsername: user.hackerrankUsername }] : [])
+            ]
+        }),
+        CodeChefStats.deleteMany({
+            $or: [
+                { userId: user._id },
+                ...(user.codechefUsername ? [{ codechefUsername: user.codechefUsername }] : [])
+            ]
+        }),
         RefreshToken.deleteMany({ userId: user._id }),
         User.deleteOne({ _id: user._id })
     ];

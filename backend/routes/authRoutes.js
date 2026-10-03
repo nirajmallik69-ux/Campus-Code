@@ -483,7 +483,8 @@ router.post(
             whatsappNumber,
             leetcodeUsername,
             codeforcesUsername,
-            hackerrankUsername
+            hackerrankUsername,
+            codechefUsername
         } = result.data;
 
         const email = req.user.email;
@@ -505,7 +506,8 @@ router.post(
             user.whatsappNumber ||
             user.leetcodeUsername ||
             user.codeforcesUsername ||
-            user.hackerrankUsername
+            user.hackerrankUsername ||
+            user.codechefUsername
         ) {
             return res.status(409).json({
                 message: "Profile already exists."
@@ -595,15 +597,16 @@ router.post(
 
         await user.save();
 
-        // Initialize and sync stats documents across platforms
+        // Initialize and sync stats documents across platforms idempotently
         const syncPromises = [];
 
         if (user.leetcodeUsername) {
             syncPromises.push(
-                LeetCodeStats.create({
-                    userId: user._id,
-                    leetcodeUsername: user.leetcodeUsername
-                }).then((stats) => syncStudentStats(stats, { force: true })).catch((e) => {
+                LeetCodeStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { leetcodeUsername: user.leetcodeUsername } },
+                    { upsert: true, returnDocument: "after" }
+                ).then((stats) => syncStudentStats(stats, { force: true })).catch((e) => {
                     console.error(`Initial LeetCode sync error for ${user.leetcodeUsername}:`, e.message);
                 })
             );
@@ -611,10 +614,11 @@ router.post(
 
         if (user.codeforcesUsername) {
             syncPromises.push(
-                CodeforcesStats.create({
-                    userId: user._id,
-                    codeforcesUsername: user.codeforcesUsername
-                }).then((stats) => syncStudentCodeforcesStats(stats, { force: true })).catch((e) => {
+                CodeforcesStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { codeforcesUsername: user.codeforcesUsername } },
+                    { upsert: true, returnDocument: "after" }
+                ).then((stats) => syncStudentCodeforcesStats(stats, { force: true })).catch((e) => {
                     console.error(`Initial Codeforces sync error for ${user.codeforcesUsername}:`, e.message);
                 })
             );
@@ -622,10 +626,11 @@ router.post(
 
         if (user.hackerrankUsername) {
             syncPromises.push(
-                HackerRankStats.create({
-                    userId: user._id,
-                    hackerrankUsername: user.hackerrankUsername
-                }).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
+                HackerRankStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { hackerrankUsername: user.hackerrankUsername } },
+                    { upsert: true, returnDocument: "after" }
+                ).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
                     console.error(`Initial HackerRank sync error for ${user.hackerrankUsername}:`, e.message);
                 })
             );
@@ -633,10 +638,11 @@ router.post(
 
         if (user.codechefUsername) {
             syncPromises.push(
-                CodeChefStats.create({
-                    userId: user._id,
-                    codechefUsername: user.codechefUsername
-                }).then((stats) => syncStudentCodeChefStats(stats, { force: true })).catch((e) => {
+                CodeChefStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { codechefUsername: user.codechefUsername } },
+                    { upsert: true, returnDocument: "after" }
+                ).then((stats) => syncStudentCodeChefStats(stats, { force: true })).catch((e) => {
                     console.error(`Initial CodeChef sync error for ${user.codechefUsername}:`, e.message);
                 })
             );
@@ -657,6 +663,7 @@ router.post(
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
+                codechefUsername: user.codechefUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             }
