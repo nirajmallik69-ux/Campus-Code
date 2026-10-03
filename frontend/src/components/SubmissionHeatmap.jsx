@@ -309,15 +309,6 @@ export default function SubmissionHeatmap({ activityHistory = [], title = "Submi
           {tooltip.isToday && " (Today)"}
         </div>
       )}
-
-      {/* Footer */}
-      <div className="heatmap-footer">
-        <span>
-          {stats.totalPoints > 0
-            ? `${stats.totalPoints} points gained across ${stats.activeDays} active ${stats.activeDays === 1 ? "day" : "days"} this year`
-            : "Sync your coding handles to build your activity heatmap"}
-        </span>
-      </div>
     </div>
   );
 }
