@@ -310,23 +310,13 @@ export default function SubmissionHeatmap({ activityHistory = [], title = "Submi
         </div>
       )}
 
-      {/* Footer & Legend */}
+      {/* Footer */}
       <div className="heatmap-footer">
         <span>
           {stats.totalPoints > 0
             ? `${stats.totalPoints} points gained across ${stats.activeDays} active ${stats.activeDays === 1 ? "day" : "days"} this year`
             : "Sync your coding handles to build your activity heatmap"}
         </span>
-
-        <div className="heatmap-legend">
-          <span>Less</span>
-          <span className="heatmap-legend-cell heatmap-l0" title="0 points" />
-          <span className="heatmap-legend-cell heatmap-l1" title="1-2 points" />
-          <span className="heatmap-legend-cell heatmap-l2" title="3-5 points" />
-          <span className="heatmap-legend-cell heatmap-l3" title="6-9 points" />
-          <span className="heatmap-legend-cell heatmap-l4" title="10+ points" />
-          <span>More</span>
-        </div>
       </div>
     </div>
   );
