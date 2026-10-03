@@ -8,6 +8,7 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
+const UserActivity = require("../models/UserActivity");
 
 const asyncHandler = require("../middleware/asyncHandler");
 const cloudinary = require("../config/cloudinary");
@@ -19,7 +20,9 @@ const {
     syncStudentCodeforcesStats,
     syncStudentHackerRankStats,
     syncStudentCodeChefStats,
-    syncStudentAllPlatforms
+    syncStudentAllPlatforms,
+    recordUserActivity,
+    getTodayDateString
 } = require("../services/syncService");
 const { getCloudinaryPublicId, permanentlyDeleteStudent } = require("../services/accountService");
 const AuditLog = require("../models/AuditLog");
@@ -254,6 +257,16 @@ router.get(
             getYearRank(null, user)
         ]);
 
+        let activityHistory = await UserActivity.find({
+            userId: user._id
+        }).sort({ date: 1 }).select("date pointsGained problemsSolved -_id");
+
+        if (activityHistory.length === 0 && (totalPoints > 0 || totalSolved > 0)) {
+            const today = getTodayDateString();
+            await recordUserActivity(user._id, totalPoints, totalSolved);
+            activityHistory = [{ date: today, pointsGained: totalPoints, problemsSolved: totalSolved }];
+        }
+
         return res.json({
             user: {
                 name: user.name,
@@ -272,6 +285,7 @@ router.get(
             totalPoints,
             totalSolved,
             points: totalPoints,
+            activityHistory,
             ranking: {
                 campusRank,
                 yearRank
@@ -367,6 +381,16 @@ router.get(
             getYearRank(null, user)
         ]);
 
+        let activityHistory = await UserActivity.find({
+            userId: user._id
+        }).sort({ date: 1 }).select("date pointsGained problemsSolved -_id");
+
+        if (activityHistory.length === 0 && (totalPoints > 0 || totalSolved > 0)) {
+            const today = getTodayDateString();
+            await recordUserActivity(user._id, totalPoints, totalSolved);
+            activityHistory = [{ date: today, pointsGained: totalPoints, problemsSolved: totalSolved }];
+        }
+
         return res.json({
             name: user.name,
             sicId: user.sicId,
@@ -380,6 +404,7 @@ router.get(
             totalPoints,
             totalSolved,
             points: totalPoints, // Backwards-compatible
+            activityHistory,
             ranking: {
                 campusRank,
                 yearRank,
@@ -473,6 +498,10 @@ router.post(
             getYearRank(null, user)
         ]);
 
+        const activityHistory = await UserActivity.find({
+            userId: user._id
+        }).sort({ date: 1 }).select("date pointsGained problemsSolved -_id");
+
         return res.json({
             message: "Synced successfully!",
             user: {
@@ -492,6 +521,7 @@ router.post(
             totalPoints,
             totalSolved,
             points: totalPoints,
+            activityHistory,
             leetcode: lcStats ? {
                 totalSolved: lcStats.totalSolved,
                 easySolved: lcStats.easySolved,

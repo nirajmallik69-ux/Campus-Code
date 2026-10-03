@@ -3,6 +3,7 @@ const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const User = require("../models/User");
+const UserActivity = require("../models/UserActivity");
 const { getLeetCodeUserData } = require("./leetcodeService");
 const { getCodeforcesUserData } = require("./codeforcesService");
 const { getHackerRankUserData } = require("./hackerrankService");
@@ -12,6 +13,34 @@ const { getCodeChefUserData } = require("./codechefService");
 const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 1000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const getTodayDateString = () => {
+    // Current date in IST (UTC+5:30)
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const istDate = new Date(Date.now() + istOffsetMs);
+    return istDate.toISOString().split("T")[0]; // "YYYY-MM-DD"
+};
+
+const recordUserActivity = async (userId, pointsDelta, solvedDelta = 0) => {
+    if (!userId || (pointsDelta <= 0 && solvedDelta <= 0)) return;
+
+    const date = getTodayDateString();
+
+    try {
+        await UserActivity.updateOne(
+            { userId, date },
+            {
+                $inc: {
+                    pointsGained: Math.max(0, pointsDelta),
+                    problemsSolved: Math.max(0, solvedDelta)
+                }
+            },
+            { upsert: true }
+        );
+    } catch (err) {
+        console.error(`[UserActivity] Failed to record activity for user ${userId}:`, err.message);
+    }
+};
 
 /*
     Sync one student's LeetCode stats.
@@ -33,6 +62,9 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const prevPoints = statsDoc.leetcodePoints || 0;
+        const prevSolved = statsDoc.totalSolved || 0;
+
         const data = await getLeetCodeUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -49,6 +81,12 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
+
+        const pointsDelta = (statsDoc.leetcodePoints || 0) - prevPoints;
+        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
+        if (pointsDelta > 0 || solvedDelta > 0) {
+            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
+        }
 
         return {
             userId: statsDoc.userId,
@@ -91,6 +129,9 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const prevPoints = statsDoc.codeforcesPoints || 0;
+        const prevSolved = statsDoc.totalSolved || 0;
+
         const data = await getCodeforcesUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -105,6 +146,12 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
+
+        const pointsDelta = (statsDoc.codeforcesPoints || 0) - prevPoints;
+        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
+        if (pointsDelta > 0 || solvedDelta > 0) {
+            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
+        }
 
         return {
             userId: statsDoc.userId,
@@ -147,6 +194,9 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const prevPoints = statsDoc.hackerrankPoints || 0;
+        const prevSolved = statsDoc.totalSolved || 0;
+
         const data = await getHackerRankUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -159,6 +209,12 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
+
+        const pointsDelta = (statsDoc.hackerrankPoints || 0) - prevPoints;
+        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
+        if (pointsDelta > 0 || solvedDelta > 0) {
+            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
+        }
 
         return {
             userId: statsDoc.userId,
@@ -201,6 +257,9 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
+        const prevPoints = statsDoc.codechefPoints || 0;
+        const prevSolved = statsDoc.totalSolved || 0;
+
         const data = await getCodeChefUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -216,6 +275,12 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
+
+        const pointsDelta = (statsDoc.codechefPoints || 0) - prevPoints;
+        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
+        if (pointsDelta > 0 || solvedDelta > 0) {
+            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
+        }
 
         return {
             userId: statsDoc.userId,
@@ -281,6 +346,26 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
             cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
         }
         results.push(await syncStudentCodeChefStats(cc, { force }));
+    }
+
+    // If user has points but never had any activity logged before, seed today's entry
+    try {
+        const hadAnyActivity = await UserActivity.exists({ userId });
+        if (!hadAnyActivity) {
+            const [lc, cf, hr, cc] = await Promise.all([
+                LeetCodeStats.findOne({ userId }),
+                CodeforcesStats.findOne({ userId }),
+                HackerRankStats.findOne({ userId }),
+                CodeChefStats.findOne({ userId })
+            ]);
+            const currentPoints = (lc?.leetcodePoints || 0) + (cf?.codeforcesPoints || 0) + (hr?.hackerrankPoints || 0) + (cc?.codechefPoints || 0);
+            const currentSolved = (lc?.totalSolved || 0) + (cf?.totalSolved || 0) + (hr?.totalSolved || 0) + (cc?.totalSolved || 0);
+            if (currentPoints > 0 || currentSolved > 0) {
+                await recordUserActivity(userId, currentPoints, currentSolved);
+            }
+        }
+    } catch (err) {
+        console.error(`[UserActivity] Failed to check baseline for user ${userId}:`, err.message);
     }
 
     return results;
@@ -417,5 +502,7 @@ module.exports = {
     syncStudentAllPlatforms,
     syncAllStudents,
     syncStaleStudentsChunk,
+    recordUserActivity,
+    getTodayDateString,
     CACHE_DURATION
 };
