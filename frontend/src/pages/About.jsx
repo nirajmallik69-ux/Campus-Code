@@ -10,7 +10,7 @@ const DEVELOPER = {
   name: "Niraj Mallik",
   role: "Full-stack Developer",
   bio: "Built Campus Code end-to-end — backend, frontend, and the leaderboard logic in between.",
-  photo: null, // e.g. "/developer.jpg" — falls back to initials if left null
+  photo: "https://img.magnific.com/free-vector/young-man-traditional-attire_1308-173539.jpg?semt=ais_hybrid&w=740&q=80", // e.g. "/developer.jpg" — falls back to initials if left null
   linkedin: "https://linkedin.com/in/nirajmallik",
   whatsapp: "https://wa.me/+919337237089",
   github: "", // optional — leave blank to hide
