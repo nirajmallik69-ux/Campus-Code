@@ -33,12 +33,6 @@ export interface TerrainErosionCarveProps {
   gridSize?: number;
   /** Elevation gap between isolines (default 0.075) */
   contourStep?: number;
-  /** Gaussian carve-brush radius in screen px (default 36) */
-  brushSigma?: number;
-  /** Carve rate intensity (default 4.8 for vivid, responsive interaction) */
-  carveRate?: number;
-  /** Healing time constant in seconds (default 2.4s) */
-  healTau?: number;
   /** Whether this operates as a fixed full-screen background across the site */
   fullScreen?: boolean;
   /** Optional class name */
@@ -50,12 +44,9 @@ export interface TerrainErosionCarveProps {
 export function TerrainErosionCarve({
   gridSize = 96,
   contourStep = 0.075,
-  brushSigma = 36,
-  carveRate = 4.8,
-  healTau = 2.4,
   fullScreen = true,
   className = "",
-  "aria-label": ariaLabel = "Topographic map simulation — cursor carves natural river valleys",
+  "aria-label": ariaLabel = "Topographic terrain map simulation",
 }: TerrainErosionCarveProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -72,8 +63,7 @@ export function TerrainErosionCarve({
     const N = Math.max(16, Math.floor(gridSize));
     const NN = N * N;
     const base = new Float32Array(NN);
-    const delta = new Float32Array(NN); // positive carve depth per node
-    const field = new Float32Array(NN); // base - delta + ambient drift
+    const field = new Float32Array(NN); // base + ambient drift
 
     // ~3.2 noise features across viewport
     const freq = 3.2 / (N - 1);
@@ -124,21 +114,6 @@ export function TerrainErosionCarve({
     let last = 0;
     let elapsed = 0;
     let visible = true;
-    let isDown = false;
-    let hasPointer = false;
-    let pointerActive = false;
-    let rawX = w / 2;
-    let rawY = h / 2;
-    let sx = rawX;
-    let sy = rawY;
-    let lastSx = rawX;
-    let lastSy = rawY;
-
-    // Trail buffer for waterline rendering
-    const TRAIL_MAX = 12;
-    const trailX = new Float32Array(TRAIL_MAX);
-    const trailY = new Float32Array(TRAIL_MAX);
-    let trailLen = 0;
 
     // Ambient floating sediment particles
     const P = reduced ? 0 : 36;
@@ -191,61 +166,6 @@ export function TerrainErosionCarve({
       }
     };
 
-    // Responsive carving: works on cursor move (hover) AND deepens on click/drag
-    const carveSegment = (dt: number, clicking: boolean) => {
-      const segLen = Math.hypot(sx - lastSx, sy - lastSy);
-      // Skip if pointer is motionless and not clicking
-      if (segLen < 0.6 && !clicking) return;
-
-      const speed = segLen / Math.max(dt, 1e-4);
-      // Speed multiplier ensures fast swipes still leave clean continuous cuts
-      const speedScale = Math.min(1.6, Math.max(0.45, 200 / Math.max(60, speed)));
-      const activeCarveRate = clicking ? carveRate * 2.2 : carveRate * 0.95;
-      const total = activeCarveRate * Math.max(dt, 0.016) * speedScale;
-
-      const stamps = Math.max(1, Math.ceil(segLen / (brushSigma * 0.45)));
-      const dep = total / stamps;
-      const reach = brushSigma * 2.6;
-      const inv2s2 = 1 / (2 * brushSigma * brushSigma);
-
-      for (let s = 0; s < stamps; s++) {
-        const f = stamps === 1 ? 1 : s / (stamps - 1);
-        const px = lastSx + (sx - lastSx) * f;
-        const py = lastSy + (sy - lastSy) * f;
-        const gx0 = Math.max(0, Math.floor((px - reach) / cellW));
-        const gx1 = Math.min(N - 1, Math.ceil((px + reach) / cellW));
-        const gy0 = Math.max(0, Math.floor((py - reach) / cellH));
-        const gy1 = Math.min(N - 1, Math.ceil((py + reach) / cellH));
-
-        for (let gy = gy0; gy <= gy1; gy++) {
-          const dy = gy * cellH - py;
-          const row = gy * N;
-          for (let gx = gx0; gx <= gx1; gx++) {
-            const dx = gx * cellW - px;
-            const distSq = dx * dx + dy * dy;
-            const wgt = Math.exp(-distSq * inv2s2);
-            if (wgt < 0.01) continue;
-            const v = delta[row + gx]! + dep * wgt;
-            delta[row + gx] = v > 1.3 ? 1.3 : v;
-          }
-        }
-      }
-
-      // Record trail points for waterline highlight
-      if (trailLen < TRAIL_MAX) {
-        trailX[trailLen] = sx;
-        trailY[trailLen] = sy;
-        trailLen++;
-      } else {
-        for (let i = 1; i < TRAIL_MAX; i++) {
-          trailX[i - 1] = trailX[i]!;
-          trailY[i - 1] = trailY[i]!;
-        }
-        trailX[TRAIL_MAX - 1] = sx;
-        trailY[TRAIL_MAX - 1] = sy;
-      }
-    };
-
     const draw = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -254,61 +174,11 @@ export function TerrainErosionCarve({
       let maxH = -Infinity;
       for (let i = 0; i < NN; i++) {
         const v =
-          base[i]! -
-          delta[i]! +
+          base[i]! +
           ambientAmp * Math.sin(driftPhase[i]! - elapsed * driftSpeed);
         field[i] = v;
         if (v < minH) minH = v;
         if (v > maxH) maxH = v;
-      }
-
-      // Waterline highlight along recent active trail
-      if (trailLen > 0) {
-        let bx0 = Infinity;
-        let bx1 = -Infinity;
-        let by0 = Infinity;
-        let by1 = -Infinity;
-        for (let i = 0; i < trailLen; i++) {
-          const tx = trailX[i]!;
-          const ty = trailY[i]!;
-          if (tx < bx0) bx0 = tx;
-          if (tx > bx1) bx1 = tx;
-          if (ty < by0) by0 = ty;
-          if (ty > by1) by1 = ty;
-        }
-
-        const R = brushSigma * 1.3;
-        const R2 = R * R;
-        const gx0 = Math.max(0, Math.floor((bx0 - R) / cellW));
-        const gx1 = Math.min(N - 1, Math.ceil((bx1 + R) / cellW));
-        const gy0 = Math.max(0, Math.floor((by0 - R) / cellH));
-        const gy1 = Math.min(N - 1, Math.ceil((by1 + R) / cellH));
-
-        // Soft brand blue waterline
-        ctx.fillStyle = isDown
-          ? "rgba(20, 70, 143, 0.16)"
-          : "rgba(20, 70, 143, 0.08)";
-
-        for (let gy = gy0; gy <= gy1; gy++) {
-          const ny = gy * cellH;
-          const row = gy * N;
-          for (let gx = gx0; gx <= gx1; gx++) {
-            if (delta[row + gx]! <= 0.04) continue;
-            const nx = gx * cellW;
-            let near = false;
-            for (let i = 0; i < trailLen; i++) {
-              const dx = nx - trailX[i]!;
-              const dy = ny - trailY[i]!;
-              if (dx * dx + dy * dy < R2) {
-                near = true;
-                break;
-              }
-            }
-            if (near) {
-              ctx.fillRect(nx - cellW / 2, ny - cellH / 2, cellW + 1, cellH + 1);
-            }
-          }
-        }
       }
 
       // Marching squares isoline extraction
@@ -430,35 +300,6 @@ export function TerrainErosionCarve({
       last = now;
       elapsed += dt;
 
-      // Smooth cursor head tracking
-      if (hasPointer && pointerActive) {
-        const dx = rawX - sx;
-        const dy = rawY - sy;
-        const isMoving = dx * dx + dy * dy > 0.8;
-
-        sx += (rawX - sx) * 0.32;
-        sy += (rawY - sy) * 0.32;
-
-        if (isMoving || isDown) {
-          carveSegment(dt, isDown);
-        }
-        lastSx = sx;
-        lastSy = sy;
-      } else {
-        lastSx = sx;
-        lastSy = sy;
-      }
-
-      // Natural healing via exponential decay (sediment refill)
-      let maxDelta = 0;
-      const decay = Math.exp(-dt / healTau);
-      for (let i = 0; i < NN; i++) {
-        const v = delta[i]! * decay;
-        delta[i] = v;
-        if (v > maxDelta) maxDelta = v;
-      }
-      if (!isDown && maxDelta <= 0.001) delta.fill(0);
-
       updateParticles(dt);
       draw();
 
@@ -478,46 +319,6 @@ export function TerrainErosionCarve({
       }
     };
 
-    // Global pointer listeners — tracks anywhere on the page without blocking DOM clicks!
-    const onPointerMove = (e: PointerEvent) => {
-      if (fullScreen) {
-        rawX = e.clientX;
-        rawY = e.clientY;
-      } else {
-        const rect = canvas.getBoundingClientRect();
-        rawX = e.clientX - rect.left;
-        rawY = e.clientY - rect.top;
-      }
-      pointerActive = true;
-      if (!hasPointer) {
-        sx = rawX;
-        sy = rawY;
-        lastSx = rawX;
-        lastSy = rawY;
-        hasPointer = true;
-      }
-      wake();
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      onPointerMove(e);
-      isDown = true;
-      wake();
-    };
-
-    const onPointerUp = () => {
-      isDown = false;
-    };
-
-    const onPointerLeave = () => {
-      pointerActive = false;
-      isDown = false;
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
-    window.addEventListener("pointerup", onPointerUp, { passive: true });
-    document.addEventListener("mouseleave", onPointerLeave);
     window.addEventListener("resize", resize);
 
     const onVisibilityChange = () => {
@@ -543,14 +344,10 @@ export function TerrainErosionCarve({
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointerup", onPointerUp);
-      document.removeEventListener("mouseleave", onPointerLeave);
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [gridSize, contourStep, brushSigma, carveRate, healTau, fullScreen]);
+  }, [gridSize, contourStep, fullScreen]);
 
   if (fullScreen) {
     return (
