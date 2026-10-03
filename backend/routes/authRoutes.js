@@ -847,6 +847,7 @@ router.patch(
                 leetcodeUsername: user.leetcodeUsername,
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
+                codechefUsername: user.codechefUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             }
