@@ -91,11 +91,15 @@ const runYearJob = async (trigger) => {
     console.log(`[year-progression] Starting ${trigger} run...`);
 
     try {
-        const { promoted, removed } = await runYearProgression();
-        console.log(
-            `[year-progression] Done (${trigger}) - ${promoted} student(s) promoted, ` +
-            `${removed} student(s) graduated and removed.`
-        );
+        const result = await runYearProgression();
+        if (result.skipped) {
+            console.log(`[year-progression] Check (${trigger}) - not due: ${result.reason}`);
+        } else {
+            console.log(
+                `[year-progression] Done (${trigger}) - ${result.promoted} student(s) promoted, ` +
+                `${result.removed} student(s) graduated and removed for academic year ${result.academicYear}.`
+            );
+        }
     } catch (error) {
         console.error(`[year-progression] ${trigger} run failed:`, error);
     } finally {

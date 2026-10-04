@@ -1,71 +1,89 @@
 const User = require("../models/User");
 const AuditLog = require("../models/AuditLog");
+const SystemSetting = require("../models/SystemSetting");
 const { permanentlyDeleteStudent } = require("./accountService");
 
-// Defaults to 365 days (a real year). Override with
-// YEAR_PROGRESSION_DAYS to test this feature without waiting a
-// literal year - e.g. set it to 1 in a test environment, create a
-// test student, manually backdate their yearUpdatedAt in MongoDB to
-// more than a day ago, then trigger a run and confirm they get
-// promoted/removed as expected. Set it back to 365 (or just remove
-// the env var) before relying on this in production.
-const PROGRESSION_DAYS = Number(process.env.YEAR_PROGRESSION_DAYS) || 365;
-const PROGRESSION_MS = PROGRESSION_DAYS * 24 * 60 * 60 * 1000;
+// Cutoffs requested for academic year progression:
+// 1. Account created within the past 2 months (60 days) -> DO NOT CHANGE YEAR
+// 2. Year updated/changed within the past 2-3 months (90 days) -> DO NOT CHANGE YEAR
+const RECENT_REGISTRATION_DAYS = Number(process.env.YEAR_PROGRESSION_REGISTRATION_DAYS) || 60;
+const RECENT_YEAR_UPDATE_DAYS = Number(process.env.YEAR_PROGRESSION_UPDATE_DAYS) || 90;
+
+const getISTDate = () => {
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    return new Date(Date.now() + istOffsetMs);
+};
 
 /*
-    Runs the yearly student progression:
-
-      1. Any student in Year 1-3 whose year hasn't been touched in
-         over a year gets promoted to the next year, and their
-         "clock" resets from that moment.
-      2. Any student in Year 4 whose year hasn't been touched in
-         over a year (i.e. one year after becoming a 4th-year) is
-         treated as graduated and permanently deleted - matching the
-         explicit decision to hard-delete rather than archive, since
-         every kept document has a real cost on a free-tier database.
-
-    Manually changing a student's year (by the student themselves,
-    or an admin) resets this clock too - see the yearUpdatedAt
-    updates in routes/authRoutes.js and routes/adminRoutes.js.
-
-    ---------------------------------------------------------------
-    CRITICAL SAFETY STEP - read before changing this function:
-
-    yearUpdatedAt did not exist before this feature shipped, so
-    every student created before today has it set to null. A naive
-    query like `yearUpdatedAt: { $lte: cutoff }` would ALSO match
-    documents where the field is null (MongoDB's BSON comparison
-    order treats null as less than any date), which would mean
-    every single existing student gets promoted or deleted the very
-    first time this job runs after deploy. That would be a
-    catastrophic, silent mistake.
-
-    To prevent that, this function backfills any null yearUpdatedAt
-    to right now BEFORE running the promotion/deletion queries, on
-    every run. This means existing students effectively start their
-    one-year clock today rather than on whatever their real year
-    actually started - the safest assumption available, since the
-    real date isn't known. It also means the explicit
-    `{ $ne: null }` guard below is technically redundant after the
-    first run, but it costs nothing to keep as a second line of
-    defense against the same class of bug ever recurring.
-    ---------------------------------------------------------------
+    Checks if today is on or after August 10th of the current academic year,
+    and has not already run for this academic year.
 */
-const runYearProgression = async () => {
+const isAugustProgressionDue = async () => {
+    const istNow = getISTDate();
+    const currentYear = istNow.getUTCFullYear();
+    const currentMonth = istNow.getUTCMonth(); // 7 = August (0-indexed)
+    const currentDay = istNow.getUTCDate();
 
-    await User.updateMany(
-        { role: "student", yearUpdatedAt: null },
-        { $set: { yearUpdatedAt: new Date() } }
-    );
+    // Must be August (month 7) on or after August 10th
+    if (currentMonth !== 7 || currentDay < 10) {
+        return false;
+    }
 
-    const cutoff = new Date(Date.now() - PROGRESSION_MS);
+    const setting = await SystemSetting.findOne({ key: "lastAcademicYearProgressed" });
+    if (setting && Number(setting.value) >= currentYear) {
+        return false;
+    }
 
-    // ---- Promote Year 1-3 students past their one-year mark ----
+    return true;
+};
 
-    const promotable = await User.find({
+/*
+    Runs academic year student progression:
+    - Automatically triggered on August 10 every year (start of the odd semester).
+    - Can also be explicitly triggered by an admin ({ force: true }).
+    - Exclusions:
+      * Students created within the past 2 months (60 days) are skipped.
+      * Students whose year was changed/updated within the past 2-3 months (90 days) are skipped.
+    - All other students:
+      * Year 1-3 students advance to Year + 1.
+      * Year 4 students graduate and are permanently deleted.
+*/
+const runYearProgression = async ({ force = false } = {}) => {
+    const istNow = getISTDate();
+    const currentYear = istNow.getUTCFullYear();
+
+    if (!force) {
+        const isDue = await isAugustProgressionDue();
+        if (!isDue) {
+            return {
+                promoted: 0,
+                removed: 0,
+                skipped: true,
+                reason: "Academic session progression only triggers on August 10 once per year."
+            };
+        }
+    }
+
+    const now = new Date();
+    const createdCutoff = new Date(now.getTime() - RECENT_REGISTRATION_DAYS * 24 * 60 * 60 * 1000);
+    const yearUpdatedCutoff = new Date(now.getTime() - RECENT_YEAR_UPDATE_DAYS * 24 * 60 * 60 * 1000);
+
+    // Eligible student filter:
+    // 1. Account created at least 2 months ago (createdAt <= createdCutoff)
+    // 2. Year not updated in the last 2-3 months (yearUpdatedAt == null or yearUpdatedAt <= yearUpdatedCutoff)
+    const eligibleFilter = {
         role: "student",
-        year: { $gte: 1, $lt: 4 },
-        yearUpdatedAt: { $ne: null, $lte: cutoff }
+        createdAt: { $lte: createdCutoff },
+        $or: [
+            { yearUpdatedAt: null },
+            { yearUpdatedAt: { $lte: yearUpdatedCutoff } }
+        ]
+    };
+
+    // ---- Promote Year 1-3 students ----
+    const promotable = await User.find({
+        ...eligibleFilter,
+        year: { $gte: 1, $lt: 4 }
     });
 
     let promoted = 0;
@@ -97,42 +115,57 @@ const runYearProgression = async () => {
         }
     }
 
-    // ---- Graduate (permanently delete) Year 4 students past their one-year mark ----
-
-    const graduating = await User.find({
-        role: "student",
-        year: 4,
-        yearUpdatedAt: { $ne: null, $lte: cutoff }
+    // ---- Graduate (permanently delete) Year 4 students ----
+    const graduates = await User.find({
+        ...eligibleFilter,
+        year: 4
     });
 
     let removed = 0;
 
-    for (const user of graduating) {
-        const record = {
-            name: user.name,
-            sicId: user.sicId,
-            email: user.email,
-            year: user.year
-        };
-
+    for (const user of graduates) {
         try {
+            const details = {
+                name: user.name,
+                sicId: user.sicId,
+                email: user.email,
+                graduatedYear: 4
+            };
+
             await permanentlyDeleteStudent(user);
             removed += 1;
 
             await AuditLog.create({
                 actorType: "system",
                 actorName: "System",
-                action: "year_graduated_deleted",
+                action: "year_graduated",
                 targetType: "User",
                 targetId: user._id,
-                details: record
+                details
             });
         } catch (error) {
-            console.error(`[year-progression] Failed to graduate ${record.sicId || record.email}:`, error.message);
+            console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, error.message);
         }
     }
 
-    return { promoted, removed };
+    // Record academic year completed in SystemSetting so it does not repeat
+    await SystemSetting.updateOne(
+        { key: "lastAcademicYearProgressed" },
+        { $set: { value: currentYear, updatedAt: new Date() } },
+        { upsert: true }
+    );
+
+    return {
+        promoted,
+        removed,
+        academicYear: currentYear,
+        skipped: false
+    };
 };
 
-module.exports = { runYearProgression };
+module.exports = {
+    runYearProgression,
+    isAugustProgressionDue,
+    RECENT_REGISTRATION_DAYS,
+    RECENT_YEAR_UPDATE_DAYS
+};

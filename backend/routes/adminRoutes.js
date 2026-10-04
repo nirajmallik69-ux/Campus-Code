@@ -676,20 +676,23 @@ router.post(
     "/run-year-progression",
     asyncHandler(async (req, res) => {
 
-        const { promoted, removed } = await runYearProgression();
+        const { promoted, removed, skipped, reason, academicYear } = await runYearProgression({ force: true });
 
         await AuditLog.create({
             actorType: "admin",
             actorId: req.user.userId,
             actorName: req.user.name || req.user.email,
             action: "manual_year_progression_trigger",
-            details: { promoted, removed }
+            details: { promoted, removed, skipped, reason, academicYear }
         });
 
         return res.json({
             message: "Year progression run completed.",
             promoted,
-            removed
+            removed,
+            skipped,
+            reason,
+            academicYear
         });
     })
 );
