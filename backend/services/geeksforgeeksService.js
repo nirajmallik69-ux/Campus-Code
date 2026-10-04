@@ -48,15 +48,14 @@ const validateGeeksforGeeksUser = async (username) => {
 /**
  * Fetches user profile data and solved problem statistics from GeeksforGeeks.
  * Scoring tier:
- *   - School / Basic: 0 pts (per user requirement)
  *   - Easy: 1 pt
  *   - Medium: 2 pts
  *   - Hard: 3 pts
+ *   (School / Basic questions are completely excluded)
  */
 const getGeeksforGeeksUserData = async (username) => {
     const cleanUsername = username.trim();
 
-    let basicSolved = 0;
     let easySolved = 0;
     let mediumSolved = 0;
     let hardSolved = 0;
@@ -78,15 +77,12 @@ const getGeeksforGeeksUserData = async (username) => {
             if (d.institute_rank && String(d.institute_rank).trim() !== "") {
                 instituteRank = String(d.institute_rank).trim();
             }
-            if (Number(d.total_problems_solved) > 0) {
-                totalSolved = Number(d.total_problems_solved);
-            }
         }
     } catch (authErr) {
         console.warn(`[gfgService] Failed fetching auth profile for ${cleanUsername}:`, authErr.message);
     }
 
-    // 2. Fetch difficulty-wise solved problems
+    // 2. Fetch difficulty-wise solved problems (Easy, Medium, Hard only)
     try {
         const subUrl = `https://practiceapi.geeksforgeeks.org/api/v1/user/problems/submissions/`;
         const subRes = await axios.post(
@@ -98,11 +94,6 @@ const getGeeksforGeeksUserData = async (username) => {
         if (subRes.data && subRes.data.status === "success" && subRes.data.result) {
             const res = subRes.data.result;
 
-            // Basic / School
-            const schoolCount = res.School ? Object.keys(res.School).length : 0;
-            const basicCount = res.Basic ? Object.keys(res.Basic).length : 0;
-            basicSolved = schoolCount + basicCount;
-
             // Easy
             easySolved = res.Easy ? Object.keys(res.Easy).length : 0;
 
@@ -112,25 +103,20 @@ const getGeeksforGeeksUserData = async (username) => {
             // Hard
             hardSolved = res.Hard ? Object.keys(res.Hard).length : 0;
 
-            const sumSolved = basicSolved + easySolved + mediumSolved + hardSolved;
-            if (sumSolved > 0) {
-                totalSolved = sumSolved;
-            } else if (subRes.data.count > 0) {
-                totalSolved = Number(subRes.data.count);
-            }
+            // Total solved counts only Easy, Medium, and Hard
+            totalSolved = easySolved + mediumSolved + hardSolved;
         }
     } catch (subErr) {
         console.warn(`[gfgService] Failed fetching submissions breakdown for ${cleanUsername}:`, subErr.message);
     }
 
     // Campus Code points formula:
-    // Basic = 0 pt, Easy = 1 pt, Medium = 2 pts, Hard = 3 pts
+    // Easy = 1 pt, Medium = 2 pts, Hard = 3 pts (Basic/School excluded)
     const geeksforgeeksPoints = (easySolved * 1) + (mediumSolved * 2) + (hardSolved * 3);
 
     return {
         geeksforgeeksUsername: cleanUsername,
         totalSolved,
-        basicSolved,
         easySolved,
         mediumSolved,
         hardSolved,

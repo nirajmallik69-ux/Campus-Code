@@ -803,11 +803,6 @@ export default function AdminStudentDetail() {
                     <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(gfgStats.geeksforgeeksPoints)}</strong>
                   </div>
                 </div>
-                {gfgStats.basicSolved > 0 && (
-                  <p className="text-secondary" style={{ fontSize: 12, marginTop: 8, marginBottom: 0 }}>
-                    ℹ️ {gfgStats.basicSolved} School/Basic problem{gfgStats.basicSolved === 1 ? "" : "s"} solved (0 pts).
-                  </p>
-                )}
               </>
             ) : (
               <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>

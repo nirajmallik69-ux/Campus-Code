@@ -352,7 +352,7 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
         const data = await getGeeksforGeeksUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
-        statsDoc.basicSolved = data.basicSolved;
+        statsDoc.basicSolved = 0;
         statsDoc.easySolved = data.easySolved;
         statsDoc.mediumSolved = data.mediumSolved;
         statsDoc.hardSolved = data.hardSolved;

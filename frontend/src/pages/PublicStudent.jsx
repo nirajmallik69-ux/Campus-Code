@@ -466,11 +466,6 @@ export default function PublicStudent() {
                     <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(geeksforgeeks.points)}</strong>
                   </div>
                 </div>
-                {geeksforgeeks.basicSolved > 0 && (
-                  <p className="text-secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
-                    ℹ️ {geeksforgeeks.basicSolved} School/Basic problem{geeksforgeeks.basicSolved === 1 ? "" : "s"} solved (awards 0 points).
-                  </p>
-                )}
               </>
             ) : (
               <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>

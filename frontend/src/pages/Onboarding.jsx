@@ -237,7 +237,7 @@ export default function Onboarding() {
                 value={form.geeksforgeeksUsername}
                 onChange={update("geeksforgeeksUsername")}
                 error={errors.geeksforgeeksUsername}
-                hint="Optional — syncs problems solved and points (Easy 1, Medium 2, Hard 3; Basic/School 0)."
+                hint="Optional — syncs problems solved and points (Easy 1, Medium 2, Hard 3)."
               />
             </>
           )}
