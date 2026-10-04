@@ -66,18 +66,6 @@ const geeksforgeeksStatsSchema = new mongoose.Schema(
             default: null
         },
 
-        currentStreak: {
-            type: Number,
-            default: 0,
-            min: 0
-        },
-
-        maxStreak: {
-            type: Number,
-            default: 0,
-            min: 0
-        },
-
         lastUpdated: {
             type: Date,
             default: Date.now,

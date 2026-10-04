@@ -63,8 +63,6 @@ const getGeeksforGeeksUserData = async (username) => {
     let totalSolved = 0;
     let codingScore = 0;
     let instituteRank = null;
-    let currentStreak = 0;
-    let maxStreak = 0;
 
     // 1. Fetch user auth profile info
     try {
@@ -80,8 +78,6 @@ const getGeeksforGeeksUserData = async (username) => {
             if (d.institute_rank && String(d.institute_rank).trim() !== "") {
                 instituteRank = String(d.institute_rank).trim();
             }
-            currentStreak = Number(d.pod_solved_current_streak) || 0;
-            maxStreak = Number(d.pod_solved_longest_streak) || 0;
             if (Number(d.total_problems_solved) > 0) {
                 totalSolved = Number(d.total_problems_solved);
             }
@@ -140,9 +136,7 @@ const getGeeksforGeeksUserData = async (username) => {
         hardSolved,
         geeksforgeeksPoints,
         codingScore,
-        instituteRank,
-        currentStreak,
-        maxStreak
+        instituteRank
     };
 };
 

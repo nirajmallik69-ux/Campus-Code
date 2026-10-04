@@ -359,8 +359,6 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
         statsDoc.geeksforgeeksPoints = data.geeksforgeeksPoints;
         statsDoc.codingScore = data.codingScore;
         statsDoc.instituteRank = data.instituteRank;
-        statsDoc.currentStreak = data.currentStreak;
-        statsDoc.maxStreak = data.maxStreak;
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();

@@ -1170,8 +1170,6 @@ router.get(
                     points: gfgStats.geeksforgeeksPoints,
                     codingScore: gfgStats.codingScore,
                     instituteRank: gfgStats.instituteRank,
-                    currentStreak: gfgStats.currentStreak,
-                    maxStreak: gfgStats.maxStreak,
                     lastUpdated: gfgStats.lastUpdated
                 }
                 : null

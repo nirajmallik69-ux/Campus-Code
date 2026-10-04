@@ -523,8 +523,6 @@ router.patch(
                         geeksforgeeksPoints: 0,
                         codingScore: 0,
                         instituteRank: null,
-                        currentStreak: 0,
-                        maxStreak: 0,
                         lastUpdated: null
                     },
                     { upsert: true, returnDocument: "after" }
