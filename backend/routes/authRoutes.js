@@ -1078,11 +1078,12 @@ router.get(
         }
 
         // Find the user's statistics across platforms
-        const [stats, cfStats, hrStats, ccStats] = await Promise.all([
+        const [stats, cfStats, hrStats, ccStats, gfgStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
             CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
             HackerRankStats.findOne({ userId: user._id }).select("-__v"),
-            CodeChefStats.findOne({ userId: user._id }).select("-__v")
+            CodeChefStats.findOne({ userId: user._id }).select("-__v"),
+            GeeksforGeeksStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
         return res.json({
@@ -1099,6 +1100,7 @@ router.get(
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
                 codechefUsername: user.codechefUsername,
+                geeksforgeeksUsername: user.geeksforgeeksUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             },
@@ -1155,6 +1157,22 @@ router.get(
                     totalSolved: ccStats.totalSolved,
                     points: ccStats.codechefPoints,
                     lastUpdated: ccStats.lastUpdated
+                }
+                : null,
+
+            geeksforgeeks: gfgStats
+                ? {
+                    totalSolved: gfgStats.totalSolved,
+                    basicSolved: gfgStats.basicSolved,
+                    easySolved: gfgStats.easySolved,
+                    mediumSolved: gfgStats.mediumSolved,
+                    hardSolved: gfgStats.hardSolved,
+                    points: gfgStats.geeksforgeeksPoints,
+                    codingScore: gfgStats.codingScore,
+                    instituteRank: gfgStats.instituteRank,
+                    currentStreak: gfgStats.currentStreak,
+                    maxStreak: gfgStats.maxStreak,
+                    lastUpdated: gfgStats.lastUpdated
                 }
                 : null
         });
