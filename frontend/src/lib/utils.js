@@ -73,6 +73,11 @@ export function codechefProfileUrl(username) {
   return `https://www.codechef.com/users/${encodeURIComponent(username)}`;
 }
 
+export function geeksforgeeksProfileUrl(username) {
+  if (!username) return null;
+  return `https://www.geeksforgeeks.org/user/${encodeURIComponent(username)}/`;
+}
+
 export function isValidSiliconEmail(email) {
   return /^[^\s@]+@silicon\.ac\.in$/i.test(email.trim());
 }

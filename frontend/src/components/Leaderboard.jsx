@@ -11,7 +11,7 @@ import { useToast } from "../context/ToastContext";
 import { studentApi } from "../lib/api";
 import Button from "./Button";
 import { RefreshCw } from "lucide-react";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "./PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "./PlatformIcons";
 
 const PAGE_SIZE = 10;
 
@@ -216,7 +216,8 @@ export default function Leaderboard({ year = null, showPodium = true }) {
           { key: "leetcode", label: "LeetCode", icon: <LeetCodeIcon size={14} style={{ marginRight: 6 }} /> },
           { key: "codeforces", label: "Codeforces", icon: <CodeforcesIcon size={14} style={{ marginRight: 6 }} /> },
           { key: "hackerrank", label: "HackerRank", icon: <HackerRankIcon size={14} style={{ marginRight: 6 }} /> },
-          { key: "codechef", label: "CodeChef", icon: <CodeChefIcon size={14} style={{ marginRight: 6 }} /> }
+          { key: "codechef", label: "CodeChef", icon: <CodeChefIcon size={14} style={{ marginRight: 6 }} /> },
+          { key: "geeksforgeeks", label: "GeeksforGeeks", icon: <GeeksforGeeksIcon size={14} style={{ marginRight: 6 }} /> }
         ].map((p) => (
           <button
             key={p.key}
@@ -269,7 +270,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
               size="sm"
               onClick={handleSyncMyStats}
               loading={isSyncing}
-              title="Sync your LeetCode stats and refresh your rank on the leaderboard"
+              title="Sync your stats across all platforms and refresh your rank on the leaderboard"
             >
               <RefreshCw size={14} className={isSyncing ? "spin" : ""} />
               <span>Sync</span>

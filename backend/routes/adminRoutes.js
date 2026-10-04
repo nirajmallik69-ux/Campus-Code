@@ -7,6 +7,7 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
+const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const AuditLog = require("../models/AuditLog");
 const { permanentlyDeleteStudent } = require("../services/accountService");
 const { runYearProgression } = require("../services/yearProgressionService");
@@ -38,6 +39,7 @@ const {
     syncStudentCodeforcesStats,
     syncStudentHackerRankStats,
     syncStudentCodeChefStats,
+    syncStudentGeeksforGeeksStats,
     syncAllStudents
 } = require("../services/syncService");
 
@@ -60,10 +62,12 @@ router.get(
             cfSyncedUsers,
             hrSyncedUsers,
             ccSyncedUsers,
+            gfgSyncedUsers,
             lcLast,
             cfLast,
             hrLast,
-            ccLast
+            ccLast,
+            gfgLast
         ] = await Promise.all([
             User.countDocuments({ role: { $in: ["student", "admin"] } }),
 
@@ -77,6 +81,7 @@ router.get(
             CodeforcesStats.distinct("userId", { lastUpdated: { $ne: null } }),
             HackerRankStats.distinct("userId", { lastUpdated: { $ne: null } }),
             CodeChefStats.distinct("userId", { lastUpdated: { $ne: null } }),
+            GeeksforGeeksStats.distinct("userId", { lastUpdated: { $ne: null } }),
 
             LeetCodeStats.findOne({ lastUpdated: { $ne: null } })
                 .sort({ lastUpdated: -1 })
@@ -89,21 +94,26 @@ router.get(
                 .select("lastUpdated hackerrankUsername"),
             CodeChefStats.findOne({ lastUpdated: { $ne: null } })
                 .sort({ lastUpdated: -1 })
-                .select("lastUpdated codechefUsername")
+                .select("lastUpdated codechefUsername"),
+            GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } })
+                .sort({ lastUpdated: -1 })
+                .select("lastUpdated geeksforgeeksUsername")
         ]);
 
         const allSyncedUserIds = new Set([
             ...lcSyncedUsers.map(String),
             ...cfSyncedUsers.map(String),
             ...hrSyncedUsers.map(String),
-            ...ccSyncedUsers.map(String)
+            ...ccSyncedUsers.map(String),
+            ...gfgSyncedUsers.map(String)
         ]);
 
         const syncCandidates = [
             lcLast && { at: lcLast.lastUpdated, username: lcLast.leetcodeUsername, platform: "LeetCode" },
             cfLast && { at: cfLast.lastUpdated, username: cfLast.codeforcesUsername, platform: "Codeforces" },
             hrLast && { at: hrLast.lastUpdated, username: hrLast.hackerrankUsername, platform: "HackerRank" },
-            ccLast && { at: ccLast.lastUpdated, username: ccLast.codechefUsername, platform: "CodeChef" }
+            ccLast && { at: ccLast.lastUpdated, username: ccLast.codechefUsername, platform: "CodeChef" },
+            gfgLast && { at: gfgLast.lastUpdated, username: gfgLast.geeksforgeeksUsername, platform: "GeeksforGeeks" }
         ].filter(Boolean);
 
         syncCandidates.sort((a, b) => new Date(b.at) - new Date(a.at));
@@ -163,6 +173,7 @@ router.get(
                 { codeforcesUsername: pattern },
                 { hackerrankUsername: pattern },
                 { codechefUsername: pattern },
+                { geeksforgeeksUsername: pattern },
                 { email: pattern }
             ];
         }
@@ -172,7 +183,7 @@ router.get(
         const [students, total] = await Promise.all([
             User.find(filter)
                 .select(
-                    "name email sicId year branch whatsappNumber leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername profilePicture role createdAt"
+                    "name email sicId year branch whatsappNumber leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername profilePicture role createdAt"
                 )
                 .sort({ createdAt: -1 })
                 .skip(skip)
@@ -209,11 +220,12 @@ router.get(
             });
         }
 
-        let [stats, cfStats, hrStats, ccStats] = await Promise.all([
+        let [stats, cfStats, hrStats, ccStats, gfgStats] = await Promise.all([
             LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
             CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
             HackerRankStats.findOne({ userId: user._id }).select("-__v"),
-            CodeChefStats.findOne({ userId: user._id }).select("-__v")
+            CodeChefStats.findOne({ userId: user._id }).select("-__v"),
+            GeeksforGeeksStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
         let needsRefresh = false;
@@ -250,16 +262,25 @@ router.get(
             needsRefresh = true;
         }
 
+        if (user.geeksforgeeksUsername && (!gfgStats || !gfgStats.lastUpdated)) {
+            if (!gfgStats) {
+                gfgStats = await GeeksforGeeksStats.create({ userId: user._id, geeksforgeeksUsername: user.geeksforgeeksUsername });
+            }
+            await syncStudentGeeksforGeeksStats(gfgStats, { force: true }).catch(() => {});
+            needsRefresh = true;
+        }
+
         if (needsRefresh) {
-            [stats, cfStats, hrStats, ccStats] = await Promise.all([
+            [stats, cfStats, hrStats, ccStats, gfgStats] = await Promise.all([
                 LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
                 CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
                 HackerRankStats.findOne({ userId: user._id }).select("-__v"),
-                CodeChefStats.findOne({ userId: user._id }).select("-__v")
+                CodeChefStats.findOne({ userId: user._id }).select("-__v"),
+                GeeksforGeeksStats.findOne({ userId: user._id }).select("-__v")
             ]);
         }
 
-        return res.json({ user, stats, cfStats, hrStats, ccStats });
+        return res.json({ user, stats, cfStats, hrStats, ccStats, gfgStats });
     })
 );
 
@@ -290,7 +311,8 @@ router.patch(
             leetcodeUsername,
             codeforcesUsername,
             hackerrankUsername,
-            codechefUsername
+            codechefUsername,
+            geeksforgeeksUsername
         } = result.data;
 
         const user = await User.findById(req.params.id);
@@ -470,6 +492,49 @@ router.patch(
             }
         }
 
+        // Update GeeksforGeeks username
+        if (geeksforgeeksUsername !== undefined && geeksforgeeksUsername !== user.geeksforgeeksUsername) {
+            const cleanGfg = geeksforgeeksUsername ? geeksforgeeksUsername.trim() : null;
+            if (cleanGfg) {
+                const existingGfg = await User.findOne({
+                    geeksforgeeksUsername: cleanGfg,
+                    _id: { $ne: user._id }
+                });
+                if (existingGfg) {
+                    return res.status(409).json({
+                        message: "GeeksforGeeks username is already registered."
+                    });
+                }
+            }
+
+            changes.geeksforgeeksUsername = { from: user.geeksforgeeksUsername, to: cleanGfg };
+            user.geeksforgeeksUsername = cleanGfg || undefined;
+
+            if (cleanGfg) {
+                const gfgDoc = await GeeksforGeeksStats.findOneAndUpdate(
+                    { userId: user._id },
+                    {
+                        geeksforgeeksUsername: cleanGfg,
+                        totalSolved: 0,
+                        basicSolved: 0,
+                        easySolved: 0,
+                        mediumSolved: 0,
+                        hardSolved: 0,
+                        geeksforgeeksPoints: 0,
+                        codingScore: 0,
+                        instituteRank: null,
+                        currentStreak: 0,
+                        maxStreak: 0,
+                        lastUpdated: null
+                    },
+                    { upsert: true, returnDocument: "after" }
+                );
+                syncStudentGeeksforGeeksStats(gfgDoc, { force: true }).catch(() => {});
+            } else {
+                await GeeksforGeeksStats.deleteOne({ userId: user._id });
+            }
+        }
+
         if (name !== undefined && name !== user.name) {
             changes.name = { from: user.name, to: name };
             user.name = name;
@@ -620,14 +685,27 @@ router.post(
             ccResult = await syncStudentCodeChefStats(ccStats, { force: true });
         }
 
+        let gfgResult = null;
+        if (user.geeksforgeeksUsername) {
+            let gfgStats = await GeeksforGeeksStats.findOne({ userId: user._id });
+            if (!gfgStats) {
+                gfgStats = await GeeksforGeeksStats.create({
+                    userId: user._id,
+                    geeksforgeeksUsername: user.geeksforgeeksUsername
+                });
+            }
+            gfgResult = await syncStudentGeeksforGeeksStats(gfgStats, { force: true });
+        }
+
         return res.json({
             message: "Sync attempted across linked platforms.",
-            result: lcResult || cfResult || hrResult || ccResult || { status: "skipped-no-handles" },
+            result: lcResult || cfResult || hrResult || ccResult || gfgResult || { status: "skipped-no-handles" },
             results: {
                 leetcode: lcResult,
                 codeforces: cfResult,
                 hackerrank: hrResult,
-                codechef: ccResult
+                codechef: ccResult,
+                geeksforgeeks: gfgResult
             }
         });
     })

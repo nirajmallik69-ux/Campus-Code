@@ -7,6 +7,7 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
+const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const { getCampusRank, getYearRank } = require("../services/rankService");
 
 // ==========================================
@@ -32,6 +33,8 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
         matchFilter.hackerrankUsername = { $exists: true, $ne: null };
     } else if (platform === "codechef") {
         matchFilter.codechefUsername = { $exists: true, $ne: null };
+    } else if (platform === "geeksforgeeks" || platform === "gfg") {
+        matchFilter.geeksforgeeksUsername = { $exists: true, $ne: null };
     }
 
     if (search && search.trim()) {
@@ -45,7 +48,8 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
             { leetcodeUsername: pattern },
             { codeforcesUsername: pattern },
             { hackerrankUsername: pattern },
-            { codechefUsername: pattern }
+            { codechefUsername: pattern },
+            { geeksforgeeksUsername: pattern }
         ];
     }
 
@@ -84,11 +88,20 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
             }
         },
         {
+            $lookup: {
+                from: "geeksforgeeksstats",
+                localField: "_id",
+                foreignField: "userId",
+                as: "gfg"
+            }
+        },
+        {
             $addFields: {
                 lcDoc: { $arrayElemAt: ["$lc", 0] },
                 cfDoc: { $arrayElemAt: ["$cf", 0] },
                 hrDoc: { $arrayElemAt: ["$hr", 0] },
-                ccDoc: { $arrayElemAt: ["$cc", 0] }
+                ccDoc: { $arrayElemAt: ["$cc", 0] },
+                gfgDoc: { $arrayElemAt: ["$gfg", 0] }
             }
         },
         {
@@ -105,32 +118,37 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
                 ccEasy: { $ifNull: ["$ccDoc.easySolved", 0] },
                 ccMed: { $ifNull: ["$ccDoc.mediumSolved", 0] },
                 ccHard: { $ifNull: ["$ccDoc.hardSolved", 0] },
+                gfgEasy: { $ifNull: ["$gfgDoc.easySolved", 0] },
+                gfgMed: { $ifNull: ["$gfgDoc.mediumSolved", 0] },
+                gfgHard: { $ifNull: ["$gfgDoc.hardSolved", 0] },
                 leetcodePoints: { $ifNull: ["$lcDoc.leetcodePoints", 0] },
                 codeforcesPoints: { $ifNull: ["$cfDoc.codeforcesPoints", 0] },
                 hackerrankPoints: { $ifNull: ["$hrDoc.hackerrankPoints", 0] },
                 codechefPoints: { $ifNull: ["$ccDoc.codechefPoints", 0] },
+                geeksforgeeksPoints: { $ifNull: ["$gfgDoc.geeksforgeeksPoints", 0] },
                 leetcodeSolved: { $ifNull: ["$lcDoc.totalSolved", 0] },
                 codeforcesSolved: { $ifNull: ["$cfDoc.totalSolved", 0] },
                 hackerrankSolved: { $ifNull: ["$hrDoc.totalSolved", 0] },
-                codechefSolved: { $ifNull: ["$ccDoc.totalSolved", 0] }
+                codechefSolved: { $ifNull: ["$ccDoc.totalSolved", 0] },
+                geeksforgeeksSolved: { $ifNull: ["$gfgDoc.totalSolved", 0] }
             }
         },
         {
             $addFields: {
                 totalPoints: {
-                    $add: ["$leetcodePoints", "$codeforcesPoints", "$hackerrankPoints", "$codechefPoints"]
+                    $add: ["$leetcodePoints", "$codeforcesPoints", "$hackerrankPoints", "$codechefPoints", "$geeksforgeeksPoints"]
                 },
                 totalSolved: {
-                    $add: ["$leetcodeSolved", "$codeforcesSolved", "$hackerrankSolved", "$codechefSolved"]
+                    $add: ["$leetcodeSolved", "$codeforcesSolved", "$hackerrankSolved", "$codechefSolved", "$geeksforgeeksSolved"]
                 },
                 totalEasy: {
-                    $add: ["$lcEasy", "$cfEasy", "$hrEasy", "$ccEasy"]
+                    $add: ["$lcEasy", "$cfEasy", "$hrEasy", "$ccEasy", "$gfgEasy"]
                 },
                 totalMed: {
-                    $add: ["$lcMed", "$cfMed", "$hrMed", "$ccMed"]
+                    $add: ["$lcMed", "$cfMed", "$hrMed", "$ccMed", "$gfgMed"]
                 },
                 totalHard: {
-                    $add: ["$lcHard", "$cfHard", "$hrHard", "$ccHard"]
+                    $add: ["$lcHard", "$cfHard", "$hrHard", "$ccHard", "$gfgHard"]
                 }
             }
         }
@@ -149,6 +167,9 @@ const getSortStage = (platform = "all") => {
     }
     if (platform === "codechef") {
         return { codechefPoints: -1, name: 1, sicId: 1 };
+    }
+    if (platform === "geeksforgeeks" || platform === "gfg") {
+        return { geeksforgeeksPoints: -1, name: 1, sicId: 1 };
     }
     return { totalPoints: -1, name: 1, sicId: 1 };
 };
@@ -180,6 +201,7 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                 codeforcesUsername: 1,
                 hackerrankUsername: 1,
                 codechefUsername: 1,
+                geeksforgeeksUsername: 1,
                 totalSolved: platform === "codeforces"
                     ? "$codeforcesSolved"
                     : platform === "hackerrank"
@@ -188,6 +210,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     ? "$leetcodeSolved"
                     : platform === "codechef"
                     ? "$codechefSolved"
+                    : (platform === "geeksforgeeks" || platform === "gfg")
+                    ? "$geeksforgeeksSolved"
                     : "$totalSolved",
                 totalPoints: platform === "codeforces"
                     ? "$codeforcesPoints"
@@ -197,6 +221,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     ? "$leetcodePoints"
                     : platform === "codechef"
                     ? "$codechefPoints"
+                    : (platform === "geeksforgeeks" || platform === "gfg")
+                    ? "$geeksforgeeksPoints"
                     : "$totalPoints",
                 points: platform === "codeforces"
                     ? "$codeforcesPoints"
@@ -206,11 +232,14 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     ? "$leetcodePoints"
                     : platform === "codechef"
                     ? "$codechefPoints"
+                    : (platform === "geeksforgeeks" || platform === "gfg")
+                    ? "$geeksforgeeksPoints"
                     : "$totalPoints",
                 leetcodePoints: 1,
                 codeforcesPoints: 1,
                 hackerrankPoints: 1,
                 codechefPoints: 1,
+                geeksforgeeksPoints: 1,
                 easySolved: platform === "codeforces"
                     ? "$cfEasy"
                     : platform === "hackerrank"
@@ -219,6 +248,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     ? "$lcEasy"
                     : platform === "codechef"
                     ? "$ccEasy"
+                    : (platform === "geeksforgeeks" || platform === "gfg")
+                    ? "$gfgEasy"
                     : "$totalEasy",
                 mediumSolved: platform === "codeforces"
                     ? "$cfMed"
@@ -228,6 +259,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     ? "$lcMed"
                     : platform === "codechef"
                     ? "$ccMed"
+                    : (platform === "geeksforgeeks" || platform === "gfg")
+                    ? "$gfgMed"
                     : "$totalMed",
                 hardSolved: platform === "codeforces"
                     ? "$cfHard"
@@ -237,6 +270,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     ? "$lcHard"
                     : platform === "codechef"
                     ? "$ccHard"
+                    : (platform === "geeksforgeeks" || platform === "gfg")
+                    ? "$gfgHard"
                     : "$totalHard",
                 leetcode: {
                     totalSolved: "$leetcodeSolved",
@@ -272,6 +307,16 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     rating: { $ifNull: ["$ccDoc.rating", 0] },
                     stars: { $ifNull: ["$ccDoc.stars", ""] },
                     globalRank: { $ifNull: ["$ccDoc.globalRank", null] }
+                },
+                geeksforgeeks: {
+                    totalSolved: "$geeksforgeeksSolved",
+                    basicSolved: { $ifNull: ["$gfgDoc.basicSolved", 0] },
+                    easySolved: "$gfgEasy",
+                    mediumSolved: "$gfgMed",
+                    hardSolved: "$gfgHard",
+                    points: "$geeksforgeeksPoints",
+                    codingScore: { $ifNull: ["$gfgDoc.codingScore", 0] },
+                    instituteRank: { $ifNull: ["$gfgDoc.instituteRank", null] }
                 },
                 leetcodeRank: "$lcDoc.leetcodeRank"
             }
@@ -368,19 +413,21 @@ router.get(
             getYearRank(null, user)
         ]);
 
-        const [lc, cf, hr, cc] = await Promise.all([
+        const [lc, cf, hr, cc, gfg] = await Promise.all([
             LeetCodeStats.findOne({ userId }),
             CodeforcesStats.findOne({ userId }),
             HackerRankStats.findOne({ userId }),
-            CodeChefStats.findOne({ userId })
+            CodeChefStats.findOne({ userId }),
+            GeeksforGeeksStats.findOne({ userId })
         ]);
 
         const lcPoints = lc?.leetcodePoints || 0;
         const cfPoints = cf?.codeforcesPoints || 0;
         const hrPoints = hr?.hackerrankPoints || 0;
         const ccPoints = cc?.codechefPoints || 0;
-        const totalPoints = lcPoints + cfPoints + hrPoints + ccPoints;
-        const totalSolved = (lc?.totalSolved || 0) + (cf?.totalSolved || 0) + (hr?.totalSolved || 0) + (cc?.totalSolved || 0);
+        const gfgPoints = gfg?.geeksforgeeksPoints || 0;
+        const totalPoints = lcPoints + cfPoints + hrPoints + ccPoints + gfgPoints;
+        const totalSolved = (lc?.totalSolved || 0) + (cf?.totalSolved || 0) + (hr?.totalSolved || 0) + (cc?.totalSolved || 0) + (gfg?.totalSolved || 0);
 
         return res.json({
             campusRank,
@@ -392,6 +439,7 @@ router.get(
             codeforcesPoints: cfPoints,
             hackerrankPoints: hrPoints,
             codechefPoints: ccPoints,
+            geeksforgeeksPoints: gfgPoints,
             year: user.year
         });
     })

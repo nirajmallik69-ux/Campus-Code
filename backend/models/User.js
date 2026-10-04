@@ -102,6 +102,12 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
+        geeksforgeeksUsername: {
+            type: String,
+            required: false,
+            trim: true
+        },
+
         profilePicture: {
             type: String,
             default: null

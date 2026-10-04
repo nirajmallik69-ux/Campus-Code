@@ -13,6 +13,8 @@ const syncUserIndexes = async () => {
         await usersCollection.updateMany({ leetcodeUsername: null }, { $unset: { leetcodeUsername: "" } });
         await usersCollection.updateMany({ codeforcesUsername: null }, { $unset: { codeforcesUsername: "" } });
         await usersCollection.updateMany({ hackerrankUsername: null }, { $unset: { hackerrankUsername: "" } });
+        await usersCollection.updateMany({ codechefUsername: null }, { $unset: { codechefUsername: "" } });
+        await usersCollection.updateMany({ geeksforgeeksUsername: null }, { $unset: { geeksforgeeksUsername: "" } });
 
         // 2. Inspect existing indexes
         const existingIndexes = await usersCollection.indexes();
@@ -77,6 +79,18 @@ const syncUserIndexes = async () => {
                     await usersCollection.dropIndex("codechefUsername_1");
                 }
             }
+
+            // Drop obsolete geeksforgeeksUsername index if needed
+            if (idx.name === "geeksforgeeksUsername_1") {
+                const isPartialString = idx.partialFilterExpression &&
+                    idx.partialFilterExpression.geeksforgeeksUsername &&
+                    idx.partialFilterExpression.geeksforgeeksUsername.$type === "string";
+
+                if (!isPartialString) {
+                    console.log(`[db] Dropping obsolete ${idx.name} index to replace with partialFilterExpression...`);
+                    await usersCollection.dropIndex("geeksforgeeksUsername_1");
+                }
+            }
         }
 
         // 3. Ensure partial unique indexes exist
@@ -121,6 +135,15 @@ const syncUserIndexes = async () => {
             {
                 unique: true,
                 partialFilterExpression: { codechefUsername: { $type: "string" } },
+                background: true
+            }
+        );
+
+        await usersCollection.createIndex(
+            { geeksforgeeksUsername: 1 },
+            {
+                unique: true,
+                partialFilterExpression: { geeksforgeeksUsername: { $type: "string" } },
                 background: true
             }
         );

@@ -3,6 +3,7 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
+const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const RefreshToken = require("../models/RefreshToken");
 const cloudinary = require("../config/cloudinary");
 
@@ -102,6 +103,12 @@ const permanentlyDeleteStudent = async (userOrId) => {
             $or: [
                 { userId: user._id },
                 ...(user.codechefUsername ? [{ codechefUsername: user.codechefUsername }] : [])
+            ]
+        }),
+        GeeksforGeeksStats.deleteMany({
+            $or: [
+                { userId: user._id },
+                ...(user.geeksforgeeksUsername ? [{ geeksforgeeksUsername: user.geeksforgeeksUsername }] : [])
             ]
         }),
         RefreshToken.deleteMany({ userId: user._id }),

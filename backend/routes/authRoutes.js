@@ -14,11 +14,13 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
+const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const {
     syncStudentStats,
     syncStudentCodeforcesStats,
     syncStudentHackerRankStats,
-    syncStudentCodeChefStats
+    syncStudentCodeChefStats,
+    syncStudentGeeksforGeeksStats
 } = require("../services/syncService");
 
 const {
@@ -484,7 +486,8 @@ router.post(
             leetcodeUsername,
             codeforcesUsername,
             hackerrankUsername,
-            codechefUsername
+            codechefUsername,
+            geeksforgeeksUsername
         } = result.data;
 
         const email = req.user.email;
@@ -507,7 +510,8 @@ router.post(
             user.leetcodeUsername ||
             user.codeforcesUsername ||
             user.hackerrankUsername ||
-            user.codechefUsername
+            user.codechefUsername ||
+            user.geeksforgeeksUsername
         ) {
             return res.status(409).json({
                 message: "Profile already exists."
@@ -582,6 +586,20 @@ router.post(
             }
         }
 
+        // Check duplicate GeeksforGeeks username if provided
+        if (geeksforgeeksUsername) {
+            const existingGfg = await User.findOne({
+                geeksforgeeksUsername,
+                _id: { $ne: user._id }
+            });
+
+            if (existingGfg) {
+                return res.status(409).json({
+                    message: "GeeksforGeeks username is already registered."
+                });
+            }
+        }
+
         // Complete the existing account
         user.name = name;
         user.sicId = sicId;
@@ -594,6 +612,7 @@ router.post(
         if (codeforcesUsername) user.codeforcesUsername = codeforcesUsername;
         if (hackerrankUsername) user.hackerrankUsername = hackerrankUsername;
         if (codechefUsername) user.codechefUsername = codechefUsername;
+        if (geeksforgeeksUsername) user.geeksforgeeksUsername = geeksforgeeksUsername;
 
         await user.save();
 
@@ -648,6 +667,18 @@ router.post(
             );
         }
 
+        if (user.geeksforgeeksUsername) {
+            syncPromises.push(
+                GeeksforGeeksStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { geeksforgeeksUsername: user.geeksforgeeksUsername } },
+                    { upsert: true, returnDocument: "after" }
+                ).then((stats) => syncStudentGeeksforGeeksStats(stats, { force: true })).catch((e) => {
+                    console.error(`Initial GeeksforGeeks sync error for ${user.geeksforgeeksUsername}:`, e.message);
+                })
+            );
+        }
+
         await Promise.allSettled(syncPromises);
 
         return res.status(201).json({
@@ -664,6 +695,7 @@ router.post(
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
                 codechefUsername: user.codechefUsername,
+                geeksforgeeksUsername: user.geeksforgeeksUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             }
@@ -716,6 +748,13 @@ router.patch(
             });
         }
 
+        if (user.geeksforgeeksUsername && req.body?.geeksforgeeksUsername !== undefined && req.body.geeksforgeeksUsername !== user.geeksforgeeksUsername) {
+            return res.status(403).json({
+                message:
+                    "Your GeeksforGeeks username is locked. Please contact an admin via the About page to change it."
+            });
+        }
+
         const result = updateProfileSchema.safeParse(req.body);
 
         if (!result.success) {
@@ -732,7 +771,8 @@ router.patch(
             leetcodeUsername,
             codeforcesUsername,
             hackerrankUsername,
-            codechefUsername
+            codechefUsername,
+            geeksforgeeksUsername
         } = result.data;
 
         if (name !== undefined) {
@@ -830,6 +870,25 @@ router.patch(
             );
         }
 
+        // If GeeksforGeeks username wasn't set yet, allow initial link
+        if (!user.geeksforgeeksUsername && geeksforgeeksUsername) {
+            const existingGfg = await User.findOne({
+                geeksforgeeksUsername,
+                _id: { $ne: user._id }
+            });
+            if (existingGfg) {
+                return res.status(409).json({ message: "GeeksforGeeks username is already registered." });
+            }
+            user.geeksforgeeksUsername = geeksforgeeksUsername;
+            syncPromises.push(
+                GeeksforGeeksStats.findOneAndUpdate(
+                    { userId: user._id },
+                    { $set: { geeksforgeeksUsername } },
+                    { upsert: true, returnDocument: "after" }
+                ).then((doc) => syncStudentGeeksforGeeksStats(doc, { force: true })).catch(() => {})
+            );
+        }
+
         await user.save();
         await Promise.allSettled(syncPromises);
 
@@ -848,6 +907,7 @@ router.patch(
                 codeforcesUsername: user.codeforcesUsername,
                 hackerrankUsername: user.hackerrankUsername,
                 codechefUsername: user.codechefUsername,
+                geeksforgeeksUsername: user.geeksforgeeksUsername,
                 profilePicture: user.profilePicture,
                 role: user.role
             }

@@ -10,7 +10,7 @@ import Button from "../components/Button";
 import Modal from "../components/Modal";
 import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 
 const CONTACT_ADMIN_MESSAGE =
   "This can't be changed here. Please contact an admin via the About page to make this change.";
@@ -28,7 +28,8 @@ export default function Profile() {
     leetcodeUsername: user?.leetcodeUsername || "",
     codeforcesUsername: user?.codeforcesUsername || "",
     hackerrankUsername: user?.hackerrankUsername || "",
-    codechefUsername: user?.codechefUsername || ""
+    codechefUsername: user?.codechefUsername || "",
+    geeksforgeeksUsername: user?.geeksforgeeksUsername || ""
   });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -47,7 +48,8 @@ export default function Profile() {
         leetcodeUsername: user.leetcodeUsername || "",
         codeforcesUsername: user.codeforcesUsername || "",
         hackerrankUsername: user.hackerrankUsername || "",
-        codechefUsername: user.codechefUsername || ""
+        codechefUsername: user.codechefUsername || "",
+        geeksforgeeksUsername: user.geeksforgeeksUsername || ""
       });
     }
   }, [user]);
@@ -72,7 +74,8 @@ export default function Profile() {
     (!user?.leetcodeUsername && form.leetcodeUsername !== (user?.leetcodeUsername || "")) ||
     (!user?.codeforcesUsername && form.codeforcesUsername !== (user?.codeforcesUsername || "")) ||
     (!user?.hackerrankUsername && form.hackerrankUsername !== (user?.hackerrankUsername || "")) ||
-    (!user?.codechefUsername && form.codechefUsername !== (user?.codechefUsername || ""));
+    (!user?.codechefUsername && form.codechefUsername !== (user?.codechefUsername || "")) ||
+    (!user?.geeksforgeeksUsername && form.geeksforgeeksUsername !== (user?.geeksforgeeksUsername || ""));
 
   const validate = () => {
     const next = {};
@@ -105,6 +108,9 @@ export default function Profile() {
       if (!user?.codechefUsername && form.codechefUsername?.trim()) {
         payload.codechefUsername = form.codechefUsername.trim();
       }
+      if (!user?.geeksforgeeksUsername && form.geeksforgeeksUsername?.trim()) {
+        payload.geeksforgeeksUsername = form.geeksforgeeksUsername.trim();
+      }
 
       await updateProfile(payload);
       await refreshUser();
@@ -133,6 +139,9 @@ export default function Profile() {
     }
     if (!user?.codechefUsername && form.codechefUsername?.trim()) {
       newHandles.push({ platform: "CodeChef", icon: <CodeChefIcon size={16} />, username: form.codechefUsername.trim() });
+    }
+    if (!user?.geeksforgeeksUsername && form.geeksforgeeksUsername?.trim()) {
+      newHandles.push({ platform: "GeeksforGeeks", icon: <GeeksforGeeksIcon size={16} />, username: form.geeksforgeeksUsername.trim() });
     }
 
     if (newHandles.length > 0) {
@@ -287,6 +296,24 @@ export default function Profile() {
                   placeholder="e.g. chef_coder"
                   value={form.codechefUsername}
                   onChange={update("codechefUsername")}
+                  hint="Once saved, this field locks. Contact an admin if you need to change it."
+                />
+              )}
+            </div>
+
+            <div className="field full">
+              {user?.geeksforgeeksUsername ? (
+                <LockedField
+                  label="GeeksforGeeks username"
+                  value={user.geeksforgeeksUsername}
+                  onClick={handleLockedFieldClick}
+                />
+              ) : (
+                <Input
+                  label="GeeksforGeeks username"
+                  placeholder="e.g. gfg_coder"
+                  value={form.geeksforgeeksUsername}
+                  onChange={update("geeksforgeeksUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}

@@ -13,7 +13,7 @@ import Button from "../components/Button";
 import { ConfirmDialog } from "../components/Modal";
 import AnimatedCryingEmoji from "../components/AnimatedCryingEmoji";
 import { useToast } from "../context/ToastContext";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 import SubmissionHeatmap from "../components/SubmissionHeatmap";
 
 function ProgressBar({ targetPct, color }) {
@@ -84,6 +84,8 @@ export default function Dashboard() {
         setActivePlatform("hackerrank");
       } else if (!result?.leetcode && !result?.codeforces && !result?.hackerrank && result?.codechef) {
         setActivePlatform("codechef");
+      } else if (!result?.leetcode && !result?.codeforces && !result?.hackerrank && !result?.codechef && result?.geeksforgeeks) {
+        setActivePlatform("geeksforgeeks");
       }
     } catch (err) {
       setError(friendlyErrorMessage(err, "Something went wrong while loading your dashboard."));
@@ -117,7 +119,7 @@ export default function Dashboard() {
     );
   }
 
-  const { user, leetcode, codeforces, hackerrank, codechef, ranking } = data;
+  const { user, leetcode, codeforces, hackerrank, codechef, geeksforgeeks, ranking } = data;
   const totalSolved = data.totalSolved != null ? data.totalSolved : (leetcode?.totalSolved || 0);
   const totalPoints = data.totalPoints ?? data.points ?? leetcode?.points ?? 0;
 
@@ -125,7 +127,8 @@ export default function Dashboard() {
     leetcode && { id: "leetcode", label: "LeetCode", icon: <LeetCodeIcon size={14} />, stats: leetcode },
     codeforces && { id: "codeforces", label: "Codeforces", icon: <CodeforcesIcon size={14} />, stats: codeforces },
     hackerrank && { id: "hackerrank", label: "HackerRank", icon: <HackerRankIcon size={14} />, stats: hackerrank },
-    codechef && { id: "codechef", label: "CodeChef", icon: <CodeChefIcon size={14} />, stats: codechef }
+    codechef && { id: "codechef", label: "CodeChef", icon: <CodeChefIcon size={14} />, stats: codechef },
+    geeksforgeeks && { id: "geeksforgeeks", label: "GeeksforGeeks", icon: <GeeksforGeeksIcon size={14} />, stats: geeksforgeeks }
   ].filter(Boolean);
 
   const currentPlatform = platforms.find((p) => p.id === activePlatform) || platforms[0];
@@ -135,7 +138,7 @@ export default function Dashboard() {
   const pMedium = pStats?.mediumSolved || 0;
   const pHard = pStats?.hardSolved || 0;
   const pct = (n) => (pTotal > 0 ? Math.round((n / pTotal) * 100) : 0);
-  const lastSyncTime = leetcode?.lastUpdated || codeforces?.lastUpdated || hackerrank?.lastUpdated || codechef?.lastUpdated;
+  const lastSyncTime = leetcode?.lastUpdated || codeforces?.lastUpdated || hackerrank?.lastUpdated || codechef?.lastUpdated || geeksforgeeks?.lastUpdated;
 
   return (
     <div className="page container">
@@ -198,6 +201,11 @@ export default function Dashboard() {
               {activePlatform === "codechef" && (codechef?.rating != null || codechef?.stars) && (
                 <span className="badge platform-rank-badge">
                   {codechef.stars ? `${codechef.stars} ` : ""}Rating: {codechef.rating || "—"} {codechef.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}
+                </span>
+              )}
+              {activePlatform === "geeksforgeeks" && (geeksforgeeks?.codingScore != null || geeksforgeeks?.instituteRank != null) && (
+                <span className="badge platform-rank-badge">
+                  Score: {geeksforgeeks.codingScore || 0} {geeksforgeeks.instituteRank ? `(College Rank #${formatNumber(geeksforgeeks.instituteRank)})` : ""}
                 </span>
               )}
             </div>

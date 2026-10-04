@@ -8,7 +8,7 @@ import Reveal from "../components/Reveal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import Button from "../components/Button";
-import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon } from "../components/PlatformIcons";
+import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 import SubmissionHeatmap from "../components/SubmissionHeatmap";
 import {
   formatNumber,
@@ -17,6 +17,7 @@ import {
   codeforcesProfileUrl,
   hackerrankProfileUrl,
   codechefProfileUrl,
+  geeksforgeeksProfileUrl,
   friendlyErrorMessage
 } from "../lib/utils";
 
@@ -78,6 +79,7 @@ export default function PublicStudent() {
     codeforcesUsername,
     hackerrankUsername,
     codechefUsername,
+    geeksforgeeksUsername,
     profilePicture,
     ranking,
     totalPoints,
@@ -85,13 +87,15 @@ export default function PublicStudent() {
     leetcode,
     codeforces,
     hackerrank,
-    codechef
+    codechef,
+    geeksforgeeks
   } = data;
 
   const lcUrl = leetcodeProfileUrl(leetcodeUsername);
   const cfUrl = codeforcesProfileUrl(codeforcesUsername);
   const hrUrl = hackerrankProfileUrl(hackerrankUsername);
   const ccUrl = codechefProfileUrl(codechefUsername);
+  const gfgUrl = geeksforgeeksProfileUrl(geeksforgeeksUsername);
 
   return (
     <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
@@ -139,6 +143,11 @@ export default function PublicStudent() {
             {ccUrl && (
               <Button as="a" href={ccUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
                 CodeChef <ExternalLink size={13} />
+              </Button>
+            )}
+            {gfgUrl && (
+              <Button as="a" href={gfgUrl} target="_blank" rel="noreferrer" variant="secondary" size="sm">
+                GeeksforGeeks <ExternalLink size={13} />
               </Button>
             )}
           </div>
@@ -406,9 +415,73 @@ export default function PublicStudent() {
             )}
           </div>
         </Reveal>
+
+        {/* 5. GEEKSFORGEEKS CARD */}
+        <Reveal delay={260}>
+          <div className="card card-padded" style={{ borderLeft: "4px solid #2F8D46" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <GeeksforGeeksIcon size={24} />
+                <div>
+                  <h3 style={{ fontSize: 17, margin: 0 }}>GeeksforGeeks</h3>
+                  {geeksforgeeksUsername ? (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>
+                      @{geeksforgeeksUsername}
+                      {geeksforgeeks?.codingScore != null ? ` · Score: ${geeksforgeeks.codingScore}` : ""}
+                      {geeksforgeeks?.instituteRank ? ` · College Rank #${formatNumber(geeksforgeeks.instituteRank)}` : ""}
+                    </span>
+                  ) : (
+                    <span className="text-secondary" style={{ fontSize: 13 }}>Not linked yet</span>
+                  )}
+                </div>
+              </div>
+              {gfgUrl && (
+                <a href={gfgUrl} target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm">
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
+
+            {geeksforgeeks ? (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+                  <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 12 }}>Total Solved</div>
+                    <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(geeksforgeeks.totalSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
+                    <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(geeksforgeeks.easySolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
+                    <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(geeksforgeeks.mediumSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 12 }}>Hard</div>
+                    <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(geeksforgeeks.hardSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 12 }}>Points</div>
+                    <strong style={{ fontSize: 18, color: "var(--gold)" }}>{formatNumber(geeksforgeeks.points)}</strong>
+                  </div>
+                </div>
+                {geeksforgeeks.basicSolved > 0 && (
+                  <p className="text-secondary" style={{ fontSize: 12.5, marginTop: 10, marginBottom: 0 }}>
+                    ℹ️ {geeksforgeeks.basicSolved} School/Basic problem{geeksforgeeks.basicSolved === 1 ? "" : "s"} solved (awards 0 points).
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-secondary" style={{ fontSize: 13.5, margin: 0 }}>
+                This student has not linked a GeeksforGeeks profile.
+              </p>
+            )}
+          </div>
+        </Reveal>
       </div>
 
-      {/* 5. SUBMISSION HEATMAP */}
+      {/* 6. SUBMISSION HEATMAP */}
       <Reveal delay={280}>
         <div style={{ marginTop: 24 }}>
           <SubmissionHeatmap activityHistory={data?.activityHistory} />

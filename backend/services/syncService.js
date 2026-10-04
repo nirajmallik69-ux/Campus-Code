@@ -2,12 +2,14 @@ const LeetCodeStats = require("../models/LeetCodeStats");
 const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
+const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const User = require("../models/User");
 const UserActivity = require("../models/UserActivity");
 const { getLeetCodeUserData } = require("./leetcodeService");
 const { getCodeforcesUserData } = require("./codeforcesService");
 const { getHackerRankUserData } = require("./hackerrankService");
 const { getCodeChefUserData } = require("./codechefService");
+const { getGeeksforGeeksUserData } = require("./geeksforgeeksService");
 
 // 2 hours freshness duration
 const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 1000;
@@ -324,6 +326,73 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
 };
 
 /*
+    Sync one student's GeeksforGeeks stats.
+*/
+const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) => {
+    const username = statsDoc.geeksforgeeksUsername;
+    if (!username) return { status: "skipped-no-handle" };
+
+    if (!force && statsDoc.lastUpdated) {
+        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+        if (age < CACHE_DURATION) {
+            return {
+                userId: statsDoc.userId,
+                username,
+                platform: "geeksforgeeks",
+                status: "skipped-cached"
+            };
+        }
+    }
+
+    try {
+        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
+        const prevPoints = statsDoc.geeksforgeeksPoints || 0;
+        const prevSolved = statsDoc.totalSolved || 0;
+
+        const data = await getGeeksforGeeksUserData(username);
+
+        statsDoc.totalSolved = data.totalSolved;
+        statsDoc.basicSolved = data.basicSolved;
+        statsDoc.easySolved = data.easySolved;
+        statsDoc.mediumSolved = data.mediumSolved;
+        statsDoc.hardSolved = data.hardSolved;
+        statsDoc.geeksforgeeksPoints = data.geeksforgeeksPoints;
+        statsDoc.codingScore = data.codingScore;
+        statsDoc.instituteRank = data.instituteRank;
+        statsDoc.currentStreak = data.currentStreak;
+        statsDoc.maxStreak = data.maxStreak;
+        statsDoc.lastUpdated = new Date();
+
+        await statsDoc.save();
+
+        const pointsDelta = (statsDoc.geeksforgeeksPoints || 0) - prevPoints;
+        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
+        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
+            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
+        }
+
+        return {
+            userId: statsDoc.userId,
+            username,
+            platform: "geeksforgeeks",
+            status: "synced",
+            points: statsDoc.geeksforgeeksPoints
+        };
+    } catch (error) {
+        statsDoc.lastUpdated = new Date();
+        await statsDoc.save().catch(() => {});
+
+        return {
+            userId: statsDoc.userId,
+            username,
+            platform: "geeksforgeeks",
+            status: "failed",
+            error: error.message
+        };
+    }
+};
+
+/*
     Sync all connected platforms for a student.
 */
 const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
@@ -366,6 +435,15 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
             cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
         }
         results.push(await syncStudentCodeChefStats(cc, { force }));
+    }
+
+    // GeeksforGeeks
+    if (user.geeksforgeeksUsername) {
+        let gfg = await GeeksforGeeksStats.findOne({ userId });
+        if (!gfg) {
+            gfg = await GeeksforGeeksStats.create({ userId, geeksforgeeksUsername: user.geeksforgeeksUsername });
+        }
+        results.push(await syncStudentGeeksforGeeksStats(gfg, { force }));
     }
 
     return results;
@@ -435,19 +513,28 @@ const syncAllStudents = async ({ force = false } = {}) => {
                 { upsert: true }
             );
         }
+        if (student.geeksforgeeksUsername) {
+            await GeeksforGeeksStats.updateOne(
+                { userId: student._id },
+                { $setOnInsert: { userId: student._id }, $set: { geeksforgeeksUsername: student.geeksforgeeksUsername } },
+                { upsert: true }
+            );
+        }
     }
 
     const lcDocs = await LeetCodeStats.find({});
     const cfDocs = await CodeforcesStats.find({});
     const hrDocs = await HackerRankStats.find({});
     const ccDocs = await CodeChefStats.find({});
+    const gfgDocs = await GeeksforGeeksStats.find({});
 
     const lcResults = await runInGroups(lcDocs, syncStudentStats, { force, concurrency: 2, delayMs: 800 });
     const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800 });
     const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force, concurrency: 2, delayMs: 800 });
     const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force, concurrency: 2, delayMs: 800 });
+    const gfgResults = await runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force, concurrency: 2, delayMs: 800 });
 
-    const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults];
+    const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
 
     return {
         summary: summarize(allResults),
@@ -474,19 +561,21 @@ const syncStaleStudentsChunk = async () => {
         ]
     };
 
-    const [lcDocs, cfDocs, hrDocs, ccDocs] = await Promise.all([
+    const [lcDocs, cfDocs, hrDocs, ccDocs, gfgDocs] = await Promise.all([
         LeetCodeStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
         CodeforcesStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
         HackerRankStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
-        CodeChefStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
+        CodeChefStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
+        GeeksforGeeksStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
     ]);
 
     const lcResults = await runInGroups(lcDocs, syncStudentStats, { force: true, concurrency, delayMs });
     const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs });
     const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force: true, concurrency, delayMs });
     const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force: true, concurrency, delayMs });
+    const gfgResults = await runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force: true, concurrency, delayMs });
 
-    const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults];
+    const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
 
     return {
         summary: summarize(allResults),
@@ -499,6 +588,7 @@ module.exports = {
     syncStudentCodeforcesStats,
     syncStudentHackerRankStats,
     syncStudentCodeChefStats,
+    syncStudentGeeksforGeeksStats,
     syncStudentAllPlatforms,
     syncAllStudents,
     syncStaleStudentsChunk,
