@@ -4,7 +4,6 @@
 
 .heatmap-card {
   position: relative;
-  overflow: hidden;
   border-radius: var(--radius-lg, 12px);
   background: var(--surface, #ffffff);
   border: 1px solid var(--border, #e3e6ea);
@@ -92,6 +91,9 @@
 
 .heatmap-svg {
   display: block;
+  width: 100%;
+  min-width: 740px;
+  height: auto;
   user-select: none;
 }
 

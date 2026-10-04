@@ -180,8 +180,12 @@ export default function SubmissionHeatmap({ activityHistory = [], title = "Submi
     const cardRect = cardRef.current.getBoundingClientRect();
     const cellRect = e.currentTarget.getBoundingClientRect();
 
+    const rawX = cellRect.left - cardRect.left + cellRect.width / 2;
+    // Keep tooltip safely inside card horizontal boundaries
+    const clampedX = Math.max(85, Math.min(cardRect.width - 85, rawX));
+
     setTooltip({
-      x: cellRect.left - cardRect.left + cellRect.width / 2,
+      x: clampedX,
       y: cellRect.top - cardRect.top,
       date: cell.dateStr,
       points: cell.points,
@@ -233,8 +237,7 @@ export default function SubmissionHeatmap({ activityHistory = [], title = "Submi
       <div className="heatmap-scroll-container" ref={scrollRef}>
         <svg
           className="heatmap-svg"
-          width={totalSvgWidth}
-          height={totalSvgHeight}
+          viewBox={`0 0 ${totalSvgWidth} ${totalSvgHeight}`}
           role="img"
           aria-label="Submission Activity Heatmap"
         >
