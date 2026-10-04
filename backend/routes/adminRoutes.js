@@ -704,23 +704,22 @@ router.post(
 router.get(
     "/audit-log",
     asyncHandler(async (req, res) => {
+        // Automatically prune collection to retain only the latest 10 logs in database
+        await AuditLog.pruneOldLogs(10);
 
-        const page = Math.max(1, Number(req.query.page) || 1);
-        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
-
+        const limit = 10;
         const [entries, total] = await Promise.all([
             AuditLog.find({})
                 .sort({ createdAt: -1 })
-                .skip((page - 1) * limit)
                 .limit(limit),
             AuditLog.countDocuments({})
         ]);
 
         return res.json({
-            page,
+            page: 1,
             limit,
             total,
-            totalPages: Math.ceil(total / limit),
+            totalPages: 1,
             entries
         });
     })

@@ -61,4 +61,26 @@ const auditLogSchema = new mongoose.Schema(
     }
 );
 
+// Automatically prune older audit logs to retain only the newest N (default: 10)
+auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 10) {
+    try {
+        const logsToKeep = await this.find({})
+            .sort({ createdAt: -1 })
+            .limit(maxKeep)
+            .select("_id");
+
+        if (logsToKeep.length >= maxKeep) {
+            const keepIds = logsToKeep.map((doc) => doc._id);
+            await this.deleteMany({ _id: { $nin: keepIds } });
+        }
+    } catch (err) {
+        console.error("[AuditLog] Failed to prune old audit logs:", err.message);
+    }
+};
+
+// Prune on every new log creation
+auditLogSchema.post("save", function () {
+    this.constructor.pruneOldLogs(10).catch(() => {});
+});
+
 module.exports = mongoose.model("AuditLog", auditLogSchema);
