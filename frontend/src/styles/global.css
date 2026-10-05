@@ -3033,8 +3033,79 @@ img {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-overlay {
+  .splash-overlay,
+  .nav-splash-overlay {
     display: none !important;
   }
+}
+
+/* ==========================================================
+   NAVIGATION SPLASH SCREEN / TYPEWRITER ANIMATION (FOOTER LINKS)
+   ========================================================== */
+
+.nav-splash-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 9999999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.nav-splash-overlay.nav-splash-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-splash-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+}
+
+.nav-splash-text {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 8vw, 5.25rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.nav-splash-regular {
+  color: var(--text-primary);
+}
+
+.nav-splash-accent {
+  color: var(--accent);
+  transition: color 0.2s ease;
+}
+
+.nav-splash-cursor {
+  display: inline-block;
+  width: 0.08em;
+  height: 0.95em;
+  background-color: var(--accent);
+  margin-left: 0.12em;
+  vertical-align: middle;
+  border-radius: 2px;
+  animation: navSplashBlink 0.75s ease-in-out infinite;
+}
+
+@keyframes navSplashBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
 }
 

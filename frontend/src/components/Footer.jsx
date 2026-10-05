@@ -1,4 +1,5 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useNavigationSplash } from "../context/NavigationSplashContext";
 
 const FOOTER_COLUMNS = [
   {
@@ -20,11 +21,21 @@ const FOOTER_COLUMNS = [
 
 export default function Footer() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { triggerSplash } = useNavigationSplash() || {};
 
-  const handleLinkClick = (to) => {
+  const handleLinkClick = (e, link) => {
+    e.preventDefault();
+    const { to, label } = link;
+
     const isReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+    // Trigger splash screen with typewriter animation for the link's title
+    if (triggerSplash && !isReducedMotion) {
+      triggerSplash(label, 2000);
+    }
 
     if (location.pathname === to) {
       window.scrollTo({
@@ -33,6 +44,7 @@ export default function Footer() {
         behavior: isReducedMotion ? "auto" : "smooth"
       });
     } else {
+      navigate(to);
       window.scrollTo({
         top: 0,
         left: 0,
@@ -51,7 +63,7 @@ export default function Footer() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={() => handleLinkClick(link.to)}
+                onClick={(e) => handleLinkClick(e, link)}
               >
                 {link.label}
               </Link>

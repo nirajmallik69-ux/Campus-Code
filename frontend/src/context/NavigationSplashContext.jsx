@@ -1,0 +1,47 @@
+import { createContext, useContext, useState, useCallback, useRef } from "react";
+
+const NavigationSplashContext = createContext(null);
+
+export function NavigationSplashProvider({ children }) {
+  const [splashState, setSplashState] = useState(null); // { text, fading: boolean }
+  const timersRef = useRef([]);
+
+  const clearTimers = () => {
+    timersRef.current.forEach((t) => clearTimeout(t));
+    timersRef.current = [];
+  };
+
+  const triggerSplash = useCallback((text, duration = 2000) => {
+    clearTimers();
+
+    // Lock background scroll
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    setSplashState({ text, fading: false });
+
+    // Begin fade out at duration - 400ms (1.6s for 2s duration)
+    const fadeTimer = setTimeout(() => {
+      setSplashState((prev) => (prev ? { ...prev, fading: true } : null));
+    }, Math.max(duration - 400, 1000));
+    timersRef.current.push(fadeTimer);
+
+    // Completely dismiss splash after duration (2s)
+    const endTimer = setTimeout(() => {
+      setSplashState(null);
+      document.body.style.overflow = originalOverflow;
+    }, duration);
+    timersRef.current.push(endTimer);
+  }, []);
+
+  return (
+    <NavigationSplashContext.Provider value={{ triggerSplash, splashState }}>
+      {children}
+    </NavigationSplashContext.Provider>
+  );
+}
+
+export function useNavigationSplash() {
+  const ctx = useContext(NavigationSplashContext);
+  return ctx;
+}

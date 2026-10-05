@@ -3,6 +3,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
 import SplashScreen from "./components/SplashScreen";
+import NavigationSplashOverlay from "./components/NavigationSplashOverlay";
 import ProtectedRoute, { AdminRoute, GuestOnlyRoute, OnboardingRoute } from "./components/ProtectedRoute";
 
 import Home from "./pages/Home";
@@ -26,6 +27,7 @@ export default function App() {
       <SmoothCursor />
       <TerrainErosionCarve fullScreen />
       <SplashScreen />
+      <NavigationSplashOverlay />
       <ScrollToTop />
       <Navbar />
 
