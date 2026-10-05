@@ -3246,7 +3246,26 @@ img {
     padding: 10px 12px;
     font-size: 13px;
   }
+
+  /* Navigation splash screen font scaling on phones */
+  .nav-splash-container {
+    width: 100vw;
+    max-width: 100vw;
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
+
+  .nav-splash-text {
+    font-size: clamp(1.6rem, 6.8vw, 2.4rem);
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    max-width: 100%;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
 }
+
 
 
 
