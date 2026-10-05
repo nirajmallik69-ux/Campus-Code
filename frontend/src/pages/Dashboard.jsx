@@ -280,7 +280,7 @@ export default function Dashboard() {
                 <strong style={{ fontSize: 16 }}>Danger Zone</strong>
               </div>
               <p className="text-secondary" style={{ fontSize: 13.5, marginTop: 6, lineHeight: 1.5 }}>
-                Permanently delete your account. This will completely erase your profile, all connected platform statistics (LeetCode, Codeforces, HackerRank, CodeChef), your campus ranking, and delete your profile picture from Cloudinary. This action is irreversible.
+                Permanently delete your account. This will completely erase your profile, all connected platform statistics (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks), your campus ranking, and delete your profile picture from Cloudinary. This action is irreversible.
               </p>
             </div>
             <Button
@@ -301,7 +301,7 @@ export default function Dashboard() {
         icon={<AnimatedCryingEmoji size={72} />}
         centered
         title="Delete Your Account Permanently?"
-        description="Are you absolutely sure you want to delete your Campus Code account? This action cannot be undone. All your scores, ranking, stats across LeetCode, Codeforces, HackerRank, and CodeChef, active sessions, and profile picture on Cloudinary will be permanently removed."
+        description="Are you absolutely sure you want to delete your Campus Code account? This action cannot be undone. All your scores, ranking, stats across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks, active sessions, and profile picture on Cloudinary will be permanently removed."
         confirmLabel="Yes, Delete My Account"
         cancelLabel="Keep Account"
         danger

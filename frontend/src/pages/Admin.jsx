@@ -463,7 +463,7 @@ export default function Admin() {
       <ConfirmDialog
         open={yearProgressionOpen}
         title="Run year progression now?"
-        description="Promotes Year 1-3 students whose year hasn't been changed in over a year, and permanently deletes Year 4 students one year after they became Year 4 (graduation). This normally runs automatically once a day - this button runs it immediately instead. Deletions are permanent and cannot be undone."
+        description="Advances Year 1–3 students to their next academic year and permanently removes Year 4 graduates. Students registered within the past 2 months (60 days) or whose year changed within the past 2–3 months (90 days) are automatically protected and skipped. This runs automatically on August 10 each year — this button forces an immediate run."
         confirmLabel="Run Now"
         danger
         loading={yearProgressionRunning}

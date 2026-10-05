@@ -153,7 +153,7 @@ const FEATURES = [
     icon: RefreshCw,
     index: "02",
     title: "Synced automatically, not scraped live",
-    body: "Stats refresh from LeetCode on a set schedule, so rankings stay accurate without hammering LeetCode's own servers — nothing for students to click.",
+    body: "Stats refresh across all platforms on a set schedule, keeping rankings accurate without hitting third-party rate limits — nothing for students to configure.",
     visual: (
       <div className="card sync-panel" style={{ maxWidth: 280 }}>
         <RefreshCw size={26} color="var(--accent)" className="sync-icon-pulse" />
@@ -197,7 +197,7 @@ export default function Home() {
               <span style={{ color: "var(--accent)" }}>Climb.</span>
             </h1>
             <p className="hero-subtitle">
-              Every registered student's LeetCode progress, tracked in one place and ranked
+              Every registered student's competitive coding progress across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks, tracked in one place and ranked
               campus-wide. Solve problems, sync your stats, and see exactly where you stand
               against everyone else on campus.
             </p>
@@ -249,17 +249,17 @@ export default function Home() {
           <div className="contrast-section">
             <div className="contrast-panel is-problem">
               <div className="contrast-kicker">The old way</div>
-              <h3>Progress scattered across everyone's own LeetCode profile</h3>
+              <h3>Progress scattered across disconnected coding profiles</h3>
               <p>
-                No shared view of who's actually solving problems, no sense of where you stand
-                against your own classmates, and no reason to keep climbing once the habit fades.
+                No shared view of who's actually solving problems, no unified sense of where you stand
+                against your classmates, and no single place to track effort across different coding judges.
               </p>
             </div>
             <div className="contrast-panel is-solution">
               <div className="contrast-kicker">With Campus Code</div>
               <h3>One live leaderboard, ranked campus-wide and by year</h3>
               <p>
-                Every registered student's stats in one place, refreshed automatically, scored by
+                Every registered student's stats across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks in one place, scored by
                 difficulty — so effort is visible and rank is something worth checking back for.
               </p>
             </div>

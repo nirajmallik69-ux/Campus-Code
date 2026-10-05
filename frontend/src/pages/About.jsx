@@ -39,7 +39,7 @@ export default function About() {
         <h1>What is Campus Code?</h1>
         <p>
           Campus Code is Silicon University's competitive coding leaderboard. It tracks registered students'
-          progress across LeetCode, Codeforces, HackerRank, and CodeChef, combining them into live campus-wide and
+          progress across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks, combining them into live campus-wide and
           year-wise rankings — by composite points, by platform, and head-to-head.
         </p>
       </div>
@@ -50,7 +50,7 @@ export default function About() {
           <div>
             <strong>Points that reward difficulty</strong>
             <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-              Easy problems are worth 1 point, Medium 2, and Hard 3 across LeetCode, Codeforces, HackerRank, and CodeChef.
+              Easy problems are worth 1 point, Medium 2, and Hard 3 across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks (basic/school problems award 0 points).
             </p>
           </div>
         </div>

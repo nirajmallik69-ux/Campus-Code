@@ -53,11 +53,11 @@ export default function Terms() {
           <li>Your current academic year (Year 1 to Year 4)</li>
           <li>Your registered academic branch (e.g., Computer Science and Engineering, EEE, VLSI, ECE, IMCA, MCA)</li>
           <li>A valid WhatsApp contact number for university coding communications</li>
-          <li>At least one valid coding profile handle: LeetCode, Codeforces, HackerRank, or CodeChef</li>
+          <li>At least one valid coding profile handle: LeetCode, Codeforces, HackerRank, CodeChef, or GeeksforGeeks</li>
         </ul>
         <p style={{ marginTop: 12 }}>
           <strong>Locked Fields & Competitive Integrity Policy:</strong><br />
-          To prevent leaderboard manipulation, score forging, or account swapping, your <strong>institutional email address, SIC ID, and linked coding handles (LeetCode, Codeforces, HackerRank, CodeChef)</strong> are permanently locked to your account once submitted.
+          To prevent leaderboard manipulation, score forging, or account swapping, your <strong>institutional email address, SIC ID, and linked coding handles (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks)</strong> are permanently locked to your account once submitted.
           You cannot change or unlink these handles on your own. If a correction is genuinely required (e.g. typographical error upon initial registration), you must contact a platform administrator with verification.
         </p>
       </Section>
@@ -121,7 +121,7 @@ export default function Terms() {
           <li><strong>Hard Problems:</strong> 3 points each</li>
         </ul>
         <p>
-          Your composite score combines solved problems across your connected profiles (LeetCode, Codeforces, HackerRank, CodeChef).
+          Your composite score combines solved problems across your connected profiles (LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks; basic/school questions on GeeksforGeeks are excluded).
           We do not sell, rent, or monetize your personal data, nor is it ever shared with third-party advertisers.
         </p>
       </Section>
@@ -141,7 +141,7 @@ export default function Terms() {
       <Section title="7. Third-party platform services">
         <p>Operating Campus Code relies on limited interactions with external services:</p>
         <ul>
-          <li><strong>LeetCode, Codeforces, HackerRank & CodeChef</strong> — public API queries and profile endpoints to retrieve public problem solve statistics.</li>
+          <li><strong>LeetCode, Codeforces, HackerRank, CodeChef & GeeksforGeeks</strong> — public API queries and profile endpoints to retrieve public problem solve statistics.</li>
           <li><strong>Cloudinary</strong> — secure storage and optimization of optional profile avatars.</li>
           <li><strong>Brevo / Nodemailer</strong> — delivery of transactional OTP authentication emails.</li>
           <li><strong>MongoDB Atlas & Render</strong> — encrypted database storage and web application hosting.</li>
@@ -169,18 +169,20 @@ export default function Terms() {
         </p>
       </Section>
 
-      <Section title="10. Data retention and graduation policy">
+      <Section title="10. Academic progression and graduation policy">
         <p style={{ color: "var(--text-primary)", fontWeight: 600 }}>
-          Notice regarding automated graduation cleanup:
+          Annual Academic Session Progression & Graduation:
         </p>
         <p>
-          Your academic year advances automatically on a 365-day schedule. 
-          <strong>
-            Approximately one year after reaching Year 4 (completion of your degree), your account and all associated data — including cached statistics, solve histories, and profile media — will be permanently and irreversibly removed from Campus Code.
-          </strong>
+          In alignment with Silicon University's academic calendar, automated academic year progression takes place on <strong>August 10</strong> each year:
         </p>
+        <ul>
+          <li><strong>Automatic Promotion:</strong> Students in Years 1 through 3 automatically advance to their next academic year.</li>
+          <li><strong>Recent Changes Protected:</strong> Students who registered within the past 2 months (60 days), or whose academic year was updated within the past 2–3 months (90 days), are exempt from automated advancement during that cycle.</li>
+          <li><strong>Graduation & Account Removal:</strong> Students reaching degree completion (Year 4) graduate upon the next annual cycle, and their account data — including cached statistics, solve histories, and profile media — will be permanently and irreversibly removed to keep active leaderboards accurate.</li>
+        </ul>
         <p>
-          This automated process ensures that leaderboards remain focused on active students and adheres to strict data minimization principles.
+          This automated process ensures that campus leaderboards remain focused on active students and adheres to strict data minimization principles.
         </p>
       </Section>
 
@@ -197,7 +199,7 @@ export default function Terms() {
       <Section title="12. Disclaimers">
         <ul>
           <li>
-            <strong>Independent Platform:</strong> Campus Code is an independent student initiative developed by the SWITCH club. It is not officially endorsed by, partnered with, or sponsored by LeetCode LLC, Codeforces, HackerRank, or CodeChef.
+            <strong>Independent Platform:</strong> Campus Code is an independent student initiative developed by the SWITCH club. It is not officially endorsed by, partnered with, or sponsored by LeetCode LLC, Codeforces, HackerRank, CodeChef, or GeeksforGeeks.
           </li>
           <li>
             <strong>As-Is Provision:</strong> The Platform is provided on an "as is" and "as available" basis without express or implied warranties of 100% uninterrupted uptime.
