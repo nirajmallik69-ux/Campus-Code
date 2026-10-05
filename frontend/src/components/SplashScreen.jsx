@@ -25,9 +25,9 @@ function shouldShowSplash() {
 
 // Visual definition of each logo element cropped from the brand mark
 // Normalized on the native 608 x 137 canvas coordinates:
+// Note: "Ca" is kept as one unified element because their stylized typographic curves overlap and connect.
 const LOGO_ELEMENTS = [
-  { id: "c1", file: "l_0_c.png", left: 10, top: 2, width: 56, height: 72, label: "C" },
-  { id: "a", file: "l_1_a.png", left: 66, top: 27, width: 45, height: 53, label: "a" },
+  { id: "ca", file: "l_0_ca.png", left: 10, top: 2, width: 101, height: 78, label: "Ca" },
   { id: "m", file: "l_2_m.png", left: 117, top: 26, width: 77, height: 53, label: "m" },
   { id: "p", file: "l_3_p.png", left: 200, top: 27, width: 53, height: 68, label: "p" },
   { id: "u", file: "l_4_u.png", left: 255, top: 28, width: 50, height: 52, label: "u" },
