@@ -20,10 +20,10 @@ export function NavigationSplashProvider({ children }) {
 
     setSplashState({ text, fading: false });
 
-    // Begin fade out at duration - 400ms (1.6s for 2s duration)
+    // Begin ease fade away 600ms before unmount (at 1400ms for a 2000ms duration)
     const fadeTimer = setTimeout(() => {
       setSplashState((prev) => (prev ? { ...prev, fading: true } : null));
-    }, Math.max(duration - 400, 1000));
+    }, Math.max(duration - 600, 1000));
     timersRef.current.push(fadeTimer);
 
     // Completely dismiss splash after duration (2s)

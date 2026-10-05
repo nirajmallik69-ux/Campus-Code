@@ -3040,7 +3040,7 @@ img {
 }
 
 /* ==========================================================
-   NAVIGATION SPLASH SCREEN / TYPEWRITER ANIMATION (FOOTER LINKS)
+   NAVIGATION SPLASH SCREEN / SLIDE & EASE FADE (FOOTER LINKS)
    ========================================================== */
 
 .nav-splash-overlay {
@@ -3055,7 +3055,7 @@ img {
   background: var(--bg);
   opacity: 1;
   pointer-events: auto;
-  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.6s ease;
   user-select: none;
 }
 
@@ -3069,6 +3069,7 @@ img {
   align-items: center;
   justify-content: center;
   padding: 0 24px;
+  overflow: hidden;
 }
 
 .nav-splash-text {
@@ -3082,6 +3083,15 @@ img {
   line-height: 1.1;
   color: var(--text-primary);
   white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.nav-splash-text.nav-splash-text-slide {
+  animation: navSplashSlideIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nav-splash-text.nav-splash-text-fade {
+  animation: navSplashEaseFade 0.6s ease forwards;
 }
 
 .nav-splash-regular {
@@ -3090,22 +3100,27 @@ img {
 
 .nav-splash-accent {
   color: var(--accent);
-  transition: color 0.2s ease;
 }
 
-.nav-splash-cursor {
-  display: inline-block;
-  width: 0.08em;
-  height: 0.95em;
-  background-color: var(--accent);
-  margin-left: 0.12em;
-  vertical-align: middle;
-  border-radius: 2px;
-  animation: navSplashBlink 0.75s ease-in-out infinite;
+@keyframes navSplashSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-@keyframes navSplashBlink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
+@keyframes navSplashEaseFade {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.98);
+  }
 }
 
