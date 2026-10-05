@@ -2993,30 +2993,26 @@ img {
   pointer-events: none;
 }
 
-.splash-content {
-  display: inline-flex;
+.splash-logo-container {
+  position: relative;
+  width: min(90vw, 620px);
+  aspect-ratio: 608 / 137;
+  display: flex;
   align-items: center;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1;
+  justify-content: center;
 }
 
-.splash-letter {
-  display: inline-block;
-  color: var(--text-primary);
+.splash-logo-piece {
+  position: absolute;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
   opacity: 1;
   transform: translate3d(0, 0, 0);
   filter: blur(0px);
-  animation: splashLetterFade 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation: splashLetterFade 0.65s cubic-bezier(0.25, 1, 0.5, 1) forwards;
   animation-delay: var(--delay);
   will-change: transform, opacity, filter;
-}
-
-.splash-letter.splash-letter-accent {
-  color: var(--accent);
 }
 
 @keyframes splashLetterFade {
