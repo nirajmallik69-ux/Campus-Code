@@ -11,7 +11,7 @@ function Section({ id, title, children }) {
 
 export default function Terms() {
   return (
-    <div className="page container" style={{ maxWidth: 760, margin: "0 auto" }}>
+    <div className="page container terms-page" style={{ maxWidth: 760, margin: "0 auto" }}>
       <div className="page-header">
         <span className="eyebrow">Legal</span>
         <h1>Terms & Conditions and Registration Agreement</h1>
@@ -63,47 +63,49 @@ export default function Terms() {
       </Section>
 
       <Section title="4. What data we collect">
-        <table className="leaderboard-table" style={{ marginBottom: 0 }}>
-          <thead>
-            <tr>
-              <th>Data</th>
-              <th>Collected when</th>
-              <th>Purpose</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Institutional Email Address</td>
-              <td>Registration / Login</td>
-              <td>Passwordless OTP authentication and identity verification</td>
-            </tr>
-            <tr>
-              <td>Name, SIC ID, Year, Branch, WhatsApp</td>
-              <td>Profile Onboarding</td>
-              <td>Profile identity, batch filtering, and official club contact</td>
-            </tr>
-            <tr>
-              <td>Coding Handles (LeetCode, Codeforces, HackerRank, CodeChef)</td>
-              <td>Onboarding & Account Settings</td>
-              <td>Querying public competitive programming statistics</td>
-            </tr>
-            <tr>
-              <td>Solve Counts, Ratings, Difficulty Tiers, Points</td>
-              <td>Automated Recurring Sync</td>
-              <td>Calculating campus-wide and batch leaderboard rankings</td>
-            </tr>
-            <tr>
-              <td>Terms Acceptance Timestamp</td>
-              <td>Onboarding Completion</td>
-              <td>Legal compliance and audit record</td>
-            </tr>
-            <tr>
-              <td>Profile Picture (optional)</td>
-              <td>User Upload</td>
-              <td>Display on your public profile and leaderboard</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="table-responsive" style={{ margin: "0 -4px", padding: "0 4px", overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+          <table className="leaderboard-table terms-table" style={{ marginBottom: 0, minWidth: 480 }}>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Collected when</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Institutional Email Address</td>
+                <td>Registration / Login</td>
+                <td>Passwordless OTP authentication and identity verification</td>
+              </tr>
+              <tr>
+                <td>Name, SIC ID, Year, Branch, WhatsApp</td>
+                <td>Profile Onboarding</td>
+                <td>Profile identity, batch filtering, and official club contact</td>
+              </tr>
+              <tr>
+                <td>Coding Handles (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks)</td>
+                <td>Onboarding & Account Settings</td>
+                <td>Querying public competitive programming statistics</td>
+              </tr>
+              <tr>
+                <td>Solve Counts, Ratings, Difficulty Tiers, Points</td>
+                <td>Automated Recurring Sync</td>
+                <td>Calculating campus-wide and batch leaderboard rankings</td>
+              </tr>
+              <tr>
+                <td>Terms Acceptance Timestamp</td>
+                <td>Onboarding Completion</td>
+                <td>Legal compliance and audit record</td>
+              </tr>
+              <tr>
+                <td>Profile Picture (optional)</td>
+                <td>User Upload</td>
+                <td>Display on your public profile and leaderboard</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
         <p style={{ marginTop: 16 }}>
           We do not store passwords. Authentication is entirely passwordless using short-lived cryptographic one-time codes delivered to your institutional inbox.
         </p>

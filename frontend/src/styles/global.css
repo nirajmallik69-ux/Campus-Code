@@ -3120,3 +3120,70 @@ img {
   }
 }
 
+/* ==========================================================
+   TERMS & CONDITIONS — MOBILE RESPONSIVENESS (PHONES ONLY)
+   ========================================================== */
+
+@media (max-width: 640px) {
+  .terms-page {
+    padding-left: 16px;
+    padding-right: 16px;
+    overflow-x: hidden;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  .terms-page .page-header h1 {
+    font-size: 24px;
+    line-height: 1.25;
+    word-break: normal;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .terms-page section {
+    margin-bottom: 24px !important;
+  }
+
+  .terms-page section h2 {
+    font-size: 17px !important;
+    line-height: 1.35;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .terms-page section p,
+  .terms-page section ul,
+  .terms-page section li {
+    font-size: 14px !important;
+    line-height: 1.65;
+    word-break: normal;
+    overflow-wrap: break-word;
+  }
+
+  .terms-page ul {
+    padding-left: 20px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+  }
+
+  .terms-page li {
+    margin-bottom: 6px;
+  }
+
+  .terms-page .table-responsive {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    margin: 12px 0 !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .terms-page .terms-table th,
+  .terms-page .terms-table td {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+}
+
+
