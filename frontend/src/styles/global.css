@@ -887,12 +887,21 @@ img {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 19px;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.brand-logo-img {
+  height: 40px;
+  width: auto;
+  max-width: 210px;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.brand:hover .brand-logo-img {
+  transform: translateY(-1px);
+  opacity: 0.95;
 }
 
 .brand-text {
@@ -994,6 +1003,11 @@ img {
 @media (max-width: 860px) {
   .nav-logout-btn {
     display: none !important;
+  }
+
+  .brand-logo-img {
+    height: 34px;
+    max-width: 175px;
   }
 }
 

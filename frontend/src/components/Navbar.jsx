@@ -35,13 +35,12 @@ export default function Navbar() {
   return (
     <header className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
       <div className="navbar-inner">
-        <NavLink to="/" className="brand" onClick={closeMenu}>
-          <span className="brand-mark" aria-hidden="true">
-            C
-          </span>
-          <span className="brand-text">
-            Campus Code
-          </span>
+        <NavLink to="/" className="brand" onClick={closeMenu} aria-label="Campus Code Home">
+          <img
+            src="/campus-code-logo.png"
+            alt="Campus Code"
+            className="brand-logo-img"
+          />
         </NavLink>
 
         <nav className="nav-links">
