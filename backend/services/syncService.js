@@ -60,6 +60,7 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.leetcodePoints
         };
     } catch (error) {
+        console.error(`[Sync Failed] LeetCode for "${username}" (userId: ${statsDoc.userId}):`, error.message);
         statsDoc.lastUpdated = new Date();
         await statsDoc.save().catch(() => {});
 
@@ -116,6 +117,7 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.codeforcesPoints
         };
     } catch (error) {
+        console.error(`[Sync Failed] Codeforces for "${username}" (userId: ${statsDoc.userId}):`, error.message);
         statsDoc.lastUpdated = new Date();
         await statsDoc.save().catch(() => {});
 
@@ -170,6 +172,7 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.hackerrankPoints
         };
     } catch (error) {
+        console.error(`[Sync Failed] HackerRank for "${username}" (userId: ${statsDoc.userId}):`, error.message);
         statsDoc.lastUpdated = new Date();
         await statsDoc.save().catch(() => {});
 
@@ -227,6 +230,7 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.codechefPoints
         };
     } catch (error) {
+        console.error(`[Sync Failed] CodeChef for "${username}" (userId: ${statsDoc.userId}):`, error.message);
         statsDoc.lastUpdated = new Date();
         await statsDoc.save().catch(() => {});
 
@@ -282,6 +286,7 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
             points: statsDoc.geeksforgeeksPoints
         };
     } catch (error) {
+        console.error(`[Sync Failed] GeeksforGeeks for "${username}" (userId: ${statsDoc.userId}):`, error.message);
         statsDoc.lastUpdated = new Date();
         await statsDoc.save().catch(() => {});
 
@@ -439,9 +444,28 @@ const syncAllStudents = async ({ force = false } = {}) => {
 
     const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
 
+    const userMap = new Map(students.map((s) => [s._id.toString(), { name: s.name, sicId: s.sicId }]));
+    const failures = allResults
+        .filter((r) => r.status === "failed")
+        .map((f) => {
+            const u = userMap.get(f.userId?.toString());
+            return {
+                ...f,
+                studentName: u?.name || "Unknown",
+                sicId: u?.sicId || "N/A"
+            };
+        });
+
+    if (failures.length > 0) {
+        console.warn(`[Sync All] Completed with ${failures.length} failure(s):`);
+        failures.forEach((f) => {
+            console.warn(`  - [${f.platform.toUpperCase()}] ${f.studentName} (${f.sicId}) handle "${f.username}": ${f.error}`);
+        });
+    }
+
     return {
         summary: summarize(allResults),
-        failures: allResults.filter((r) => r.status === "failed")
+        failures
     };
 };
 

@@ -488,7 +488,8 @@ router.post(
         }
 
         // Sync all connected platforms
-        await syncStudentAllPlatforms(user._id, { force: true });
+        const syncResults = await syncStudentAllPlatforms(user._id, { force: true });
+        const failures = syncResults.filter((r) => r && r.status === "failed");
 
         // Retrieve fresh stats
         const [lcStats, cfStats, hrStats, ccStats, gfgStats] = await Promise.all([
@@ -513,7 +514,8 @@ router.post(
         ]);
 
         return res.json({
-            message: "Synced successfully!",
+            message: failures.length > 0 ? "Synced with some errors." : "Synced successfully!",
+            failures,
             user: {
                 name: user.name,
                 email: user.email,

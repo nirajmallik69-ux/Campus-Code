@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, GraduationCap, History } from "lucide-react";
+import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, GraduationCap, History, AlertTriangle } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
 import Avatar from "../components/Avatar";
 import Button from "../components/Button";
-import { ConfirmDialog } from "../components/Modal";
+import Modal, { ConfirmDialog } from "../components/Modal";
 import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
 import { generatePagination } from "../components/Leaderboard";
@@ -115,6 +115,8 @@ export default function Admin() {
   const [syncingId, setSyncingId] = useState(null);
   const [syncAllOpen, setSyncAllOpen] = useState(false);
   const [syncAllRunning, setSyncAllRunning] = useState(false);
+  const [syncFailures, setSyncFailures] = useState([]);
+  const [syncFailuresOpen, setSyncFailuresOpen] = useState(false);
 
   const [yearProgressionOpen, setYearProgressionOpen] = useState(false);
   const [yearProgressionRunning, setYearProgressionRunning] = useState(false);
@@ -170,22 +172,22 @@ export default function Admin() {
     try {
       const res = await adminApi.syncStudent(id);
       const results = res.results || {};
-      const anySuccess =
-        (res.result && res.result.status === "synced") ||
-        (results.leetcode && results.leetcode.status === "synced") ||
-        (results.codeforces && results.codeforces.status === "synced") ||
-        (results.hackerrank && results.hackerrank.status === "synced");
+      const platformEntries = [
+        { name: "LeetCode", res: results.leetcode },
+        { name: "Codeforces", res: results.codeforces },
+        { name: "HackerRank", res: results.hackerrank },
+        { name: "CodeChef", res: results.codechef },
+        { name: "GeeksforGeeks", res: results.geeksforgeeks }
+      ].filter((p) => p.res);
 
-      const anyError =
-        (results.leetcode && results.leetcode.error) ||
-        (results.codeforces && results.codeforces.error) ||
-        (results.hackerrank && results.hackerrank.error) ||
-        (res.result && res.result.error);
+      const failed = platformEntries.filter((p) => p.res.status === "failed" || p.res.error);
+      const synced = platformEntries.filter((p) => p.res.status === "synced");
 
-      if (anySuccess) {
+      if (failed.length > 0) {
+        const errors = failed.map((p) => `${p.name}: ${p.res.error || "failed"}`).join(" | ");
+        toast.error(`Sync error: ${errors}`);
+      } else if (synced.length > 0) {
         toast.success("Student synced across linked platforms.");
-      } else if (anyError) {
-        toast.error(`Sync error: ${anyError}`);
       } else {
         toast.info("All linked platforms are already up to date.");
       }
@@ -201,10 +203,19 @@ export default function Admin() {
   const handleSyncAll = async () => {
     setSyncAllRunning(true);
     try {
-      const { summary } = await adminApi.syncAll(true);
-      toast.success(
-        `Sync complete — ${summary.synced} synced, ${summary.skippedCached} cached, ${summary.failed} failed`
-      );
+      const { summary, failures = [] } = await adminApi.syncAll(true);
+      if (failures.length > 0) {
+        setSyncFailures(failures);
+        setSyncFailuresOpen(true);
+        toast.error(
+          `Sync completed with ${failures.length} failure(s) (${summary.synced} synced, ${summary.failed} failed)`
+        );
+      } else {
+        setSyncFailures([]);
+        toast.success(
+          `Sync complete — ${summary.synced} synced, ${summary.skippedCached} cached, 0 failed`
+        );
+      }
       loadList();
       loadStats();
     } catch (err) {
@@ -239,7 +250,16 @@ export default function Admin() {
           <span className="eyebrow">Admin</span>
           <h1>Campus Code control room</h1>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          {syncFailures.length > 0 && (
+            <Button
+              variant="secondary"
+              onClick={() => setSyncFailuresOpen(true)}
+              style={{ borderColor: "rgba(239, 68, 68, 0.4)", color: "var(--danger, #ef4444)" }}
+            >
+              <AlertTriangle size={16} /> Failures ({syncFailures.length})
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => setYearProgressionOpen(true)} disabled={yearProgressionRunning}>
             <GraduationCap size={16} /> Run Year Progression
           </Button>
@@ -470,6 +490,92 @@ export default function Admin() {
         onConfirm={handleRunYearProgression}
         onCancel={() => !yearProgressionRunning && setYearProgressionOpen(false)}
       />
+
+      <Modal open={syncFailuresOpen} onClose={() => setSyncFailuresOpen(false)}>
+        <div className="confirm-dialog-content" style={{ maxWidth: 620, width: "100%", textAlign: "left" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+            <div style={{
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              background: "rgba(239, 68, 68, 0.15)",
+              color: "var(--danger, #ef4444)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0
+            }}>
+              <AlertTriangle size={22} />
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 18 }}>Sync Failures ({syncFailures.length})</h3>
+              <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
+                The following account(s) encountered errors and could not be updated.
+              </p>
+            </div>
+          </div>
+
+          <div style={{
+            maxHeight: "360px",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 10,
+            margin: "16px 0",
+            paddingRight: 4
+          }}>
+            {syncFailures.map((f, idx) => (
+              <div
+                key={idx}
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: "8px",
+                  border: "1px solid rgba(239, 68, 68, 0.25)",
+                  background: "rgba(239, 68, 68, 0.05)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <strong style={{ fontSize: 14 }}>{f.studentName || "Student"}</strong>
+                    {f.sicId && f.sicId !== "N/A" && (
+                      <span className="badge" style={{ fontSize: 11, padding: "2px 6px" }}>
+                        {f.sicId}
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className="badge"
+                    style={{
+                      textTransform: "capitalize",
+                      fontWeight: 600,
+                      fontSize: 12,
+                      background: "rgba(255, 255, 255, 0.08)"
+                    }}
+                  >
+                    {f.platform}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13 }}>
+                  <span style={{ color: "var(--text-muted)" }}>Handle: </span>
+                  <code style={{ color: "var(--accent)", fontWeight: 600 }}>{f.username}</code>
+                </div>
+                <div style={{ fontSize: 12, color: "var(--danger, #f87171)", background: "rgba(0, 0, 0, 0.25)", padding: "6px 8px", borderRadius: "4px" }}>
+                  <strong>Reason: </strong>{f.error || "Failed to fetch profile stats"}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="modal-actions" style={{ justifyContent: "flex-end" }}>
+            <Button variant="secondary" onClick={() => setSyncFailuresOpen(false)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

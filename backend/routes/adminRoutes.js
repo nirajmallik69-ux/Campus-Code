@@ -728,7 +728,7 @@ router.post(
             actorId: req.user.userId,
             actorName: req.user.name || req.user.email,
             action: "sync_all",
-            details: { force, ...summary }
+            details: { force, ...summary, failures }
         });
 
         return res.json({

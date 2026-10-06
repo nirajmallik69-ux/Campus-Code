@@ -63,7 +63,14 @@ export default function Dashboard() {
     try {
       const result = await studentApi.sync();
       setData(result);
-      toast.success("Stats successfully synced!");
+      if (result?.failures && result.failures.length > 0) {
+        const failureDetails = result.failures
+          .map((f) => `${f.platform}: ${f.error || "failed"}`)
+          .join(" | ");
+        toast.error(`Sync finished with issues: ${failureDetails}`);
+      } else {
+        toast.success("Stats successfully synced!");
+      }
     } catch (err) {
       toast.error(friendlyErrorMessage(err, "Something went wrong while syncing your stats"));
     } finally {
