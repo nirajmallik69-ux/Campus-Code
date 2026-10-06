@@ -4,7 +4,6 @@ const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const User = require("../models/User");
-const UserActivity = require("../models/UserActivity");
 const { getLeetCodeUserData } = require("./leetcodeService");
 const { getCodeforcesUserData } = require("./codeforcesService");
 const { getHackerRankUserData } = require("./hackerrankService");
@@ -15,50 +14,6 @@ const { getGeeksforGeeksUserData } = require("./geeksforgeeksService");
 const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 1000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const getTodayDateString = () => {
-    // Current date in IST (UTC+5:30)
-    const istOffsetMs = 5.5 * 60 * 60 * 1000;
-    const istDate = new Date(Date.now() + istOffsetMs);
-    return istDate.toISOString().split("T")[0]; // "YYYY-MM-DD"
-};
-
-const recordUserActivity = async (userId, pointsDelta, solvedDelta = 0) => {
-    if (!userId || (pointsDelta <= 0 && solvedDelta <= 0)) return;
-
-    const date = getTodayDateString();
-
-    try {
-        await UserActivity.updateOne(
-            { userId, date },
-            {
-                $inc: {
-                    pointsGained: Math.max(0, pointsDelta),
-                    problemsSolved: Math.max(0, solvedDelta)
-                }
-            },
-            { upsert: true }
-        );
-    } catch (err) {
-        console.error(`[UserActivity] Failed to record activity for user ${userId}:`, err.message);
-    }
-};
-
-const sanitizeUserActivity = async (userId, totalPoints = 0, totalSolved = 0) => {
-    if (!userId || (totalPoints <= 0 && totalSolved <= 0)) return;
-
-    try {
-        // Purge any erroneous records where the student's lifetime total was logged as a single day's delta
-        await UserActivity.deleteMany({
-            userId,
-            $or: [
-                { pointsGained: { $gte: totalPoints }, problemsSolved: { $gte: totalSolved } }
-            ]
-        });
-    } catch (err) {
-        console.error(`[UserActivity] Failed to sanitize activity for user ${userId}:`, err.message);
-    }
-};
 
 /*
     Sync one student's LeetCode stats.
@@ -80,10 +35,6 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
-        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
-        const prevPoints = statsDoc.leetcodePoints || 0;
-        const prevSolved = statsDoc.totalSolved || 0;
-
         const data = await getLeetCodeUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -100,12 +51,6 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
-
-        const pointsDelta = (statsDoc.leetcodePoints || 0) - prevPoints;
-        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
-            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
-        }
 
         return {
             userId: statsDoc.userId,
@@ -148,10 +93,6 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
-        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
-        const prevPoints = statsDoc.codeforcesPoints || 0;
-        const prevSolved = statsDoc.totalSolved || 0;
-
         const data = await getCodeforcesUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -166,12 +107,6 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
-
-        const pointsDelta = (statsDoc.codeforcesPoints || 0) - prevPoints;
-        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
-            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
-        }
 
         return {
             userId: statsDoc.userId,
@@ -214,10 +149,6 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
-        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
-        const prevPoints = statsDoc.hackerrankPoints || 0;
-        const prevSolved = statsDoc.totalSolved || 0;
-
         const data = await getHackerRankUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -230,12 +161,6 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
-
-        const pointsDelta = (statsDoc.hackerrankPoints || 0) - prevPoints;
-        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
-            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
-        }
 
         return {
             userId: statsDoc.userId,
@@ -278,10 +203,6 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
     }
 
     try {
-        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
-        const prevPoints = statsDoc.codechefPoints || 0;
-        const prevSolved = statsDoc.totalSolved || 0;
-
         const data = await getCodeChefUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -297,12 +218,6 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
-
-        const pointsDelta = (statsDoc.codechefPoints || 0) - prevPoints;
-        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
-            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
-        }
 
         return {
             userId: statsDoc.userId,
@@ -345,10 +260,6 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
     }
 
     try {
-        const hadPreviousSync = Boolean(statsDoc.lastUpdated);
-        const prevPoints = statsDoc.geeksforgeeksPoints || 0;
-        const prevSolved = statsDoc.totalSolved || 0;
-
         const data = await getGeeksforGeeksUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -362,12 +273,6 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
-
-        const pointsDelta = (statsDoc.geeksforgeeksPoints || 0) - prevPoints;
-        const solvedDelta = (statsDoc.totalSolved || 0) - prevSolved;
-        if (hadPreviousSync && (pointsDelta > 0 || solvedDelta > 0)) {
-            await recordUserActivity(statsDoc.userId, pointsDelta, solvedDelta);
-        }
 
         return {
             userId: statsDoc.userId,
@@ -590,8 +495,5 @@ module.exports = {
     syncStudentAllPlatforms,
     syncAllStudents,
     syncStaleStudentsChunk,
-    recordUserActivity,
-    sanitizeUserActivity,
-    getTodayDateString,
     CACHE_DURATION
 };

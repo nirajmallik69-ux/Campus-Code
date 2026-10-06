@@ -8,7 +8,6 @@ const RefreshToken = require("../models/RefreshToken");
 const cloudinary = require("../config/cloudinary");
 
 const OTP = require("../models/OTP");
-const UserActivity = require("../models/UserActivity");
 
 /**
  * Extracts a Cloudinary public_id from a user document or profile picture URL.
@@ -112,7 +111,6 @@ const permanentlyDeleteStudent = async (userOrId) => {
             ]
         }),
         RefreshToken.deleteMany({ userId: user._id }),
-        UserActivity.deleteMany({ userId: user._id }),
         User.deleteOne({ _id: user._id })
     ];
 

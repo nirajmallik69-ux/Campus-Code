@@ -9,7 +9,6 @@ import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import Button from "../components/Button";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
-import SubmissionHeatmap from "../components/SubmissionHeatmap";
 import {
   formatNumber,
   formatOrdinalRank,
@@ -475,13 +474,6 @@ export default function PublicStudent() {
           </div>
         </Reveal>
       </div>
-
-      {/* 6. SUBMISSION HEATMAP */}
-      <Reveal delay={280}>
-        <div style={{ marginTop: 24 }}>
-          <SubmissionHeatmap activityHistory={data?.activityHistory} />
-        </div>
-      </Reveal>
     </div>
   );
 }

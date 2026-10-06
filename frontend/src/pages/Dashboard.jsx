@@ -14,7 +14,6 @@ import { ConfirmDialog } from "../components/Modal";
 import AnimatedCryingEmoji from "../components/AnimatedCryingEmoji";
 import { useToast } from "../context/ToastContext";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
-import SubmissionHeatmap from "../components/SubmissionHeatmap";
 
 function ProgressBar({ targetPct, color }) {
   // Starts at 0 and animates up to the real value just after mount,
@@ -262,12 +261,6 @@ export default function Dashboard() {
               <span>Sync</span>
             </Button>
           </div>
-        </div>
-      </Reveal>
-
-      <Reveal delay={150}>
-        <div style={{ marginTop: 24 }}>
-          <SubmissionHeatmap activityHistory={data?.activityHistory} />
         </div>
       </Reveal>
 
