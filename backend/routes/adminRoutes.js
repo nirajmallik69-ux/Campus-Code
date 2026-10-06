@@ -40,6 +40,7 @@ const {
     syncStudentHackerRankStats,
     syncStudentCodeChefStats,
     syncStudentGeeksforGeeksStats,
+    syncStudentAllPlatforms,
     syncAllStudents
 } = require("../services/syncService");
 
@@ -635,76 +636,19 @@ router.post(
             });
         }
 
-        let lcResult = null;
-        if (user.leetcodeUsername) {
-            let stats = await LeetCodeStats.findOne({ userId: user._id });
-            if (!stats) {
-                stats = await LeetCodeStats.create({
-                    userId: user._id,
-                    leetcodeUsername: user.leetcodeUsername
-                });
-            }
-            lcResult = await syncStudentStats(stats, { force: true });
-        }
-
-        let cfResult = null;
-        if (user.codeforcesUsername) {
-            let cfStats = await CodeforcesStats.findOne({ userId: user._id });
-            if (!cfStats) {
-                cfStats = await CodeforcesStats.create({
-                    userId: user._id,
-                    codeforcesUsername: user.codeforcesUsername
-                });
-            }
-            cfResult = await syncStudentCodeforcesStats(cfStats, { force: true });
-        }
-
-        let hrResult = null;
-        if (user.hackerrankUsername) {
-            let hrStats = await HackerRankStats.findOne({ userId: user._id });
-            if (!hrStats) {
-                hrStats = await HackerRankStats.create({
-                    userId: user._id,
-                    hackerrankUsername: user.hackerrankUsername
-                });
-            }
-            hrResult = await syncStudentHackerRankStats(hrStats, { force: true });
-        }
-
-        let ccResult = null;
-        if (user.codechefUsername) {
-            let ccStats = await CodeChefStats.findOne({ userId: user._id });
-            if (!ccStats) {
-                ccStats = await CodeChefStats.create({
-                    userId: user._id,
-                    codechefUsername: user.codechefUsername
-                });
-            }
-            ccResult = await syncStudentCodeChefStats(ccStats, { force: true });
-        }
-
-        let gfgResult = null;
-        if (user.geeksforgeeksUsername) {
-            let gfgStats = await GeeksforGeeksStats.findOne({ userId: user._id });
-            if (!gfgStats) {
-                gfgStats = await GeeksforGeeksStats.create({
-                    userId: user._id,
-                    geeksforgeeksUsername: user.geeksforgeeksUsername
-                });
-            }
-            gfgResult = await syncStudentGeeksforGeeksStats(gfgStats, { force: true });
-        }
+        const syncResults = await syncStudentAllPlatforms(user._id, { force: true });
+        const results = {
+            leetcode: syncResults.find((r) => r.platform === "leetcode") || null,
+            codeforces: syncResults.find((r) => r.platform === "codeforces") || null,
+            hackerrank: syncResults.find((r) => r.platform === "hackerrank") || null,
+            codechef: syncResults.find((r) => r.platform === "codechef") || null,
+            geeksforgeeks: syncResults.find((r) => r.platform === "geeksforgeeks") || null
+        };
 
         return res.json({
             message: "Sync attempted across linked platforms.",
-            result: lcResult || cfResult || hrResult || ccResult || gfgResult || { status: "skipped-no-handles" },
-            results: {
-                leetcode: lcResult,
-                codeforces: cfResult,
-                hackerrank: hrResult,
-                codechef: ccResult,
-                geeksforgeeks: gfgResult
-            }
+            result: syncResults[0] || { status: "skipped-no-handles" },
+            results
         });
     })
 );

@@ -19,22 +19,23 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     Sync one student's LeetCode stats.
 */
 const syncStudentStats = async (statsDoc, { force = false } = {}) => {
-    const username = statsDoc.leetcodeUsername;
-    if (!username) return { status: "skipped-no-handle" };
-
-    if (!force && statsDoc.lastUpdated) {
-        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
-        if (age < CACHE_DURATION) {
-            return {
-                userId: statsDoc.userId,
-                username,
-                platform: "leetcode",
-                status: "skipped-cached"
-            };
-        }
-    }
-
     try {
+        if (!statsDoc) return { status: "skipped-no-handle" };
+        const username = statsDoc.leetcodeUsername;
+        if (!username) return { status: "skipped-no-handle" };
+
+        if (!force && statsDoc.lastUpdated) {
+            const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+            if (age < CACHE_DURATION) {
+                return {
+                    userId: statsDoc.userId,
+                    username,
+                    platform: "leetcode",
+                    status: "skipped-cached"
+                };
+            }
+        }
+
         const data = await getLeetCodeUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -60,12 +61,15 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.leetcodePoints
         };
     } catch (error) {
-        console.error(`[Sync Failed] LeetCode for "${username}" (userId: ${statsDoc.userId}):`, error.message);
-        statsDoc.lastUpdated = new Date();
-        await statsDoc.save().catch(() => {});
+        const username = statsDoc?.leetcodeUsername || "unknown";
+        console.error(`[Sync Failed] LeetCode for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
+        if (statsDoc) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+        }
 
         return {
-            userId: statsDoc.userId,
+            userId: statsDoc?.userId,
             username,
             platform: "leetcode",
             status: "failed",
@@ -78,22 +82,23 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
     Sync one student's Codeforces stats.
 */
 const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
-    const username = statsDoc.codeforcesUsername;
-    if (!username) return { status: "skipped-no-handle" };
-
-    if (!force && statsDoc.lastUpdated) {
-        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
-        if (age < CACHE_DURATION) {
-            return {
-                userId: statsDoc.userId,
-                username,
-                platform: "codeforces",
-                status: "skipped-cached"
-            };
-        }
-    }
-
     try {
+        if (!statsDoc) return { status: "skipped-no-handle" };
+        const username = statsDoc.codeforcesUsername;
+        if (!username) return { status: "skipped-no-handle" };
+
+        if (!force && statsDoc.lastUpdated) {
+            const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+            if (age < CACHE_DURATION) {
+                return {
+                    userId: statsDoc.userId,
+                    username,
+                    platform: "codeforces",
+                    status: "skipped-cached"
+                };
+            }
+        }
+
         const data = await getCodeforcesUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -117,12 +122,15 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.codeforcesPoints
         };
     } catch (error) {
-        console.error(`[Sync Failed] Codeforces for "${username}" (userId: ${statsDoc.userId}):`, error.message);
-        statsDoc.lastUpdated = new Date();
-        await statsDoc.save().catch(() => {});
+        const username = statsDoc?.codeforcesUsername || "unknown";
+        console.error(`[Sync Failed] Codeforces for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
+        if (statsDoc) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+        }
 
         return {
-            userId: statsDoc.userId,
+            userId: statsDoc?.userId,
             username,
             platform: "codeforces",
             status: "failed",
@@ -135,22 +143,23 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
     Sync one student's HackerRank stats.
 */
 const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
-    const username = statsDoc.hackerrankUsername;
-    if (!username) return { status: "skipped-no-handle" };
-
-    if (!force && statsDoc.lastUpdated) {
-        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
-        if (age < CACHE_DURATION) {
-            return {
-                userId: statsDoc.userId,
-                username,
-                platform: "hackerrank",
-                status: "skipped-cached"
-            };
-        }
-    }
-
     try {
+        if (!statsDoc) return { status: "skipped-no-handle" };
+        const username = statsDoc.hackerrankUsername;
+        if (!username) return { status: "skipped-no-handle" };
+
+        if (!force && statsDoc.lastUpdated) {
+            const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+            if (age < CACHE_DURATION) {
+                return {
+                    userId: statsDoc.userId,
+                    username,
+                    platform: "hackerrank",
+                    status: "skipped-cached"
+                };
+            }
+        }
+
         const data = await getHackerRankUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -172,12 +181,15 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.hackerrankPoints
         };
     } catch (error) {
-        console.error(`[Sync Failed] HackerRank for "${username}" (userId: ${statsDoc.userId}):`, error.message);
-        statsDoc.lastUpdated = new Date();
-        await statsDoc.save().catch(() => {});
+        const username = statsDoc?.hackerrankUsername || "unknown";
+        console.error(`[Sync Failed] HackerRank for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
+        if (statsDoc) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+        }
 
         return {
-            userId: statsDoc.userId,
+            userId: statsDoc?.userId,
             username,
             platform: "hackerrank",
             status: "failed",
@@ -190,22 +202,23 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
     Sync one student's CodeChef stats.
 */
 const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
-    const username = statsDoc.codechefUsername;
-    if (!username) return { status: "skipped-no-handle" };
-
-    if (!force && statsDoc.lastUpdated) {
-        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
-        if (age < CACHE_DURATION) {
-            return {
-                userId: statsDoc.userId,
-                username,
-                platform: "codechef",
-                status: "skipped-cached"
-            };
-        }
-    }
-
     try {
+        if (!statsDoc) return { status: "skipped-no-handle" };
+        const username = statsDoc.codechefUsername;
+        if (!username) return { status: "skipped-no-handle" };
+
+        if (!force && statsDoc.lastUpdated) {
+            const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+            if (age < CACHE_DURATION) {
+                return {
+                    userId: statsDoc.userId,
+                    username,
+                    platform: "codechef",
+                    status: "skipped-cached"
+                };
+            }
+        }
+
         const data = await getCodeChefUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -230,12 +243,15 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.codechefPoints
         };
     } catch (error) {
-        console.error(`[Sync Failed] CodeChef for "${username}" (userId: ${statsDoc.userId}):`, error.message);
-        statsDoc.lastUpdated = new Date();
-        await statsDoc.save().catch(() => {});
+        const username = statsDoc?.codechefUsername || "unknown";
+        console.error(`[Sync Failed] CodeChef for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
+        if (statsDoc) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+        }
 
         return {
-            userId: statsDoc.userId,
+            userId: statsDoc?.userId,
             username,
             platform: "codechef",
             status: "failed",
@@ -248,22 +264,23 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
     Sync one student's GeeksforGeeks stats.
 */
 const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) => {
-    const username = statsDoc.geeksforgeeksUsername;
-    if (!username) return { status: "skipped-no-handle" };
-
-    if (!force && statsDoc.lastUpdated) {
-        const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
-        if (age < CACHE_DURATION) {
-            return {
-                userId: statsDoc.userId,
-                username,
-                platform: "geeksforgeeks",
-                status: "skipped-cached"
-            };
-        }
-    }
-
     try {
+        if (!statsDoc) return { status: "skipped-no-handle" };
+        const username = statsDoc.geeksforgeeksUsername;
+        if (!username) return { status: "skipped-no-handle" };
+
+        if (!force && statsDoc.lastUpdated) {
+            const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
+            if (age < CACHE_DURATION) {
+                return {
+                    userId: statsDoc.userId,
+                    username,
+                    platform: "geeksforgeeks",
+                    status: "skipped-cached"
+                };
+            }
+        }
+
         const data = await getGeeksforGeeksUserData(username);
 
         statsDoc.totalSolved = data.totalSolved;
@@ -286,12 +303,15 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
             points: statsDoc.geeksforgeeksPoints
         };
     } catch (error) {
-        console.error(`[Sync Failed] GeeksforGeeks for "${username}" (userId: ${statsDoc.userId}):`, error.message);
-        statsDoc.lastUpdated = new Date();
-        await statsDoc.save().catch(() => {});
+        const username = statsDoc?.geeksforgeeksUsername || "unknown";
+        console.error(`[Sync Failed] GeeksforGeeks for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
+        if (statsDoc) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+        }
 
         return {
-            userId: statsDoc.userId,
+            userId: statsDoc?.userId,
             username,
             platform: "geeksforgeeks",
             status: "failed",
@@ -301,60 +321,96 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
 };
 
 /*
-    Sync all connected platforms for a student.
+    Sync all connected platforms for a student with complete isolation.
+    Failure of any single platform will NOT stop or affect other platforms.
 */
 const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
     const user = await User.findById(userId);
     if (!user) return [];
 
-    const results = [];
+    const tasks = [];
 
     // LeetCode
     if (user.leetcodeUsername) {
-        let lc = await LeetCodeStats.findOne({ userId });
-        if (!lc) {
-            lc = await LeetCodeStats.create({ userId, leetcodeUsername: user.leetcodeUsername });
-        }
-        results.push(await syncStudentStats(lc, { force }));
+        tasks.push(async () => {
+            try {
+                let lc = await LeetCodeStats.findOne({ userId });
+                if (!lc) {
+                    lc = await LeetCodeStats.create({ userId, leetcodeUsername: user.leetcodeUsername });
+                }
+                return await syncStudentStats(lc, { force });
+            } catch (err) {
+                console.error(`[Sync] LeetCode setup error for ${user.leetcodeUsername}:`, err.message);
+                return { userId, username: user.leetcodeUsername, platform: "leetcode", status: "failed", error: err.message };
+            }
+        });
     }
 
     // Codeforces
     if (user.codeforcesUsername) {
-        let cf = await CodeforcesStats.findOne({ userId });
-        if (!cf) {
-            cf = await CodeforcesStats.create({ userId, codeforcesUsername: user.codeforcesUsername });
-        }
-        results.push(await syncStudentCodeforcesStats(cf, { force }));
+        tasks.push(async () => {
+            try {
+                let cf = await CodeforcesStats.findOne({ userId });
+                if (!cf) {
+                    cf = await CodeforcesStats.create({ userId, codeforcesUsername: user.codeforcesUsername });
+                }
+                return await syncStudentCodeforcesStats(cf, { force });
+            } catch (err) {
+                console.error(`[Sync] Codeforces setup error for ${user.codeforcesUsername}:`, err.message);
+                return { userId, username: user.codeforcesUsername, platform: "codeforces", status: "failed", error: err.message };
+            }
+        });
     }
 
     // HackerRank
     if (user.hackerrankUsername) {
-        let hr = await HackerRankStats.findOne({ userId });
-        if (!hr) {
-            hr = await HackerRankStats.create({ userId, hackerrankUsername: user.hackerrankUsername });
-        }
-        results.push(await syncStudentHackerRankStats(hr, { force }));
+        tasks.push(async () => {
+            try {
+                let hr = await HackerRankStats.findOne({ userId });
+                if (!hr) {
+                    hr = await HackerRankStats.create({ userId, hackerrankUsername: user.hackerrankUsername });
+                }
+                return await syncStudentHackerRankStats(hr, { force });
+            } catch (err) {
+                console.error(`[Sync] HackerRank setup error for ${user.hackerrankUsername}:`, err.message);
+                return { userId, username: user.hackerrankUsername, platform: "hackerrank", status: "failed", error: err.message };
+            }
+        });
     }
 
     // CodeChef
     if (user.codechefUsername) {
-        let cc = await CodeChefStats.findOne({ userId });
-        if (!cc) {
-            cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
-        }
-        results.push(await syncStudentCodeChefStats(cc, { force }));
+        tasks.push(async () => {
+            try {
+                let cc = await CodeChefStats.findOne({ userId });
+                if (!cc) {
+                    cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
+                }
+                return await syncStudentCodeChefStats(cc, { force });
+            } catch (err) {
+                console.error(`[Sync] CodeChef setup error for ${user.codechefUsername}:`, err.message);
+                return { userId, username: user.codechefUsername, platform: "codechef", status: "failed", error: err.message };
+            }
+        });
     }
 
     // GeeksforGeeks
     if (user.geeksforgeeksUsername) {
-        let gfg = await GeeksforGeeksStats.findOne({ userId });
-        if (!gfg) {
-            gfg = await GeeksforGeeksStats.create({ userId, geeksforgeeksUsername: user.geeksforgeeksUsername });
-        }
-        results.push(await syncStudentGeeksforGeeksStats(gfg, { force }));
+        tasks.push(async () => {
+            try {
+                let gfg = await GeeksforGeeksStats.findOne({ userId });
+                if (!gfg) {
+                    gfg = await GeeksforGeeksStats.create({ userId, geeksforgeeksUsername: user.geeksforgeeksUsername });
+                }
+                return await syncStudentGeeksforGeeksStats(gfg, { force });
+            } catch (err) {
+                console.error(`[Sync] GeeksforGeeks setup error for ${user.geeksforgeeksUsername}:`, err.message);
+                return { userId, username: user.geeksforgeeksUsername, platform: "geeksforgeeks", status: "failed", error: err.message };
+            }
+        });
     }
 
-    return results;
+    return await Promise.all(tasks.map((fn) => fn()));
 };
 
 const runInGroups = async (docs, syncFn, { force, concurrency, delayMs }) => {
@@ -363,8 +419,27 @@ const runInGroups = async (docs, syncFn, { force, concurrency, delayMs }) => {
     for (let i = 0; i < docs.length; i += concurrency) {
         const group = docs.slice(i, i + concurrency);
 
+        // Every doc is individually safe-guarded so one failure NEVER stops other docs in the group
         const groupResults = await Promise.all(
-            group.map((doc) => syncFn(doc, { force }))
+            group.map((doc) =>
+                Promise.resolve()
+                    .then(() => syncFn(doc, { force }))
+                    .catch((err) => {
+                        console.error(`[Sync Group] Uncaught error syncing doc:`, err?.message || err);
+                        return {
+                            userId: doc?.userId,
+                            username:
+                                doc?.leetcodeUsername ||
+                                doc?.codeforcesUsername ||
+                                doc?.hackerrankUsername ||
+                                doc?.codechefUsername ||
+                                doc?.geeksforgeeksUsername ||
+                                "unknown",
+                            status: "failed",
+                            error: err?.message || "Sync operation failed"
+                        };
+                    })
+            )
         );
         results.push(...groupResults);
 
@@ -386,6 +461,7 @@ const summarize = (results) => ({
 
 /*
     Sync every student across all platforms.
+    All student account records and platforms are isolated.
 */
 const syncAllStudents = async ({ force = false } = {}) => {
     const students = await User.find({
@@ -393,40 +469,44 @@ const syncAllStudents = async ({ force = false } = {}) => {
     });
 
     for (const student of students) {
-        if (student.leetcodeUsername) {
-            await LeetCodeStats.updateOne(
-                { userId: student._id },
-                { $setOnInsert: { userId: student._id }, $set: { leetcodeUsername: student.leetcodeUsername } },
-                { upsert: true }
-            );
-        }
-        if (student.codeforcesUsername) {
-            await CodeforcesStats.updateOne(
-                { userId: student._id },
-                { $setOnInsert: { userId: student._id }, $set: { codeforcesUsername: student.codeforcesUsername } },
-                { upsert: true }
-            );
-        }
-        if (student.hackerrankUsername) {
-            await HackerRankStats.updateOne(
-                { userId: student._id },
-                { $setOnInsert: { userId: student._id }, $set: { hackerrankUsername: student.hackerrankUsername } },
-                { upsert: true }
-            );
-        }
-        if (student.codechefUsername) {
-            await CodeChefStats.updateOne(
-                { userId: student._id },
-                { $setOnInsert: { userId: student._id }, $set: { codechefUsername: student.codechefUsername } },
-                { upsert: true }
-            );
-        }
-        if (student.geeksforgeeksUsername) {
-            await GeeksforGeeksStats.updateOne(
-                { userId: student._id },
-                { $setOnInsert: { userId: student._id }, $set: { geeksforgeeksUsername: student.geeksforgeeksUsername } },
-                { upsert: true }
-            );
+        try {
+            if (student.leetcodeUsername) {
+                await LeetCodeStats.updateOne(
+                    { userId: student._id },
+                    { $setOnInsert: { userId: student._id }, $set: { leetcodeUsername: student.leetcodeUsername } },
+                    { upsert: true }
+                ).catch((e) => console.error(`[Sync Init] LeetCode setup error for ${student._id}:`, e.message));
+            }
+            if (student.codeforcesUsername) {
+                await CodeforcesStats.updateOne(
+                    { userId: student._id },
+                    { $setOnInsert: { userId: student._id }, $set: { codeforcesUsername: student.codeforcesUsername } },
+                    { upsert: true }
+                ).catch((e) => console.error(`[Sync Init] Codeforces setup error for ${student._id}:`, e.message));
+            }
+            if (student.hackerrankUsername) {
+                await HackerRankStats.updateOne(
+                    { userId: student._id },
+                    { $setOnInsert: { userId: student._id }, $set: { hackerrankUsername: student.hackerrankUsername } },
+                    { upsert: true }
+                ).catch((e) => console.error(`[Sync Init] HackerRank setup error for ${student._id}:`, e.message));
+            }
+            if (student.codechefUsername) {
+                await CodeChefStats.updateOne(
+                    { userId: student._id },
+                    { $setOnInsert: { userId: student._id }, $set: { codechefUsername: student.codechefUsername } },
+                    { upsert: true }
+                ).catch((e) => console.error(`[Sync Init] CodeChef setup error for ${student._id}:`, e.message));
+            }
+            if (student.geeksforgeeksUsername) {
+                await GeeksforGeeksStats.updateOne(
+                    { userId: student._id },
+                    { $setOnInsert: { userId: student._id }, $set: { geeksforgeeksUsername: student.geeksforgeeksUsername } },
+                    { upsert: true }
+                ).catch((e) => console.error(`[Sync Init] GFG setup error for ${student._id}:`, e.message));
+            }
+        } catch (studentErr) {
+            console.error(`[Sync Init] Error initializing stats for student ${student._id}:`, studentErr.message);
         }
     }
 
@@ -436,11 +516,28 @@ const syncAllStudents = async ({ force = false } = {}) => {
     const ccDocs = await CodeChefStats.find({});
     const gfgDocs = await GeeksforGeeksStats.find({});
 
-    const lcResults = await runInGroups(lcDocs, syncStudentStats, { force, concurrency: 2, delayMs: 800 });
-    const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800 });
-    const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force, concurrency: 2, delayMs: 800 });
-    const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force, concurrency: 2, delayMs: 800 });
-    const gfgResults = await runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force, concurrency: 2, delayMs: 800 });
+    const [lcResults, cfResults, hrResults, ccResults, gfgResults] = await Promise.all([
+        runInGroups(lcDocs, syncStudentStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+            console.error("[Sync All] LeetCode batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+            console.error("[Sync All] Codeforces batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(hrDocs, syncStudentHackerRankStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+            console.error("[Sync All] HackerRank batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(ccDocs, syncStudentCodeChefStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+            console.error("[Sync All] CodeChef batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+            console.error("[Sync All] GeeksforGeeks batch failed:", e.message);
+            return [];
+        })
+    ]);
 
     const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
 
@@ -496,11 +593,28 @@ const syncStaleStudentsChunk = async () => {
         GeeksforGeeksStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
     ]);
 
-    const lcResults = await runInGroups(lcDocs, syncStudentStats, { force: true, concurrency, delayMs });
-    const cfResults = await runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs });
-    const hrResults = await runInGroups(hrDocs, syncStudentHackerRankStats, { force: true, concurrency, delayMs });
-    const ccResults = await runInGroups(ccDocs, syncStudentCodeChefStats, { force: true, concurrency, delayMs });
-    const gfgResults = await runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force: true, concurrency, delayMs });
+    const [lcResults, cfResults, hrResults, ccResults, gfgResults] = await Promise.all([
+        runInGroups(lcDocs, syncStudentStats, { force: true, concurrency, delayMs }).catch((e) => {
+            console.error("[Sync Auto] LeetCode batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs }).catch((e) => {
+            console.error("[Sync Auto] Codeforces batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(hrDocs, syncStudentHackerRankStats, { force: true, concurrency, delayMs }).catch((e) => {
+            console.error("[Sync Auto] HackerRank batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(ccDocs, syncStudentCodeChefStats, { force: true, concurrency, delayMs }).catch((e) => {
+            console.error("[Sync Auto] CodeChef batch failed:", e.message);
+            return [];
+        }),
+        runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force: true, concurrency, delayMs }).catch((e) => {
+            console.error("[Sync Auto] GeeksforGeeks batch failed:", e.message);
+            return [];
+        })
+    ]);
 
     const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
 
