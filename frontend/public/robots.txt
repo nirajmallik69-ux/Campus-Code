@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://campus-code-switch.vercel.app/sitemap.xml
