@@ -113,7 +113,7 @@ const startSchedules = () => {
     runSync("startup");
     runYearJob("startup");
 
-    // LeetCode sync: every 2 hours.
+    // All platforms auto-sync (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks): every 2 hours.
     cron.schedule("0 */2 * * *", () => runSync("scheduled"));
 
     // Year progression: once daily at 03:15 (a quiet time, and

@@ -22,7 +22,11 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const username = statsDoc.leetcodeUsername;
-        if (!username) return { status: "skipped-no-handle" };
+        if (!username) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+            return { status: "skipped-no-handle" };
+        }
 
         if (!force && statsDoc.lastUpdated) {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
@@ -85,7 +89,11 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const username = statsDoc.codeforcesUsername;
-        if (!username) return { status: "skipped-no-handle" };
+        if (!username) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+            return { status: "skipped-no-handle" };
+        }
 
         if (!force && statsDoc.lastUpdated) {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
@@ -146,7 +154,11 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const username = statsDoc.hackerrankUsername;
-        if (!username) return { status: "skipped-no-handle" };
+        if (!username) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+            return { status: "skipped-no-handle" };
+        }
 
         if (!force && statsDoc.lastUpdated) {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
@@ -205,7 +217,11 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const username = statsDoc.codechefUsername;
-        if (!username) return { status: "skipped-no-handle" };
+        if (!username) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+            return { status: "skipped-no-handle" };
+        }
 
         if (!force && statsDoc.lastUpdated) {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
@@ -267,7 +283,11 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const username = statsDoc.geeksforgeeksUsername;
-        if (!username) return { status: "skipped-no-handle" };
+        if (!username) {
+            statsDoc.lastUpdated = new Date();
+            await statsDoc.save().catch(() => {});
+            return { status: "skipped-no-handle" };
+        }
 
         if (!force && statsDoc.lastUpdated) {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
@@ -460,55 +480,95 @@ const summarize = (results) => ({
 });
 
 /*
+    Ensures every student with a platform handle has an initialized
+    stats document in MongoDB across all 5 platforms. Uses efficient
+    bulkWrite so it takes only a few milliseconds.
+*/
+const ensureStatsDocsExist = async () => {
+    try {
+        const users = await User.find(
+            { role: { $in: ["student", "admin"] } },
+            "_id leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername"
+        ).lean();
+
+        if (!users || users.length === 0) return;
+
+        const lcOps = [];
+        const cfOps = [];
+        const hrOps = [];
+        const ccOps = [];
+        const gfgOps = [];
+
+        for (const u of users) {
+            if (u.leetcodeUsername) {
+                lcOps.push({
+                    updateOne: {
+                        filter: { userId: u._id },
+                        update: { $setOnInsert: { userId: u._id }, $set: { leetcodeUsername: u.leetcodeUsername } },
+                        upsert: true
+                    }
+                });
+            }
+            if (u.codeforcesUsername) {
+                cfOps.push({
+                    updateOne: {
+                        filter: { userId: u._id },
+                        update: { $setOnInsert: { userId: u._id }, $set: { codeforcesUsername: u.codeforcesUsername } },
+                        upsert: true
+                    }
+                });
+            }
+            if (u.hackerrankUsername) {
+                hrOps.push({
+                    updateOne: {
+                        filter: { userId: u._id },
+                        update: { $setOnInsert: { userId: u._id }, $set: { hackerrankUsername: u.hackerrankUsername } },
+                        upsert: true
+                    }
+                });
+            }
+            if (u.codechefUsername) {
+                ccOps.push({
+                    updateOne: {
+                        filter: { userId: u._id },
+                        update: { $setOnInsert: { userId: u._id }, $set: { codechefUsername: u.codechefUsername } },
+                        upsert: true
+                    }
+                });
+            }
+            if (u.geeksforgeeksUsername) {
+                gfgOps.push({
+                    updateOne: {
+                        filter: { userId: u._id },
+                        update: { $setOnInsert: { userId: u._id }, $set: { geeksforgeeksUsername: u.geeksforgeeksUsername } },
+                        upsert: true
+                    }
+                });
+            }
+        }
+
+        await Promise.all([
+            lcOps.length > 0 ? LeetCodeStats.bulkWrite(lcOps, { ordered: false }).catch((e) => console.error("[Sync Init] LC bulkWrite error:", e.message)) : null,
+            cfOps.length > 0 ? CodeforcesStats.bulkWrite(cfOps, { ordered: false }).catch((e) => console.error("[Sync Init] CF bulkWrite error:", e.message)) : null,
+            hrOps.length > 0 ? HackerRankStats.bulkWrite(hrOps, { ordered: false }).catch((e) => console.error("[Sync Init] HR bulkWrite error:", e.message)) : null,
+            ccOps.length > 0 ? CodeChefStats.bulkWrite(ccOps, { ordered: false }).catch((e) => console.error("[Sync Init] CC bulkWrite error:", e.message)) : null,
+            gfgOps.length > 0 ? GeeksforGeeksStats.bulkWrite(gfgOps, { ordered: false }).catch((e) => console.error("[Sync Init] GFG bulkWrite error:", e.message)) : null
+        ]);
+    } catch (err) {
+        console.error("[Sync Init] Error ensuring stats documents:", err.message);
+    }
+};
+
+/*
     Sync every student across all platforms.
     All student account records and platforms are isolated.
 */
 const syncAllStudents = async ({ force = false } = {}) => {
+    await ensureStatsDocsExist();
+
     const students = await User.find({
         role: { $in: ["student", "admin"] }
-    });
-
-    for (const student of students) {
-        try {
-            if (student.leetcodeUsername) {
-                await LeetCodeStats.updateOne(
-                    { userId: student._id },
-                    { $setOnInsert: { userId: student._id }, $set: { leetcodeUsername: student.leetcodeUsername } },
-                    { upsert: true }
-                ).catch((e) => console.error(`[Sync Init] LeetCode setup error for ${student._id}:`, e.message));
-            }
-            if (student.codeforcesUsername) {
-                await CodeforcesStats.updateOne(
-                    { userId: student._id },
-                    { $setOnInsert: { userId: student._id }, $set: { codeforcesUsername: student.codeforcesUsername } },
-                    { upsert: true }
-                ).catch((e) => console.error(`[Sync Init] Codeforces setup error for ${student._id}:`, e.message));
-            }
-            if (student.hackerrankUsername) {
-                await HackerRankStats.updateOne(
-                    { userId: student._id },
-                    { $setOnInsert: { userId: student._id }, $set: { hackerrankUsername: student.hackerrankUsername } },
-                    { upsert: true }
-                ).catch((e) => console.error(`[Sync Init] HackerRank setup error for ${student._id}:`, e.message));
-            }
-            if (student.codechefUsername) {
-                await CodeChefStats.updateOne(
-                    { userId: student._id },
-                    { $setOnInsert: { userId: student._id }, $set: { codechefUsername: student.codechefUsername } },
-                    { upsert: true }
-                ).catch((e) => console.error(`[Sync Init] CodeChef setup error for ${student._id}:`, e.message));
-            }
-            if (student.geeksforgeeksUsername) {
-                await GeeksforGeeksStats.updateOne(
-                    { userId: student._id },
-                    { $setOnInsert: { userId: student._id }, $set: { geeksforgeeksUsername: student.geeksforgeeksUsername } },
-                    { upsert: true }
-                ).catch((e) => console.error(`[Sync Init] GFG setup error for ${student._id}:`, e.message));
-            }
-        } catch (studentErr) {
-            console.error(`[Sync Init] Error initializing stats for student ${student._id}:`, studentErr.message);
-        }
-    }
+    }, "_id name sicId");
 
     const lcDocs = await LeetCodeStats.find({});
     const cfDocs = await CodeforcesStats.find({});
@@ -570,27 +630,33 @@ const syncAllStudents = async ({ force = false } = {}) => {
     Syncs a bounded chunk of stale students across all platforms.
 */
 const syncStaleStudentsChunk = async () => {
-    const chunkSize = Number(process.env.SYNC_CHUNK_SIZE) || 50;
+    // 1. Ensure any newly registered or modified student has platform stats docs initialized
+    await ensureStatsDocsExist();
+
+    const chunkSize = Number(process.env.SYNC_CHUNK_SIZE) || 200;
     const concurrency = Number(process.env.SYNC_CONCURRENCY) || 2;
     const delayMs = Number(process.env.SYNC_BATCH_DELAY_MS) || 1000;
 
-    // Buffer of 5 minutes so runs scheduled every 2 hours don't skip
-    // just because the previous run took 45-60 seconds to finish.
-    const CLOCK_BUFFER_MS = 5 * 60 * 1000;
+    // Buffer of 15 minutes so runs scheduled every 2 hours don't skip
+    // even if previous runs took a couple of minutes to finish.
+    const CLOCK_BUFFER_MS = 15 * 60 * 1000;
     const cutoff = new Date(Date.now() - (CACHE_DURATION - CLOCK_BUFFER_MS));
-    const staleQuery = {
+
+    const buildStaleQuery = (handleField) => ({
+        [handleField]: { $exists: true, $nin: [null, ""] },
         $or: [
             { lastUpdated: null },
+            { lastUpdated: { $exists: false } },
             { lastUpdated: { $lt: cutoff } }
         ]
-    };
+    });
 
     const [lcDocs, cfDocs, hrDocs, ccDocs, gfgDocs] = await Promise.all([
-        LeetCodeStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
-        CodeforcesStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
-        HackerRankStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
-        CodeChefStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize),
-        GeeksforGeeksStats.find(staleQuery).sort({ lastUpdated: 1 }).limit(chunkSize)
+        LeetCodeStats.find(buildStaleQuery("leetcodeUsername")).sort({ lastUpdated: 1 }).limit(chunkSize),
+        CodeforcesStats.find(buildStaleQuery("codeforcesUsername")).sort({ lastUpdated: 1 }).limit(chunkSize),
+        HackerRankStats.find(buildStaleQuery("hackerrankUsername")).sort({ lastUpdated: 1 }).limit(chunkSize),
+        CodeChefStats.find(buildStaleQuery("codechefUsername")).sort({ lastUpdated: 1 }).limit(chunkSize),
+        GeeksforGeeksStats.find(buildStaleQuery("geeksforgeeksUsername")).sort({ lastUpdated: 1 }).limit(chunkSize)
     ]);
 
     const [lcResults, cfResults, hrResults, ccResults, gfgResults] = await Promise.all([
