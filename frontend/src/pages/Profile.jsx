@@ -330,12 +330,22 @@ export default function Profile() {
             <div className="field">
               <label htmlFor="year">Year</label>
               <select id="year" className="input" value={form.year} onChange={update("year")}>
-                <option value="1">Year 1</option>
-                <option value="2">Year 2</option>
-                <option value="3">Year 3</option>
-                <option value="4">Year 4</option>
-                <option value="5">Year 5 (IMCA)</option>
+                {Array.from({ length: (() => {
+                  const clean = (user?.sicId || "").trim().toUpperCase();
+                  const match = clean.match(/^(\d{2})([A-Z]+?)(\d+)$/);
+                  const letters = match ? match[2] : "";
+                  if (letters.includes("MIM") || form.branch === "IMCA") return 5;
+                  if (letters.includes("MMA") || form.branch === "MCA") return 2;
+                  return 4;
+                })() }, (_, i) => i + 1).map((y) => (
+                  <option key={y} value={String(y)}>
+                    Year {y}
+                  </option>
+                ))}
               </select>
+              <span className="field-hint" style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, display: "block" }}>
+                You can adjust your academic year here if you have a year-back.
+              </span>
               {errors.year && <span className="field-error">{errors.year}</span>}
             </div>
 

@@ -612,7 +612,13 @@ router.post(
                     message: `According to your SIC ID (${sicId}), your batch (${sicResult.program}) has already graduated. Only currently enrolled students are eligible.`
                 });
             }
-            user.year = sicResult.calculatedYear;
+            // Allow manual year if provided within valid bounds for the program (e.g., year-back student),
+            // otherwise default to the calculated year from SIC ID!
+            if (year && Number(year) >= 1 && Number(year) <= sicResult.maxYear) {
+                user.year = Number(year);
+            } else {
+                user.year = sicResult.calculatedYear;
+            }
         } else {
             user.year = year;
         }

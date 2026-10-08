@@ -162,100 +162,60 @@ const runYearProgression = async ({ force = false } = {}) => {
 
     for (const user of students) {
         const sicResult = calculateAcademicYearFromSic(user.sicId, user.branch);
+        const maxYear = sicResult ? sicResult.maxYear : (user.branch === "MCA" ? 2 : (user.branch === "IMCA" ? 5 : 4));
+        const progName = sicResult ? sicResult.program : (user.branch || "B.Tech");
 
-        if (sicResult) {
-            if (sicResult.isGraduated) {
-                try {
-                    await permanentlyDeleteStudent(user);
-                    removed += 1;
-                    await AuditLog.create({
-                        actorType: "system",
-                        actorName: "System",
-                        action: "year_graduated",
-                        targetType: "User",
-                        targetId: user._id,
-                        details: {
-                            name: user.name,
-                            sicId: user.sicId,
-                            email: user.email,
-                            program: sicResult.program,
-                            graduatedYear: sicResult.maxYear
-                        }
-                    });
-                } catch (err) {
-                    console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, err.message);
-                }
-            } else if (sicResult.calculatedYear > user.year) {
-                const fromYear = user.year;
-                user.year = sicResult.calculatedYear;
-                user.yearUpdatedAt = new Date();
-                try {
-                    await user.save();
-                    promoted += 1;
-                    await AuditLog.create({
-                        actorType: "system",
-                        actorName: "System",
-                        action: "year_promoted",
-                        targetType: "User",
-                        targetId: user._id,
-                        details: {
-                            name: user.name,
-                            sicId: user.sicId,
-                            program: sicResult.program,
-                            fromYear,
-                            toYear: user.year
-                        }
-                    });
-                } catch (err) {
-                    console.error(`[year-progression] Failed to promote ${user.sicId || user._id}:`, err.message);
-                }
+        // If the student has completed their final degree year, graduate and permanently remove account
+        if (user.year >= maxYear || (sicResult && sicResult.isGraduated)) {
+            try {
+                await permanentlyDeleteStudent(user);
+                removed += 1;
+                await AuditLog.create({
+                    actorType: "system",
+                    actorName: "System",
+                    action: "year_graduated",
+                    targetType: "User",
+                    targetId: user._id,
+                    details: {
+                        name: user.name,
+                        sicId: user.sicId,
+                        email: user.email,
+                        program: progName,
+                        graduatedYear: user.year
+                    }
+                });
+            } catch (err) {
+                console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, err.message);
             }
-        } else {
-            // Fallback for non-standard SIC ID
-            const maxYear = user.branch === "MCA" ? 2 : (user.branch === "IMCA" ? 5 : 4);
-            if (user.year >= maxYear) {
-                try {
-                    await permanentlyDeleteStudent(user);
-                    removed += 1;
-                    await AuditLog.create({
-                        actorType: "system",
-                        actorName: "System",
-                        action: "year_graduated",
-                        targetType: "User",
-                        targetId: user._id,
-                        details: {
-                            name: user.name,
-                            sicId: user.sicId,
-                            email: user.email,
-                            graduatedYear: user.year
-                        }
-                    });
-                } catch (err) {
-                    console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, err.message);
-                }
-            } else {
-                const fromYear = user.year;
-                user.year += 1;
-                user.yearUpdatedAt = new Date();
-                try {
-                    await user.save();
-                    promoted += 1;
-                    await AuditLog.create({
-                        actorType: "system",
-                        actorName: "System",
-                        action: "year_promoted",
-                        targetType: "User",
-                        targetId: user._id,
-                        details: {
-                            name: user.name,
-                            sicId: user.sicId,
-                            fromYear,
-                            toYear: user.year
-                        }
-                    });
-                } catch (err) {
-                    console.error(`[year-progression] Failed to promote ${user.sicId || user._id}:`, err.message);
-                }
+            continue;
+        }
+
+        // Target active year based on SIC batch
+        const targetYear = sicResult ? sicResult.calculatedYear : user.year + 1;
+        // If student is behind or due for promotion, advance by 1 year (respects year-back offsets)
+        if (user.year < targetYear) {
+            const fromYear = user.year;
+            user.year = Math.min(maxYear, user.year + 1);
+            user.yearUpdatedAt = new Date();
+            try {
+                await user.save();
+                promoted += 1;
+                await AuditLog.create({
+                    actorType: "system",
+                    actorName: "System",
+                    action: "year_promoted",
+                    targetType: "User",
+                    targetId: user._id,
+                    details: {
+                        name: user.name,
+                        sicId: user.sicId,
+                        program: progName,
+                        fromYear,
+                        toYear: user.year
+                    }
+                });
+            } catch (err) {
+                console.error(`[year-progression] Failed to promote ${user.sicId || user._id}:`, err.message);
             }
         }
     }
