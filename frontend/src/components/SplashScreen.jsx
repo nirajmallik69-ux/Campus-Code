@@ -6,6 +6,7 @@ const STORAGE_KEY = "campus_code_splash_shown";
  * Checks whether the splash animation should run:
  * - Only once per browser session (using sessionStorage)
  * - Skips entirely if user prefers reduced motion
+ * - Supports "?splash=1" or "?splash=true" query param to easily re-trigger for testing
  */
 function shouldShowSplash() {
   try {
@@ -13,10 +14,13 @@ function shouldShowSplash() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
       return false;
     }
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("splash") === "1" || urlParams.get("splash") === "true") {
+      return true;
+    }
     if (sessionStorage.getItem(STORAGE_KEY)) {
       return false;
     }
-    sessionStorage.setItem(STORAGE_KEY, "true");
     return true;
   } catch {
     return false;
@@ -42,13 +46,14 @@ const LOGO_ELEMENTS = [
 
 export default function SplashScreen() {
   const [mounted, setMounted] = useState(() => shouldShowSplash());
+  const [dissolving, setDissolving] = useState(false);
   const [fading, setFading] = useState(false);
 
   // Generate randomized drift, blur, and stagger delays for each logo piece
   const items = useMemo(() => {
     return LOGO_ELEMENTS.map((elem) => {
-      // Delay between 0.05s and 0.95s for randomized fade-out order
-      const delay = (Math.random() * 0.9 + 0.05).toFixed(3);
+      // Delay between 0.02s and 0.40s for randomized fade-out order
+      const delay = (Math.random() * 0.38 + 0.02).toFixed(3);
       // Slight drift in any direction (-22px to +22px)
       const dx = (Math.random() * 44 - 22).toFixed(1);
       const dy = (Math.random() * 44 - 22).toFixed(1);
@@ -72,20 +77,87 @@ export default function SplashScreen() {
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // Begin overlay fade-out as logo pieces dissolve around 1.6s
-    const fadeTimer = setTimeout(() => {
-      setFading(true);
-    }, 1600);
+    let active = true;
+    let fadeTimer = null;
+    let unmountTimer = null;
 
-    // Completely remove the overlay from the DOM after 2 seconds
-    const unmountTimer = setTimeout(() => {
-      setMounted(false);
-      document.body.style.overflow = originalOverflow;
-    }, 2000);
+    // 1. Preload / decode splash images so the logo displays immediately without missing pieces
+    const splashImagesPromise = Promise.all(
+      LOGO_ELEMENTS.map((elem) => {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.src = `/splash_elements/${elem.file}`;
+          if (img.complete) {
+            resolve();
+          } else {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          }
+        });
+      })
+    );
+
+    // 2. Wait until window and document have finished loading
+    const pageLoadPromise = new Promise((resolve) => {
+      if (document.readyState === "complete") {
+        resolve();
+      } else {
+        const onComplete = () => {
+          window.removeEventListener("load", onComplete);
+          resolve();
+        };
+        window.addEventListener("load", onComplete, { once: true });
+      }
+    });
+
+    // 3. Ensure custom web fonts are rendered to prevent layout shift or FOUT
+    const fontsPromise =
+      typeof document !== "undefined" && document.fonts && document.fonts.ready
+        ? document.fonts.ready.catch(() => {})
+        : Promise.resolve();
+
+    // 4. Minimum polished display duration (~1.3s) so fast caches don't cause a momentary flash
+    const minDisplayPromise = new Promise((resolve) => setTimeout(resolve, 1300));
+
+    // 5. Maximum safety fallback timeout (4s) so user is never blocked if a slow network asset hangs
+    const safetyTimeoutPromise = new Promise((resolve) => setTimeout(resolve, 4000));
+
+    // Wait for the page, fonts, and minimum timer, capped by safety timeout
+    Promise.race([
+      Promise.all([splashImagesPromise, pageLoadPromise, fontsPromise, minDisplayPromise]),
+      safetyTimeoutPromise
+    ]).then(() => {
+      if (!active) return;
+
+      // Ensure browser animation frame is synced with the underlying render
+      requestAnimationFrame(() => {
+        if (!active) return;
+
+        // Step 1: Trigger the dissolution scatter animation
+        setDissolving(true);
+
+        // Step 2: Fade out overlay background while particles dissolve away
+        fadeTimer = setTimeout(() => {
+          if (!active) return;
+          setFading(true);
+        }, 650);
+
+        // Step 3: Unmount splash overlay and re-enable scrolling
+        unmountTimer = setTimeout(() => {
+          if (!active) return;
+          setMounted(false);
+          document.body.style.overflow = originalOverflow;
+          try {
+            sessionStorage.setItem(STORAGE_KEY, "true");
+          } catch {}
+        }, 1100);
+      });
+    });
 
     return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(unmountTimer);
+      active = false;
+      if (fadeTimer) clearTimeout(fadeTimer);
+      if (unmountTimer) clearTimeout(unmountTimer);
       document.body.style.overflow = originalOverflow;
     };
   }, [mounted]);
@@ -94,7 +166,7 @@ export default function SplashScreen() {
 
   return (
     <aside
-      className={`splash-overlay ${fading ? "splash-fading" : ""}`}
+      className={`splash-overlay ${dissolving ? "is-dissolving" : ""} ${fading ? "splash-fading" : ""}`}
       aria-label="Campus Code Logo Intro"
       aria-hidden={fading ? "true" : "false"}
     >
