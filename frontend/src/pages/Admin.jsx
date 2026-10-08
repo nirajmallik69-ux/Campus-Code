@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, GraduationCap, History, AlertTriangle } from "lucide-react";
+import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
@@ -118,9 +118,6 @@ export default function Admin() {
   const [syncFailures, setSyncFailures] = useState([]);
   const [syncFailuresOpen, setSyncFailuresOpen] = useState(false);
 
-  const [yearProgressionOpen, setYearProgressionOpen] = useState(false);
-  const [yearProgressionRunning, setYearProgressionRunning] = useState(false);
-
   const loadStats = useCallback(async () => {
     setStatsLoading(true);
     setStatsError(null);
@@ -230,21 +227,6 @@ export default function Admin() {
     }
   };
 
-  const handleRunYearProgression = async () => {
-    setYearProgressionRunning(true);
-    try {
-      const { promoted, removed } = await adminApi.runYearProgression();
-      toast.success(`Year progression complete — ${promoted} promoted, ${removed} removed (graduated)`);
-      loadList();
-      loadStats();
-    } catch (err) {
-      toast.error(friendlyErrorMessage(err, "Unable to run year progression right now."));
-    } finally {
-      setYearProgressionRunning(false);
-      setYearProgressionOpen(false);
-    }
-  };
-
   const byYearMap = Object.fromEntries((stats?.byYear || []).map((r) => [r.year, r.count]));
 
   return (
@@ -264,9 +246,6 @@ export default function Admin() {
               <AlertTriangle size={16} /> Failures ({syncFailures.length})
             </Button>
           )}
-          <Button variant="secondary" onClick={() => setYearProgressionOpen(true)} disabled={yearProgressionRunning}>
-            <GraduationCap size={16} /> Run Year Progression
-          </Button>
           <Button variant="primary" onClick={() => setSyncAllOpen(true)} disabled={syncAllRunning}>
             <RefreshCw size={16} /> Sync All Students
           </Button>
@@ -482,17 +461,6 @@ export default function Admin() {
         loading={syncAllRunning}
         onConfirm={handleSyncAll}
         onCancel={() => !syncAllRunning && setSyncAllOpen(false)}
-      />
-
-      <ConfirmDialog
-        open={yearProgressionOpen}
-        title="Run year progression now?"
-        description="Advances Year 1–3 students to their next academic year and permanently removes Year 4 graduates. Students registered within the past 2 months (60 days) or whose year changed within the past 2–3 months (90 days) are automatically protected and skipped. This runs automatically on August 10 each year — this button forces an immediate run."
-        confirmLabel="Run Now"
-        danger
-        loading={yearProgressionRunning}
-        onConfirm={handleRunYearProgression}
-        onCancel={() => !yearProgressionRunning && setYearProgressionOpen(false)}
       />
 
       <Modal open={syncFailuresOpen} onClose={() => setSyncFailuresOpen(false)}>
