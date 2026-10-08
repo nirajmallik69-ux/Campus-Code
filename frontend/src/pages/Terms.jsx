@@ -178,7 +178,7 @@ export default function Terms() {
         </p>
         <ul>
           <li><strong>Automatic Promotion:</strong> Students in Years 1 through 3 automatically advance to their next academic year.</li>
-          <li><strong>Recent Changes Protected:</strong> Students who registered within the past 2 months (60 days), or whose academic year was updated within the past 2–3 months (90 days), are exempt from automated advancement during that cycle.</li>
+          <li><strong>Recent Changes Protected:</strong> Students who registered within the past 2 months (60 days), or whose academic year was updated within the past 2 months (60 days), are exempt from automated advancement during that cycle.</li>
           <li><strong>Graduation & Account Removal:</strong> Students reaching degree completion (Year 4) graduate upon the next annual cycle, and their account data — including cached statistics, solve histories, and profile media — will be permanently and irreversibly removed to keep active leaderboards accurate.</li>
         </ul>
         <p>

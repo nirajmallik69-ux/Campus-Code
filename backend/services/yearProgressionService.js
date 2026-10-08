@@ -6,9 +6,9 @@ const { refreshAllCampusRanks } = require("./rankService");
 
 // Cutoffs requested for academic year progression:
 // 1. Account created within the past 2 months (60 days) -> DO NOT CHANGE YEAR
-// 2. Year updated/changed within the past 2-3 months (90 days) -> DO NOT CHANGE YEAR
+// 2. Year updated/changed within the past 2 months (60 days) -> DO NOT CHANGE YEAR
 const RECENT_REGISTRATION_DAYS = Number(process.env.YEAR_PROGRESSION_REGISTRATION_DAYS) || 60;
-const RECENT_YEAR_UPDATE_DAYS = Number(process.env.YEAR_PROGRESSION_UPDATE_DAYS) || 90;
+const RECENT_YEAR_UPDATE_DAYS = Number(process.env.YEAR_PROGRESSION_UPDATE_DAYS) || 60;
 
 const getISTDate = () => {
     const istOffsetMs = 5.5 * 60 * 60 * 1000;
@@ -44,7 +44,7 @@ const isAugustProgressionDue = async () => {
     - Can also be explicitly triggered by an admin ({ force: true }).
     - Exclusions:
       * Students created within the past 2 months (60 days) are skipped.
-      * Students whose year was changed/updated within the past 2-3 months (90 days) are skipped.
+      * Students whose year was changed/updated within the past 2 months (60 days) are skipped.
     - All other students:
       * Year 1-3 students advance to Year + 1.
       * Year 4 students graduate and are permanently deleted.
@@ -71,7 +71,7 @@ const runYearProgression = async ({ force = false } = {}) => {
 
     // Eligible student filter:
     // 1. Account created at least 2 months ago (createdAt <= createdCutoff)
-    // 2. Year not updated in the last 2-3 months (yearUpdatedAt == null or yearUpdatedAt <= yearUpdatedCutoff)
+    // 2. Year not updated in the last 2 months (yearUpdatedAt == null or yearUpdatedAt <= yearUpdatedCutoff)
     const eligibleFilter = {
         role: "student",
         createdAt: { $lte: createdCutoff },
