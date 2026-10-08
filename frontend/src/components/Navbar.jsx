@@ -87,7 +87,7 @@ export default function Navbar() {
               </button>
             </>
           ) : !isAuthPage && !isCheckingSession ? (
-            <NavLink to="/auth" className="btn btn-primary btn-sm">
+            <NavLink to="/auth" className="btn btn-primary btn-sm nav-login-btn">
               Student Login
             </NavLink>
           ) : null}

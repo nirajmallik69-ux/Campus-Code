@@ -1006,8 +1006,19 @@ img {
   }
 
   .brand-logo-img {
-    height: 42px;
-    max-width: 220px;
+    height: 40px;
+    max-width: 200px;
+  }
+
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .nav-actions .nav-login-btn,
+  .btn.nav-login-btn {
+    padding: 7px 13px;
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
   }
 }
 
@@ -2597,6 +2608,39 @@ img {
 }
 
 @media (max-width: 640px) {
+  .navbar-inner {
+    padding: 0 14px;
+  }
+
+  .brand-logo-img {
+    height: 35px;
+    max-width: 165px;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-actions .nav-login-btn,
+  .btn.nav-login-btn {
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    height: 32px;
+    line-height: 1;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .nav-toggle {
+    padding: 6px;
+    height: 32px;
+    width: 32px;
+    align-items: center;
+    justify-content: center;
+  }
+
   .container {
     padding: 0 14px;
     width: 100%;
@@ -2965,6 +3009,31 @@ img {
   /* Rank 1 already has its crown; skip the redundant "#1" badge. */
   .podium-card.rank-1 .podium-rank-badge {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .navbar-inner {
+    padding: 0 10px;
+  }
+
+  .brand-logo-img {
+    height: 32px;
+    max-width: 140px;
+  }
+
+  .nav-actions .nav-login-btn,
+  .btn.nav-login-btn {
+    padding: 5px 8px;
+    font-size: 10px;
+    height: 30px;
+    letter-spacing: 0.03em;
+  }
+
+  .nav-toggle {
+    height: 30px;
+    width: 30px;
+    padding: 5px;
   }
 }
 
