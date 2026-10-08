@@ -197,6 +197,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                 year: 1,
                 branch: { $ifNull: ["$branch", "Computer Science and Engineering"] },
                 profilePicture: 1,
+                campusRank: 1,
+                yearRank: 1,
                 leetcodeUsername: 1,
                 codeforcesUsername: 1,
                 hackerrankUsername: 1,
@@ -334,8 +336,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
         return Promise.all(
             leaderboard.map(async (student) => {
                 const rank = year !== null
-                    ? await getYearRank(student, student)
-                    : await getCampusRank(student, student);
+                    ? (student.yearRank || await getYearRank(student, student))
+                    : (student.campusRank || await getCampusRank(student, student));
                 return {
                     rank,
                     ...student

@@ -11,6 +11,7 @@ const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const AuditLog = require("../models/AuditLog");
 const { permanentlyDeleteStudent } = require("../services/accountService");
 const { runYearProgression } = require("../services/yearProgressionService");
+const { refreshAllCampusRanks } = require("../services/rankService");
 
 // A malformed :id (wrong length/characters) would otherwise reach
 // Mongoose and throw a CastError, which the generic error handler
@@ -554,6 +555,9 @@ router.patch(
 
         await user.save();
 
+        // Refresh ranks across database if handles or name or year changed
+        await refreshAllCampusRanks().catch((e) => console.error("[Admin Edit] Ranking refresh error:", e.message));
+
         await AuditLog.create({
             actorType: "admin",
             actorId: req.user.userId,
@@ -652,6 +656,9 @@ router.post(
                 studentName: user.name,
                 sicId: user.sicId
             }));
+
+        // Refresh campus and year rankings based on newly updated stats
+        await refreshAllCampusRanks().catch((e) => console.error("[Admin Sync Student] Ranking refresh error:", e.message));
 
         return res.json({
             message: "Sync attempted across linked platforms.",

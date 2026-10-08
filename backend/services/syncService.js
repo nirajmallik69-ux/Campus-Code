@@ -9,6 +9,7 @@ const { getCodeforcesUserData } = require("./codeforcesService");
 const { getHackerRankUserData } = require("./hackerrankService");
 const { getCodeChefUserData } = require("./codechefService");
 const { getGeeksforGeeksUserData } = require("./geeksforgeeksService");
+const { refreshAllCampusRanks } = require("./rankService");
 
 // 2 hours freshness duration
 const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 1000;
@@ -620,6 +621,9 @@ const syncAllStudents = async ({ force = false } = {}) => {
         });
     }
 
+    // Refresh precomputed campus and year rankings based on newly synced scores
+    await refreshAllCampusRanks().catch((e) => console.error("[Sync All] Ranking refresh error:", e.message));
+
     return {
         summary: summarize(allResults),
         failures
@@ -683,6 +687,9 @@ const syncStaleStudentsChunk = async () => {
     ]);
 
     const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
+
+    // Refresh precomputed campus and year rankings after auto-sync chunk
+    await refreshAllCampusRanks().catch((e) => console.error("[Sync Auto] Ranking refresh error:", e.message));
 
     return {
         summary: summarize(allResults),

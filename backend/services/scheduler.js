@@ -1,6 +1,7 @@
 const cron = require("node-cron");
 const { syncStaleStudentsChunk } = require("./syncService");
 const { runYearProgression } = require("./yearProgressionService");
+const { refreshAllCampusRanks } = require("./rankService");
 
 /*
     Automatically keeps LeetCode stats fresh in the background, so
@@ -112,6 +113,7 @@ const startSchedules = () => {
     // just ones that happen to land on an exact scheduled boundary.
     runSync("startup");
     runYearJob("startup");
+    refreshAllCampusRanks().catch((e) => console.error("[Startup] Ranking refresh error:", e.message));
 
     // All platforms auto-sync (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks): every 2 hours.
     cron.schedule("0 */2 * * *", () => runSync("scheduled"));

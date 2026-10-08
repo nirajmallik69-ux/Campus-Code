@@ -22,6 +22,9 @@ const {
     syncStudentCodeChefStats,
     syncStudentGeeksforGeeksStats
 } = require("../services/syncService");
+const { refreshAllCampusRanks } = require("../services/rankService");
+
+const escapeRegex = (s) => (s ? String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "");
 
 const {
     sendOtpSchema,
@@ -533,7 +536,7 @@ router.post(
         // Check duplicate LeetCode username if provided
         if (leetcodeUsername) {
             const existingLeetcode = await User.findOne({
-                leetcodeUsername,
+                leetcodeUsername: new RegExp("^" + escapeRegex(leetcodeUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
 
@@ -547,7 +550,7 @@ router.post(
         // Check duplicate Codeforces username if provided
         if (codeforcesUsername) {
             const existingCf = await User.findOne({
-                codeforcesUsername,
+                codeforcesUsername: new RegExp("^" + escapeRegex(codeforcesUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
 
@@ -561,7 +564,7 @@ router.post(
         // Check duplicate HackerRank username if provided
         if (hackerrankUsername) {
             const existingHr = await User.findOne({
-                hackerrankUsername,
+                hackerrankUsername: new RegExp("^" + escapeRegex(hackerrankUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
 
@@ -575,7 +578,7 @@ router.post(
         // Check duplicate CodeChef username if provided
         if (codechefUsername) {
             const existingCc = await User.findOne({
-                codechefUsername,
+                codechefUsername: new RegExp("^" + escapeRegex(codechefUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
 
@@ -589,7 +592,7 @@ router.post(
         // Check duplicate GeeksforGeeks username if provided
         if (geeksforgeeksUsername) {
             const existingGfg = await User.findOne({
-                geeksforgeeksUsername,
+                geeksforgeeksUsername: new RegExp("^" + escapeRegex(geeksforgeeksUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
 
@@ -680,6 +683,9 @@ router.post(
         }
 
         await Promise.allSettled(syncPromises);
+
+        // Recalculate campus and year ranks across database so new student is instantly positioned with zero clash
+        await refreshAllCampusRanks().catch((e) => console.error("[Registration] Ranking refresh error:", e.message));
 
         return res.status(201).json({
             message: "Profile created successfully.",
@@ -797,7 +803,7 @@ router.patch(
         // If LeetCode username wasn't set yet, allow initial link
         if (!user.leetcodeUsername && leetcodeUsername) {
             const existingLc = await User.findOne({
-                leetcodeUsername,
+                leetcodeUsername: new RegExp("^" + escapeRegex(leetcodeUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
             if (existingLc) {
@@ -816,7 +822,7 @@ router.patch(
         // If Codeforces username wasn't set yet, allow initial link
         if (!user.codeforcesUsername && codeforcesUsername) {
             const existingCf = await User.findOne({
-                codeforcesUsername,
+                codeforcesUsername: new RegExp("^" + escapeRegex(codeforcesUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
             if (existingCf) {
@@ -835,7 +841,7 @@ router.patch(
         // If HackerRank username wasn't set yet, allow initial link
         if (!user.hackerrankUsername && hackerrankUsername) {
             const existingHr = await User.findOne({
-                hackerrankUsername,
+                hackerrankUsername: new RegExp("^" + escapeRegex(hackerrankUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
             if (existingHr) {
@@ -854,7 +860,7 @@ router.patch(
         // If CodeChef username wasn't set yet, allow initial link
         if (!user.codechefUsername && codechefUsername) {
             const existingCc = await User.findOne({
-                codechefUsername,
+                codechefUsername: new RegExp("^" + escapeRegex(codechefUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
             if (existingCc) {
@@ -873,7 +879,7 @@ router.patch(
         // If GeeksforGeeks username wasn't set yet, allow initial link
         if (!user.geeksforgeeksUsername && geeksforgeeksUsername) {
             const existingGfg = await User.findOne({
-                geeksforgeeksUsername,
+                geeksforgeeksUsername: new RegExp("^" + escapeRegex(geeksforgeeksUsername) + "$", "i"),
                 _id: { $ne: user._id }
             });
             if (existingGfg) {
@@ -891,6 +897,9 @@ router.patch(
 
         await user.save();
         await Promise.allSettled(syncPromises);
+
+        // Recalculate campus and year ranks across database
+        await refreshAllCampusRanks().catch((e) => console.error("[Update Profile] Ranking refresh error:", e.message));
 
         return res.json({
             message: "Profile updated successfully.",

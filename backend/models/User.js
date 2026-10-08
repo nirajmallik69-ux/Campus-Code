@@ -124,6 +124,24 @@ const userSchema = new mongoose.Schema(
             default: "student"
         },
 
+        campusRank: {
+            type: Number,
+            default: null,
+            index: true
+        },
+
+        yearRank: {
+            type: Number,
+            default: null,
+            index: true
+        },
+
+        totalPoints: {
+            type: Number,
+            default: 0,
+            index: true
+        },
+
         createdAt: {
             type: Date,
             default: Date.now
@@ -171,6 +189,18 @@ userSchema.index(
         partialFilterExpression: { codechefUsername: { $type: "string" } }
     }
 );
+
+userSchema.index(
+    { geeksforgeeksUsername: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { geeksforgeeksUsername: { $type: "string" } }
+    }
+);
+
+userSchema.index({ role: 1, totalPoints: -1 });
+userSchema.index({ year: 1, yearRank: 1 });
+userSchema.index({ role: 1, campusRank: 1 });
 
 const User = mongoose.model("User", userSchema);
 

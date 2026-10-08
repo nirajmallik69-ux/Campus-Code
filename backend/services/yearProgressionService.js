@@ -2,6 +2,7 @@ const User = require("../models/User");
 const AuditLog = require("../models/AuditLog");
 const SystemSetting = require("../models/SystemSetting");
 const { permanentlyDeleteStudent } = require("./accountService");
+const { refreshAllCampusRanks } = require("./rankService");
 
 // Cutoffs requested for academic year progression:
 // 1. Account created within the past 2 months (60 days) -> DO NOT CHANGE YEAR
@@ -154,6 +155,9 @@ const runYearProgression = async ({ force = false } = {}) => {
         { $set: { value: currentYear, updatedAt: new Date() } },
         { upsert: true }
     );
+
+    // Update campus and year rankings after student year promotions
+    await refreshAllCampusRanks().catch((e) => console.error("[Year Progression] Ranking refresh error:", e.message));
 
     return {
         promoted,

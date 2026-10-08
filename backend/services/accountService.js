@@ -8,6 +8,7 @@ const RefreshToken = require("../models/RefreshToken");
 const cloudinary = require("../config/cloudinary");
 
 const OTP = require("../models/OTP");
+const { refreshAllCampusRanks } = require("./rankService");
 
 /**
  * Extracts a Cloudinary public_id from a user document or profile picture URL.
@@ -119,6 +120,9 @@ const permanentlyDeleteStudent = async (userOrId) => {
     }
 
     await Promise.all(deleteOperations);
+
+    // Refresh precomputed campus and year ranks so deleted positions close cleanly with zero gaps
+    await refreshAllCampusRanks().catch((e) => console.error("[Delete] Ranking refresh error:", e.message));
 };
 
 module.exports = {
