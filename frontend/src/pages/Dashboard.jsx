@@ -38,7 +38,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const toast = useToast();
-  const [isSyncing, setIsSyncing] = useState(false);
   const [activePlatform, setActivePlatform] = useState("leetcode");
   const { deleteAccount } = useAuth();
   const navigate = useNavigate();
@@ -55,26 +54,6 @@ export default function Dashboard() {
     } catch (err) {
       toast.error(friendlyErrorMessage(err, "Failed to delete account. Please try again."));
       setIsDeleting(false);
-    }
-  };
-
-  const handleSync = async () => {
-    setIsSyncing(true);
-    try {
-      const result = await studentApi.sync();
-      setData(result);
-      if (result?.failures && result.failures.length > 0) {
-        const failureDetails = result.failures
-          .map((f) => `${f.platform}: ${f.error || "failed"}`)
-          .join(" | ");
-        toast.error(`Sync finished with issues: ${failureDetails}`);
-      } else {
-        toast.success("Stats successfully synced!");
-      }
-    } catch (err) {
-      toast.error(friendlyErrorMessage(err, "Something went wrong while syncing your stats"));
-    } finally {
-      setIsSyncing(false);
     }
   };
 
@@ -249,24 +228,30 @@ export default function Dashboard() {
           </div>
 
           <div className="card sync-panel">
-            <RefreshCw size={28} color="var(--accent)" className={isSyncing ? "spin" : "sync-icon-pulse"} />
+            <RefreshCw size={28} color="var(--accent)" className="sync-icon-pulse" />
             <div>
               <h2 style={{ fontSize: 17, marginBottom: 4 }}>Auto-Sync</h2>
               <p className="sync-last">Last synced {formatRelativeTime(lastSyncTime)}</p>
             </div>
-            <p className="field-hint">
-              Your stats sync automatically every 2 hours, or click below to pull your latest solves across all platforms right now.
+            <p className="field-hint" style={{ margin: 0 }}>
+              Your stats and campus rankings sync automatically every 2 hours in the background.
             </p>
-            <Button
-              variant="primary"
-              size="sm"
-              loading={isSyncing}
-              onClick={handleSync}
-              style={{ marginTop: 4 }}
+            <span
+              className="badge"
+              style={{
+                fontSize: 11.5,
+                padding: "4px 10px",
+                background: "rgba(16, 185, 129, 0.12)",
+                color: "#10b981",
+                border: "1px solid rgba(16, 185, 129, 0.3)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6
+              }}
             >
-              <RefreshCw size={14} className={isSyncing ? "spin" : ""} />
-              <span>Sync</span>
-            </Button>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#10b981" }} />
+              Active
+            </span>
           </div>
         </div>
       </Reveal>
