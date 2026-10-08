@@ -26,6 +26,8 @@ const requireValidObjectId = (req, res, next) => {
     next();
 };
 
+const escapeRegex = (s) => (s ? String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "");
+
 const authenticateToken = require("../middleware/authMiddleware");
 const requireAdmin = require("../middleware/requireAdmin");
 const asyncHandler = require("../middleware/asyncHandler");
@@ -332,7 +334,7 @@ router.patch(
             const cleanLc = leetcodeUsername ? leetcodeUsername.trim() : null;
             if (cleanLc) {
                 const existingLeetcode = await User.findOne({
-                    leetcodeUsername: cleanLc,
+                    leetcodeUsername: new RegExp("^" + escapeRegex(cleanLc) + "$", "i"),
                     _id: { $ne: user._id }
                 });
 
@@ -373,7 +375,7 @@ router.patch(
             const cleanCf = codeforcesUsername ? codeforcesUsername.trim() : null;
             if (cleanCf) {
                 const existingCf = await User.findOne({
-                    codeforcesUsername: cleanCf,
+                    codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
                     _id: { $ne: user._id }
                 });
                 if (existingCf) {
@@ -415,7 +417,7 @@ router.patch(
             const cleanHr = hackerrankUsername ? hackerrankUsername.trim() : null;
             if (cleanHr) {
                 const existingHr = await User.findOne({
-                    hackerrankUsername: cleanHr,
+                    hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
                     _id: { $ne: user._id }
                 });
                 if (existingHr) {
@@ -456,7 +458,7 @@ router.patch(
             const cleanCc = codechefUsername ? codechefUsername.trim() : null;
             if (cleanCc) {
                 const existingCc = await User.findOne({
-                    codechefUsername: cleanCc,
+                    codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
                     _id: { $ne: user._id }
                 });
                 if (existingCc) {
@@ -499,7 +501,7 @@ router.patch(
             const cleanGfg = geeksforgeeksUsername ? geeksforgeeksUsername.trim() : null;
             if (cleanGfg) {
                 const existingGfg = await User.findOne({
-                    geeksforgeeksUsername: cleanGfg,
+                    geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
                     _id: { $ne: user._id }
                 });
                 if (existingGfg) {
