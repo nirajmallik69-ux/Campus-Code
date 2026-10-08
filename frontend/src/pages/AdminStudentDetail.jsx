@@ -54,26 +54,26 @@ export default function AdminStudentDetail() {
     try {
       const res = await adminApi.syncStudent(id);
       const results = res.results || {};
-      const anySuccess =
-        (res.result && res.result.status === "synced") ||
-        (results.leetcode && results.leetcode.status === "synced") ||
-        (results.codeforces && results.codeforces.status === "synced") ||
-        (results.hackerrank && results.hackerrank.status === "synced") ||
-        (results.codechef && results.codechef.status === "synced") ||
-        (results.geeksforgeeks && results.geeksforgeeks.status === "synced");
+      const platformEntries = [
+        { name: "LeetCode", res: results.leetcode },
+        { name: "Codeforces", res: results.codeforces },
+        { name: "HackerRank", res: results.hackerrank },
+        { name: "CodeChef", res: results.codechef },
+        { name: "GeeksforGeeks", res: results.geeksforgeeks }
+      ].filter((p) => p.res);
 
-      const anyError =
-        (results.leetcode && results.leetcode.error) ||
-        (results.codeforces && results.codeforces.error) ||
-        (results.hackerrank && results.hackerrank.error) ||
-        (results.codechef && results.codechef.error) ||
-        (results.geeksforgeeks && results.geeksforgeeks.error) ||
-        (res.result && res.result.error);
+      const failed = platformEntries.filter((p) => p.res.status === "failed" || p.res.error);
+      const synced = platformEntries.filter((p) => p.res.status === "synced");
 
-      if (anySuccess) {
+      if (failed.length > 0) {
+        const errorDetails = failed.map((p) => `${p.name}: ${p.res.error || "failed"}`).join(" | ");
+        if (synced.length > 0) {
+          toast.error(`Partial sync — some platforms failed: ${errorDetails}`);
+        } else {
+          toast.error(`Sync error: ${errorDetails}`);
+        }
+      } else if (synced.length > 0) {
         toast.success("Student synced successfully across all linked platforms!");
-      } else if (anyError) {
-        toast.error(`Sync error: ${anyError}`);
       } else {
         toast.info("All linked platforms are already up to date.");
       }

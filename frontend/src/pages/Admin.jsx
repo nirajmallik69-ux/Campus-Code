@@ -185,7 +185,11 @@ export default function Admin() {
 
       if (failed.length > 0) {
         const errors = failed.map((p) => `${p.name}: ${p.res.error || "failed"}`).join(" | ");
-        toast.error(`Sync error: ${errors}`);
+        if (synced.length > 0) {
+          toast.error(`Partial sync — some platforms failed: ${errors}`);
+        } else {
+          toast.error(`Sync error: ${errors}`);
+        }
       } else if (synced.length > 0) {
         toast.success("Student synced across linked platforms.");
       } else {

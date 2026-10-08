@@ -645,10 +645,19 @@ router.post(
             geeksforgeeks: syncResults.find((r) => r.platform === "geeksforgeeks") || null
         };
 
+        const failures = syncResults
+            .filter((r) => r && r.status === "failed")
+            .map((f) => ({
+                ...f,
+                studentName: user.name,
+                sicId: user.sicId
+            }));
+
         return res.json({
             message: "Sync attempted across linked platforms.",
             result: syncResults[0] || { status: "skipped-no-handles" },
-            results
+            results,
+            failures
         });
     })
 );
