@@ -267,7 +267,7 @@ export default function Admin() {
           <StatCard
             icon={Layers}
             label="Students By Year"
-            value={[1, 2, 3, 4].map((y) => `Y${y}: ${byYearMap[y] || 0}`).join("  ·  ")}
+            value={[1, 2, 3, 4, 5].map((y) => `Y${y}: ${byYearMap[y] || 0}`).join("  ·  ")}
             accent="var(--violet)"
           />
           <StatCard
@@ -295,7 +295,7 @@ export default function Admin() {
           />
         </div>
         <div className="year-tabs">
-          {["", 1, 2, 3, 4].map((y) => (
+          {["", 1, 2, 3, 4, 5].map((y) => (
             <button
               key={y || "all"}
               className={`year-tab ${year === y ? "active" : ""}`}

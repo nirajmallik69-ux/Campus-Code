@@ -5,7 +5,7 @@ const listStudentsQuerySchema = z.object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(10),
     search: z.string().trim().max(100).optional(),
-    year: z.coerce.number().int().min(1).max(4).optional()
+    year: z.coerce.number().int().min(1).max(5).optional()
 });
 
 // Fields an admin is allowed to edit on a student's behalf.
@@ -30,8 +30,8 @@ const adminUpdateStudentSchema = z.object({
     year: z
         .number()
         .int("Year must be an integer")
-        .min(1, "Year must be between 1 and 4")
-        .max(4, "Year must be between 1 and 4")
+        .min(1, "Year must be between 1 and 5")
+        .max(5, "Year must be between 1 and 5")
         .optional(),
 
     branch: z

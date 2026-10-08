@@ -43,10 +43,53 @@ export default function Onboarding() {
     return str.replace(/(?:^|\s)\S/g, (char) => char.toUpperCase());
   };
 
+  const deriveYearFromSic = (sicId, branch) => {
+    if (!sicId || typeof sicId !== "string") return null;
+    const clean = sicId.trim().toUpperCase();
+    const match = clean.match(/^(\d{2})([A-Z]+?)(\d+)$/);
+    if (!match) return null;
+
+    const admit = 2000 + parseInt(match[1], 10);
+    const letters = match[2];
+    const isImca = letters.includes("MIM") || branch === "IMCA";
+    const isMca = !isImca && (letters.includes("MMA") || branch === "MCA");
+    const isLateral = !isImca && !isMca && letters.endsWith("L");
+
+    const now = new Date();
+    const ist = new Date(now.getTime() + 5.5 * 3600 * 1000);
+    const calYear = ist.getUTCFullYear();
+    const month = ist.getUTCMonth();
+    const day = ist.getUTCDate();
+    const sessionStarted = month > 7 || (month === 7 && day >= 10);
+    const activeSession = sessionStarted ? calYear : calYear - 1;
+
+    const entry = isLateral ? 2 : 1;
+    const maxYear = isImca ? 5 : (isMca ? 2 : 4);
+    const calcYear = entry + Math.max(0, activeSession - admit);
+    if (calcYear > maxYear) return null;
+    return calcYear;
+  };
+
   const update = (field) => (e) => {
     let value = e.target.value;
     if (field === "name") {
       value = capitalizeName(value);
+    }
+    if (field === "sicId") {
+      value = value.toUpperCase();
+      const detected = deriveYearFromSic(value, form.branch);
+      if (detected) {
+        setForm((f) => ({ ...f, sicId: value, year: String(detected) }));
+        setErrors((errs) => ({ ...errs, sicId: undefined, year: undefined }));
+        return;
+      }
+    }
+    if (field === "branch") {
+      const detected = deriveYearFromSic(form.sicId, value);
+      if (detected) {
+        setForm((f) => ({ ...f, branch: value, year: String(detected) }));
+        return;
+      }
     }
     setForm((f) => ({ ...f, [field]: value }));
   };
@@ -55,7 +98,7 @@ export default function Onboarding() {
     const next = {};
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!form.sicId.trim()) next.sicId = "SIC ID is required.";
-    if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose your year.";
+    if (!["1", "2", "3", "4", "5"].includes(String(form.year))) next.year = "Choose your year.";
     if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
     setErrors(next);
@@ -169,6 +212,7 @@ export default function Onboarding() {
                   <option value="2">Year 2</option>
                   <option value="3">Year 3</option>
                   <option value="4">Year 4</option>
+                  {form.branch === "IMCA" && <option value="5">Year 5 (IMCA)</option>}
                 </select>
                 {errors.year && <span className="field-error">{errors.year}</span>}
               </div>

@@ -37,7 +37,7 @@ const userSchema = new mongoose.Schema(
             type: Number,
             required: false,
             min: 1,
-            max: 4
+            max: 5
         },
 
         // The last time `year` was set - either at onboarding or by

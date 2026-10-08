@@ -304,7 +304,7 @@ export default function Home() {
             </div>
 
             <div className="year-tabs" role="tablist" aria-label="Filter leaderboard by year">
-              {[null, 1, 2, 3, 4].map((y) => (
+              {[null, 1, 2, 3, 4, 5].map((y) => (
                 <button
                   key={y ?? "all"}
                   role="tab"

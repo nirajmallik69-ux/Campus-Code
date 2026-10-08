@@ -53,8 +53,8 @@ const completeProfileSchema = z.object({
     year: z
         .number()
         .int("Year must be an integer")
-        .min(1, "Year must be between 1 and 4")
-        .max(4, "Year must be between 1 and 4"),
+        .min(1, "Year must be between 1 and 5")
+        .max(5, "Year must be between 1 and 5"),
 
     branch: z
         .enum(ALLOWED_BRANCHES, {
@@ -126,8 +126,8 @@ const updateProfileSchema = z.object({
     year: z
         .number()
         .int("Year must be an integer")
-        .min(1, "Year must be between 1 and 4")
-        .max(4, "Year must be between 1 and 4")
+        .min(1, "Year must be between 1 and 5")
+        .max(5, "Year must be between 1 and 5")
         .optional(),
 
     branch: z

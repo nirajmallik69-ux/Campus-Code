@@ -456,9 +456,9 @@ router.get(
     asyncHandler(async (req, res) => {
         const year = Number(req.params.year);
 
-        if (![1, 2, 3, 4].includes(year)) {
+        if (![1, 2, 3, 4, 5].includes(year)) {
             return res.status(400).json({
-                message: "Year must be between 1 and 4."
+                message: "Year must be between 1 and 5."
             });
         }
 

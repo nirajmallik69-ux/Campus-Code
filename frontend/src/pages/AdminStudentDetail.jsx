@@ -263,6 +263,7 @@ export default function AdminStudentDetail() {
                 <option value="2">Year 2</option>
                 <option value="3">Year 3</option>
                 <option value="4">Year 4</option>
+                <option value="5">Year 5 (IMCA)</option>
               </select>
               {errors.year && <span className="field-error">{errors.year}</span>}
             </div>

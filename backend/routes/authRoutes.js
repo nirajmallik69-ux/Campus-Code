@@ -23,6 +23,7 @@ const {
     syncStudentGeeksforGeeksStats
 } = require("../services/syncService");
 const { refreshAllCampusRanks } = require("../services/rankService");
+const { calculateAcademicYearFromSic } = require("../services/yearProgressionService");
 
 const escapeRegex = (s) => (s ? String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "");
 
@@ -603,10 +604,22 @@ router.post(
             }
         }
 
+        // Derive academic year from SIC ID and reject graduated batches
+        const sicResult = calculateAcademicYearFromSic(sicId, branch);
+        if (sicResult) {
+            if (sicResult.isGraduated) {
+                return res.status(400).json({
+                    message: `According to your SIC ID (${sicId}), your batch (${sicResult.program}) has already graduated. Only currently enrolled students are eligible.`
+                });
+            }
+            user.year = sicResult.calculatedYear;
+        } else {
+            user.year = year;
+        }
+
         // Complete the existing account
         user.name = name;
         user.sicId = sicId;
-        user.year = year;
         user.branch = branch || "Computer Science and Engineering";
         user.termsAcceptedAt = new Date();
         user.yearUpdatedAt = new Date();
@@ -786,6 +799,14 @@ router.patch(
         }
 
         if (year !== undefined && year !== user.year) {
+            if (user.sicId) {
+                const sicResult = calculateAcademicYearFromSic(user.sicId, user.branch);
+                if (sicResult && year > sicResult.maxYear) {
+                    return res.status(400).json({
+                        message: `Year cannot exceed ${sicResult.maxYear} for your program (${sicResult.program}).`
+                    });
+                }
+            }
             user.year = year;
             user.yearUpdatedAt = new Date();
         }

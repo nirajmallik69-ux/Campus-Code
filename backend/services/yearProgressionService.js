@@ -4,15 +4,105 @@ const SystemSetting = require("../models/SystemSetting");
 const { permanentlyDeleteStudent } = require("./accountService");
 const { refreshAllCampusRanks } = require("./rankService");
 
-// Cutoffs requested for academic year progression:
-// 1. Account created within the past 2 months (60 days) -> DO NOT CHANGE YEAR
-// 2. Year updated/changed within the past 2 months (60 days) -> DO NOT CHANGE YEAR
-const RECENT_REGISTRATION_DAYS = Number(process.env.YEAR_PROGRESSION_REGISTRATION_DAYS) || 60;
-const RECENT_YEAR_UPDATE_DAYS = Number(process.env.YEAR_PROGRESSION_UPDATE_DAYS) || 60;
-
-const getISTDate = () => {
+const getISTDate = (date = new Date()) => {
     const istOffsetMs = 5.5 * 60 * 60 * 1000;
-    return new Date(Date.now() + istOffsetMs);
+    return new Date(date.getTime() + istOffsetMs);
+};
+
+/**
+ * Parses a Silicon University SIC ID to extract admission batch year,
+ * program type, entry year, and maximum years for degree completion.
+ *
+ * SIC Structure:
+ * - 2-digit prefix: Admission year (e.g., "25" -> 2025)
+ * - Middle letters: Program / Branch / Stream code
+ *    * "MIM": Integrated MCA (5-year course, entry Year 1, completes after Year 5)
+ *    * "MMA": MCA (2-year Master's, entry Year 1, completes after Year 2)
+ *    * Ends with "L": B.Tech Lateral Entry (3 years at college, enters Year 2, completes after Year 4)
+ *    * Regular: B.Tech (4-year course, entry Year 1, completes after Year 4)
+ * - Trailing digits: Student roll number
+ */
+const parseSicDetails = (sicId, branch) => {
+    if (!sicId || typeof sicId !== "string") return null;
+
+    const clean = sicId.trim().toUpperCase();
+    const match = clean.match(/^(\d{2})([A-Z]+?)(\d+)$/);
+    if (!match) return null;
+
+    const admissionYear = 2000 + parseInt(match[1], 10);
+    const letters = match[2];
+
+    const isImca = letters.includes("MIM") || branch === "IMCA";
+    const isMca = !isImca && (letters.includes("MMA") || branch === "MCA");
+    const isLateralEntry = !isImca && !isMca && letters.endsWith("L");
+
+    let entryYear = 1;
+    let maxYear = 4;
+    let program = "B.Tech";
+
+    if (isImca) {
+        entryYear = 1;
+        maxYear = 5;
+        program = "IMCA";
+    } else if (isMca) {
+        entryYear = 1;
+        maxYear = 2;
+        program = "MCA";
+    } else if (isLateralEntry) {
+        entryYear = 2;
+        maxYear = 4;
+        program = "B.Tech (Lateral Entry)";
+    }
+
+    return {
+        admissionYear,
+        program,
+        entryYear,
+        maxYear,
+        isLateralEntry,
+        isMca,
+        isImca
+    };
+};
+
+/**
+ * Calculates current academic standing (Year 1..5) or graduation status
+ * dynamically based on SIC ID and reference date (IST).
+ */
+const calculateAcademicYearFromSic = (sicId, branch, referenceDate = new Date()) => {
+    const details = parseSicDetails(sicId, branch);
+    if (!details) return null;
+
+    const { admissionYear, entryYear, maxYear, program, isLateralEntry, isMca, isImca } = details;
+
+    const istDate = getISTDate(referenceDate);
+    const calYear = istDate.getUTCFullYear();
+    const month = istDate.getUTCMonth(); // 0-indexed: 7 = August
+    const day = istDate.getUTCDate();
+
+    // The academic session starts on August 10 each year:
+    // On or after August 10 -> active session start year is calYear
+    // Before August 10 -> active session start year is calYear - 1
+    const isSessionStarted = month > 7 || (month === 7 && day >= 10);
+    const activeSessionStartYear = isSessionStarted ? calYear : calYear - 1;
+
+    // Academic progress in years
+    const sessionDiff = activeSessionStartYear - admissionYear;
+    const calculatedYear = entryYear + Math.max(0, sessionDiff);
+    const isGraduated = calculatedYear > maxYear;
+
+    return {
+        admissionYear,
+        program,
+        entryYear,
+        maxYear,
+        isLateralEntry,
+        isMca,
+        isImca,
+        activeSessionStartYear,
+        calculatedYear,
+        isGraduated
+    };
 };
 
 /*
@@ -42,12 +132,13 @@ const isAugustProgressionDue = async () => {
     Runs academic year student progression:
     - Automatically triggered on August 10 every year (start of the odd semester).
     - Can also be explicitly triggered by an admin ({ force: true }).
-    - Exclusions:
-      * Students created within the past 2 months (60 days) are skipped.
-      * Students whose year was changed/updated within the past 2 months (60 days) are skipped.
-    - All other students:
-      * Year 1-3 students advance to Year + 1.
-      * Year 4 students graduate and are permanently deleted.
+    - Determines progression via student SIC ID:
+      * Regular B.Tech: Years 1 -> 4, removed after Year 4.
+      * Lateral Entry B.Tech: Enters Year 2 -> 4, removed after Year 4.
+      * MCA: Years 1 -> 2, removed after Year 2.
+      * IMCA: Years 1 -> 5, removed after Year 5.
+    - Any student exceeding their program's maxYear is graduated (permanently deleted).
+    - Other students advance to their calculated year.
 */
 const runYearProgression = async ({ force = false } = {}) => {
     const istNow = getISTDate();
@@ -65,87 +156,107 @@ const runYearProgression = async ({ force = false } = {}) => {
         }
     }
 
-    const now = new Date();
-    const createdCutoff = new Date(now.getTime() - RECENT_REGISTRATION_DAYS * 24 * 60 * 60 * 1000);
-    const yearUpdatedCutoff = new Date(now.getTime() - RECENT_YEAR_UPDATE_DAYS * 24 * 60 * 60 * 1000);
-
-    // Eligible student filter:
-    // 1. Account created at least 2 months ago (createdAt <= createdCutoff)
-    // 2. Year not updated in the last 2 months (yearUpdatedAt == null or yearUpdatedAt <= yearUpdatedCutoff)
-    const eligibleFilter = {
-        role: "student",
-        createdAt: { $lte: createdCutoff },
-        $or: [
-            { yearUpdatedAt: null },
-            { yearUpdatedAt: { $lte: yearUpdatedCutoff } }
-        ]
-    };
-
-    // ---- Promote Year 1-3 students ----
-    const promotable = await User.find({
-        ...eligibleFilter,
-        year: { $gte: 1, $lt: 4 }
-    });
-
+    const students = await User.find({ role: "student" });
     let promoted = 0;
-
-    for (const user of promotable) {
-        const fromYear = user.year;
-        user.year += 1;
-        user.yearUpdatedAt = new Date();
-
-        try {
-            await user.save();
-            promoted += 1;
-
-            await AuditLog.create({
-                actorType: "system",
-                actorName: "System",
-                action: "year_promoted",
-                targetType: "User",
-                targetId: user._id,
-                details: {
-                    name: user.name,
-                    sicId: user.sicId,
-                    fromYear,
-                    toYear: user.year
-                }
-            });
-        } catch (error) {
-            console.error(`[year-progression] Failed to promote ${user.sicId || user._id}:`, error.message);
-        }
-    }
-
-    // ---- Graduate (permanently delete) Year 4 students ----
-    const graduates = await User.find({
-        ...eligibleFilter,
-        year: 4
-    });
-
     let removed = 0;
 
-    for (const user of graduates) {
-        try {
-            const details = {
-                name: user.name,
-                sicId: user.sicId,
-                email: user.email,
-                graduatedYear: 4
-            };
+    for (const user of students) {
+        const sicResult = calculateAcademicYearFromSic(user.sicId, user.branch);
 
-            await permanentlyDeleteStudent(user);
-            removed += 1;
-
-            await AuditLog.create({
-                actorType: "system",
-                actorName: "System",
-                action: "year_graduated",
-                targetType: "User",
-                targetId: user._id,
-                details
-            });
-        } catch (error) {
-            console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, error.message);
+        if (sicResult) {
+            if (sicResult.isGraduated) {
+                try {
+                    await permanentlyDeleteStudent(user);
+                    removed += 1;
+                    await AuditLog.create({
+                        actorType: "system",
+                        actorName: "System",
+                        action: "year_graduated",
+                        targetType: "User",
+                        targetId: user._id,
+                        details: {
+                            name: user.name,
+                            sicId: user.sicId,
+                            email: user.email,
+                            program: sicResult.program,
+                            graduatedYear: sicResult.maxYear
+                        }
+                    });
+                } catch (err) {
+                    console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, err.message);
+                }
+            } else if (sicResult.calculatedYear > user.year) {
+                const fromYear = user.year;
+                user.year = sicResult.calculatedYear;
+                user.yearUpdatedAt = new Date();
+                try {
+                    await user.save();
+                    promoted += 1;
+                    await AuditLog.create({
+                        actorType: "system",
+                        actorName: "System",
+                        action: "year_promoted",
+                        targetType: "User",
+                        targetId: user._id,
+                        details: {
+                            name: user.name,
+                            sicId: user.sicId,
+                            program: sicResult.program,
+                            fromYear,
+                            toYear: user.year
+                        }
+                    });
+                } catch (err) {
+                    console.error(`[year-progression] Failed to promote ${user.sicId || user._id}:`, err.message);
+                }
+            }
+        } else {
+            // Fallback for non-standard SIC ID
+            const maxYear = user.branch === "MCA" ? 2 : (user.branch === "IMCA" ? 5 : 4);
+            if (user.year >= maxYear) {
+                try {
+                    await permanentlyDeleteStudent(user);
+                    removed += 1;
+                    await AuditLog.create({
+                        actorType: "system",
+                        actorName: "System",
+                        action: "year_graduated",
+                        targetType: "User",
+                        targetId: user._id,
+                        details: {
+                            name: user.name,
+                            sicId: user.sicId,
+                            email: user.email,
+                            graduatedYear: user.year
+                        }
+                    });
+                } catch (err) {
+                    console.error(`[year-progression] Failed to graduate ${user.sicId || user._id}:`, err.message);
+                }
+            } else {
+                const fromYear = user.year;
+                user.year += 1;
+                user.yearUpdatedAt = new Date();
+                try {
+                    await user.save();
+                    promoted += 1;
+                    await AuditLog.create({
+                        actorType: "system",
+                        actorName: "System",
+                        action: "year_promoted",
+                        targetType: "User",
+                        targetId: user._id,
+                        details: {
+                            name: user.name,
+                            sicId: user.sicId,
+                            fromYear,
+                            toYear: user.year
+                        }
+                    });
+                } catch (err) {
+                    console.error(`[year-progression] Failed to promote ${user.sicId || user._id}:`, err.message);
+                }
+            }
         }
     }
 
@@ -168,8 +279,8 @@ const runYearProgression = async ({ force = false } = {}) => {
 };
 
 module.exports = {
+    parseSicDetails,
+    calculateAcademicYearFromSic,
     runYearProgression,
-    isAugustProgressionDue,
-    RECENT_REGISTRATION_DAYS,
-    RECENT_YEAR_UPDATE_DAYS
+    isAugustProgressionDue
 };
