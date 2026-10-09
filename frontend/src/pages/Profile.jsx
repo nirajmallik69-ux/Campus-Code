@@ -339,7 +339,7 @@ export default function Profile() {
                   return 4;
                 })() }, (_, i) => i + 1).map((y) => (
                   <option key={y} value={String(y)}>
-                    Year {y}
+                    {y === 5 ? "IMCA Final (Year 5)" : `Year ${y}`}
                   </option>
                 ))}
               </select>

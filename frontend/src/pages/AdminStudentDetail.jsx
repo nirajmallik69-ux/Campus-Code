@@ -236,7 +236,7 @@ export default function AdminStudentDetail() {
           <div style={{ flex: 1 }}>
             <h2 style={{ fontSize: 20 }}>{user.name}</h2>
             <p className="text-secondary" style={{ fontSize: 13.5 }}>
-              {user.sicId} · Year {user.year} · {user.branch || "Computer Science and Engineering"} · {user.role}
+              {user.sicId} · {Number(user.year) === 5 ? "IMCA Final" : `Year ${user.year}`} · {user.branch || "Computer Science and Engineering"} · {user.role}
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
@@ -263,7 +263,7 @@ export default function AdminStudentDetail() {
                 <option value="2">Year 2</option>
                 <option value="3">Year 3</option>
                 <option value="4">Year 4</option>
-                <option value="5">Year 5 (IMCA)</option>
+                <option value="5">IMCA Final (Year 5)</option>
               </select>
               {errors.year && <span className="field-error">{errors.year}</span>}
             </div>

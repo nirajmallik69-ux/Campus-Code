@@ -103,7 +103,7 @@ export default function PublicStudent() {
           <Avatar src={profilePicture} name={name} size={72} />
           <h1 style={{ marginTop: 12 }}>{name}</h1>
           <p className="sic-tag">
-            {sicId} · Year {year} · {branch}
+            {sicId} · {Number(year) === 5 ? "IMCA Final" : `Year ${year}`} · {branch}
           </p>
 
           <div className="rank-badges" style={{ marginTop: 14 }}>
@@ -111,7 +111,7 @@ export default function PublicStudent() {
               <Trophy size={13} /> Campus Rank #{ranking?.campusRank || "—"} ({formatOrdinalRank(ranking?.campusRank)})
             </span>
             <span className="badge badge-accent">
-              <Users size={13} /> Batch Rank #{ranking?.yearRank || "—"} (in Year {year})
+              <Users size={13} /> Batch Rank #{ranking?.yearRank || "—"} (in {Number(year) === 5 ? "IMCA Final" : `Year ${year}`})
             </span>
           </div>
 
@@ -180,7 +180,7 @@ export default function PublicStudent() {
             />
             <StatCard
               icon={Users}
-              label={`Year ${year} Batch Rank`}
+              label={Number(year) === 5 ? "IMCA Final Batch Rank" : `Year ${year} Batch Rank`}
               value={formatOrdinalRank(ranking?.yearRank)}
               accent="var(--accent)"
             />

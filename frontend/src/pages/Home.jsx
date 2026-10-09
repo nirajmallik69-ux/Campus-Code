@@ -312,7 +312,7 @@ export default function Home() {
                   className={`year-tab ${year === y ? "active" : ""}`}
                   onClick={() => setYear(y)}
                 >
-                  {y ? `Year ${y}` : "All Years"}
+                  {y === null ? "All Years" : y === 5 ? "IMCA Final" : `Year ${y}`}
                 </button>
               ))}
             </div>

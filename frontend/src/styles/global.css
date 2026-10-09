@@ -1569,6 +1569,13 @@ img {
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   padding: 4px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.year-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .year-tab {
@@ -1580,6 +1587,8 @@ img {
   cursor: pointer;
   border: none;
   background: transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .year-tab.active {

@@ -217,7 +217,7 @@ export default function Onboarding() {
                     return 4;
                   })() }, (_, i) => i + 1).map((y) => (
                     <option key={y} value={String(y)}>
-                      Year {y}
+                      {y === 5 ? "IMCA Final (Year 5)" : `Year ${y}`}
                     </option>
                   ))}
                 </select>
@@ -312,7 +312,7 @@ export default function Onboarding() {
               </div>
               <div className="summary-row">
                 <span>Year</span>
-                <span>Year {form.year}</span>
+                <span>{Number(form.year) === 5 ? "IMCA Final" : `Year ${form.year}`}</span>
               </div>
               <div className="summary-row">
                 <span>Branch</span>

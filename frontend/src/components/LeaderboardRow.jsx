@@ -44,7 +44,7 @@ export default function LeaderboardRow({ student, index = 0 }) {
           </div>
         </div>
       </td>
-      <td>Year {student.year}</td>
+      <td>{Number(student.year) === 5 ? "IMCA Final" : `Year ${student.year}`}</td>
       <td>{formatNumber(student.easySolved)}</td>
       <td>{formatNumber(student.mediumSolved)}</td>
       <td>{formatNumber(student.hardSolved)}</td>
@@ -88,7 +88,7 @@ export function StudentCardRow({ student, index = 0 }) {
         </div>
         <div className="student-card-meta">
           <span>{student.sicId}</span>
-          <span>Year {student.year}</span>
+          <span>{Number(student.year) === 5 ? "IMCA Final" : `Year ${student.year}`}</span>
         </div>
       </div>
       <div className="student-card-points">
