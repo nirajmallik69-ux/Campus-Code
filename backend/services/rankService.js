@@ -8,7 +8,7 @@ let pendingRecalculation = false;
     for all active students in a single fast, batched pass.
     Guarantees:
       1. Contiguous ranks 1..N with zero clashes and zero gaps.
-      2. Exact same tie-break rules: totalPoints DESC, name ASC (case-insensitive), sicId ASC (case-insensitive).
+      2. Exact same tie-break rules: totalPoints DESC, totalHard DESC, totalMed DESC, name ASC (case-insensitive), sicId ASC (case-insensitive).
       3. Safe against concurrent hits (coalesces parallel requests with a lock/debounce flag).
       4. Single bulkWrite update to MongoDB (~20-30ms).
 */
@@ -86,6 +86,24 @@ const refreshAllCampusRanks = async () => {
                                 { $ifNull: [{ $arrayElemAt: ["$cc.codechefPoints", 0] }, 0] },
                                 { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] }
                             ]
+                        },
+                        totalHard: {
+                            $add: [
+                                { $ifNull: [{ $arrayElemAt: ["$lc.hardSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$cf.hardSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$hr.hardSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$cc.hardSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] }
+                            ]
+                        },
+                        totalMed: {
+                            $add: [
+                                { $ifNull: [{ $arrayElemAt: ["$lc.mediumSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$cf.mediumSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$hr.mediumSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$cc.mediumSolved", 0] }, 0] },
+                                { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] }
+                            ]
                         }
                     }
                 }
@@ -95,23 +113,25 @@ const refreshAllCampusRanks = async () => {
 
             if (!allStudents || allStudents.length === 0) break;
 
-            // Sort by tiebreak rules: Total Points (Desc) -> Name A-Z -> SIC ID A-Z
+            // Sort by tiebreak rules: Total Points (Desc) -> Hard Solved (Desc) -> Medium Solved (Desc) -> Name A-Z -> SIC ID A-Z
             allStudents.sort((a, b) => {
                 if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+                if ((b.totalHard || 0) !== (a.totalHard || 0)) return (b.totalHard || 0) - (a.totalHard || 0);
+                if ((b.totalMed || 0) !== (a.totalMed || 0)) return (b.totalMed || 0) - (a.totalMed || 0);
                 const nameCmp = (a.name || "").localeCompare(b.name || "", "en", { sensitivity: "base" });
                 if (nameCmp !== 0) return nameCmp;
                 return (a.sicId || "").localeCompare(b.sicId || "", "en", { sensitivity: "base" });
             });
 
-            // Track year ranks per year (1, 2, 3, 4)
-            const yearCounters = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            // Track year ranks per year (1, 2, 3, 4, 5)
+            const yearCounters = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
             const bulkOps = [];
 
             allStudents.forEach((student, index) => {
                 const campusRank = index + 1;
                 const y = Number(student.year);
                 let yearRank = null;
-                if (y >= 1 && y <= 4) {
+                if (y >= 1 && y <= 5) {
                     yearCounters[y] = (yearCounters[y] || 0) + 1;
                     yearRank = yearCounters[y];
                 }

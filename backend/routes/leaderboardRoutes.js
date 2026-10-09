@@ -157,21 +157,21 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
 
 const getSortStage = (platform = "all") => {
     if (platform === "leetcode") {
-        return { leetcodePoints: -1, name: 1, sicId: 1 };
+        return { leetcodePoints: -1, lcHard: -1, lcMed: -1, name: 1, sicId: 1 };
     }
     if (platform === "codeforces") {
-        return { codeforcesPoints: -1, name: 1, sicId: 1 };
+        return { codeforcesPoints: -1, cfHard: -1, cfMed: -1, name: 1, sicId: 1 };
     }
     if (platform === "hackerrank") {
-        return { hackerrankPoints: -1, name: 1, sicId: 1 };
+        return { hackerrankPoints: -1, hrHard: -1, hrMed: -1, name: 1, sicId: 1 };
     }
     if (platform === "codechef") {
-        return { codechefPoints: -1, name: 1, sicId: 1 };
+        return { codechefPoints: -1, ccHard: -1, ccMed: -1, name: 1, sicId: 1 };
     }
     if (platform === "geeksforgeeks" || platform === "gfg") {
-        return { geeksforgeeksPoints: -1, name: 1, sicId: 1 };
+        return { geeksforgeeksPoints: -1, gfgHard: -1, gfgMed: -1, name: 1, sicId: 1 };
     }
-    return { totalPoints: -1, name: 1, sicId: 1 };
+    return { totalPoints: -1, totalHard: -1, totalMed: -1, name: 1, sicId: 1 };
 };
 
 const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", platform = "all") => {
