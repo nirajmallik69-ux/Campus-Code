@@ -60,16 +60,36 @@ const createRefreshToken = async (userId) => {
 };
 
 
-const otpLimiter = rateLimit({
+// Per-email OTP limiter: allows at most 4 OTP requests per email in 15 minutes.
+// This ensures students sharing a college/hostel Wi-Fi NAT don't block each other.
+const otpEmailLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 5,
+    limit: 4,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    keyGenerator: (req) => {
+        const email = req.body?.email;
+        if (typeof email === "string" && email.trim()) {
+            return `email_${email.trim().toLowerCase()}`;
+        }
+        return req.ip;
+    },
     message: {
-        message: "Too many OTP requests. Please try again later."
+        message: "Too many OTP requests for this email. Please wait 15 minutes before requesting another code."
     }
 });
 
+// Per-IP OTP safety net: prevents automated bots from flooding /send-otp with thousands of different emails.
+// Set generously to 120 requests per 15 minutes so an entire computer lab on campus Wi-Fi can register smoothly.
+const otpIpLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 120,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        message: "Too many requests from this network. Please try again later."
+    }
+});
 
 /*
     SEND OTP
@@ -77,7 +97,8 @@ const otpLimiter = rateLimit({
 
 router.post(
     "/send-otp",
-    otpLimiter,
+    otpIpLimiter,
+    otpEmailLimiter,
     asyncHandler(async (req, res) => {
 
         const result = sendOtpSchema.safeParse(req.body);

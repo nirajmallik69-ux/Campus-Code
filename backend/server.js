@@ -58,9 +58,11 @@ app.use(helmet());
 // A generous, sitewide baseline limiter. The stricter, purpose-built
 // OTP limiter in routes/authRoutes.js still applies on top of this
 // for the /send-otp endpoint specifically.
+// Relaxed sitewide baseline limiter (2,000 requests per 15 min per IP) to comfortably
+// handle heavy concurrent browsing across shared campus/hostel Wi-Fi networks.
 const globalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 300,
+    limit: 2000,
     standardHeaders: true,
     legacyHeaders: false
 });
