@@ -24,3 +24,5 @@ services:
         sync: false
       - key: FRONTEND_URL
         sync: false
+      - key: REDIS_URL
+        sync: false

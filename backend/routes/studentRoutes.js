@@ -14,7 +14,7 @@ const asyncHandler = require("../middleware/asyncHandler");
 const cloudinary = require("../config/cloudinary");
 const upload = require("../middleware/upload");
 const authenticateToken = require("../middleware/authMiddleware");
-const { getCampusRank, getYearRank } = require("../services/rankService");
+const { getCampusRank, getYearRank, refreshAllCampusRanks } = require("../services/rankService");
 const {
     syncStudentStats,
     syncStudentCodeforcesStats,
@@ -531,6 +531,7 @@ router.post(
 
         // Sync all connected platforms
         const syncResults = await syncStudentAllPlatforms(user._id, { force: true });
+        await refreshAllCampusRanks().catch((e) => console.error("[Self Sync] Ranking refresh error:", e.message));
         const failures = syncResults.filter((r) => r && r.status === "failed");
 
         // Retrieve fresh stats

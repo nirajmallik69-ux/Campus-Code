@@ -7,6 +7,7 @@ const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 
 const connectDB = require("./config/db");
+const { getRedisClient } = require("./config/redis");
 const authRoutes = require("./routes/authRoutes");
 const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const errorHandler = require("./middleware/errorHandler");
@@ -114,10 +115,13 @@ app.get("/", (req, res) => {
 app.get("/health", (req, res) => {
     const dbState = mongoose.connection.readyState; // 0=disconnected,1=connected,2=connecting,3=disconnecting
     const dbConnected = dbState === 1;
+    const redis = getRedisClient();
+    const redisStatus = redis ? redis.status : "disabled";
 
     res.status(dbConnected ? 200 : 503).json({
         status: dbConnected ? "ok" : "degraded",
         db: ["disconnected", "connected", "connecting", "disconnecting"][dbState] || "unknown",
+        redis: redisStatus,
         uptimeSeconds: Math.round(process.uptime())
     });
 });
@@ -129,6 +133,7 @@ app.use(errorHandler);
 // requests before the database connection is actually ready.
 const startServer = async () => {
     await connectDB();
+    getRedisClient();
     app.listen(PORT, () => {
         console.log(`Server Is Running on PORT ${PORT}`);
     });

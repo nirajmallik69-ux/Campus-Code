@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { clearLeaderboardCache } = require("./cacheService");
 
 let isRankingRecalculating = false;
 let pendingRecalculation = false;
@@ -153,6 +154,9 @@ const refreshAllCampusRanks = async () => {
             if (bulkOps.length > 0) {
                 await User.bulkWrite(bulkOps, { ordered: false });
             }
+
+            // Immediately purge stale leaderboard Redis cache on every rank recalculation
+            await clearLeaderboardCache();
         } while (pendingRecalculation);
     } catch (err) {
         console.error("[Rank Service] Error refreshing campus ranks:", err.message);
