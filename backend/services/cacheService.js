@@ -1,5 +1,9 @@
 const { getRedisClient } = require("../config/redis");
 
+// In-memory registry of in-flight asynchronous database queries.
+// Prevents cache stampede / thundering herd by coalescing concurrent misses.
+const inflightQueries = new Map();
+
 /**
  * Safely fetch a cached JSON value from Redis.
  * Returns null if Redis is not configured, down, or on key miss.
@@ -48,10 +52,48 @@ const deleteCache = async (key) => {
 };
 
 /**
+ * Fetch or compute with request coalescing (Singleflight).
+ * 1. Checks Redis cache. If hit -> returns immediately.
+ * 2. If an identical query is ALREADY running right now, attaches to that exact promise.
+ * 3. Otherwise, executes fetchFn(), saves to Redis with TTL, and answers all waiting requests.
+ *
+ * Guarantees MongoDB never sees more than 1 simultaneous query per leaderboard key.
+ */
+const fetchWithCoalescing = async (cacheKey, fetchFn, ttlSeconds = 60) => {
+    // 1. Try cache first
+    const cached = await getCache(cacheKey);
+    if (cached) {
+        return cached;
+    }
+
+    // 2. Coalesce: if an identical query is already in-flight, await it
+    if (inflightQueries.has(cacheKey)) {
+        return await inflightQueries.get(cacheKey);
+    }
+
+    // 3. Initiate single in-flight query
+    const promise = (async () => {
+        try {
+            const data = await fetchFn();
+            if (data != null) {
+                await setCache(cacheKey, data, ttlSeconds);
+            }
+            return data;
+        } finally {
+            inflightQueries.delete(cacheKey);
+        }
+    })();
+
+    inflightQueries.set(cacheKey, promise);
+    return await promise;
+};
+
+/**
  * Invalidate all leaderboard cache entries across campus and year views.
  * Called immediately whenever user ranks or stats are updated.
  */
 const clearLeaderboardCache = async () => {
+    inflightQueries.clear();
     try {
         const client = getRedisClient();
         if (!client || client.status === "end" || client.status === "close") return;
@@ -70,5 +112,6 @@ module.exports = {
     getCache,
     setCache,
     deleteCache,
+    fetchWithCoalescing,
     clearLeaderboardCache
 };

@@ -9,7 +9,7 @@ const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const { getCampusRank, getYearRank } = require("../services/rankService");
-const { getCache, setCache } = require("../services/cacheService");
+const { fetchWithCoalescing } = require("../services/cacheService");
 
 // ==========================================
 // BASE PIPELINE BUILDER
@@ -378,27 +378,23 @@ router.get(
         let platform = req.query.platform ? String(req.query.platform).toLowerCase() : "all";
 
         const cacheKey = `leaderboard:campus:${platform}:${page}:${limit}:${search}`;
-        const cached = await getCache(cacheKey);
-        if (cached) {
-            return res.json(cached);
-        }
+        const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
+            const totalStudents = await getLeaderboardCount(null, search, platform);
+            const totalPages = Math.ceil(totalStudents / limit);
+            const leaderboard = await getLeaderboard(null, page, limit, search, platform);
 
-        const totalStudents = await getLeaderboardCount(null, search, platform);
-        const totalPages = Math.ceil(totalStudents / limit);
-        const leaderboard = await getLeaderboard(null, page, limit, search, platform);
+            return {
+                message: "Campus leaderboard fetched successfully.",
+                page,
+                limit,
+                search,
+                platform,
+                totalStudents,
+                totalPages,
+                leaderboard
+            };
+        }, 60);
 
-        const responsePayload = {
-            message: "Campus leaderboard fetched successfully.",
-            page,
-            limit,
-            search,
-            platform,
-            totalStudents,
-            totalPages,
-            leaderboard
-        };
-
-        await setCache(cacheKey, responsePayload, 60);
         return res.json(responsePayload);
     })
 );
@@ -478,28 +474,24 @@ router.get(
         let platform = req.query.platform ? String(req.query.platform).toLowerCase() : "all";
 
         const cacheKey = `leaderboard:year:${year}:${platform}:${page}:${limit}:${search}`;
-        const cached = await getCache(cacheKey);
-        if (cached) {
-            return res.json(cached);
-        }
+        const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
+            const totalStudents = await getLeaderboardCount(year, search, platform);
+            const totalPages = Math.ceil(totalStudents / limit);
+            const leaderboard = await getLeaderboard(year, page, limit, search, platform);
 
-        const totalStudents = await getLeaderboardCount(year, search, platform);
-        const totalPages = Math.ceil(totalStudents / limit);
-        const leaderboard = await getLeaderboard(year, page, limit, search, platform);
+            return {
+                message: `Year ${year} leaderboard fetched successfully.`,
+                year,
+                page,
+                limit,
+                search,
+                platform,
+                totalStudents,
+                totalPages,
+                leaderboard
+            };
+        }, 60);
 
-        const responsePayload = {
-            message: `Year ${year} leaderboard fetched successfully.`,
-            year,
-            page,
-            limit,
-            search,
-            platform,
-            totalStudents,
-            totalPages,
-            leaderboard
-        };
-
-        await setCache(cacheKey, responsePayload, 60);
         return res.json(responsePayload);
     })
 );
