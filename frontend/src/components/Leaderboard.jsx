@@ -6,11 +6,6 @@ import LeaderboardRow, { StudentCardRow } from "./LeaderboardRow";
 import { LeaderboardRowSkeleton } from "./LoadingSkeleton";
 import EmptyState, { ErrorState } from "./EmptyState";
 import Podium from "./Podium";
-import { useAuth } from "../context/AuthContext";
-import { useToast } from "../context/ToastContext";
-import { studentApi } from "../lib/api";
-import Button from "./Button";
-import { RefreshCw } from "lucide-react";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "./PlatformIcons";
 
 const PAGE_SIZE = 10;
@@ -43,23 +38,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const { user, status } = useAuth();
-  const toast = useToast();
-  const [isSyncing, setIsSyncing] = useState(false);
 
-  const handleSyncMyStats = async () => {
-    setIsSyncing(true);
-    try {
-      await studentApi.sync();
-      toast.success("Synced! Refreshing leaderboard...");
-      // Triggers existing reloadKey to re-fetch the leaderboard with the student's new rank & points
-      setReloadKey((k) => k + 1);
-    } catch (err) {
-      toast.error(friendlyErrorMessage(err, "Sync failed."));
-    } finally {
-      setIsSyncing(false);
-    }
-  };
 
   const containerRef = useRef(null);
 
@@ -263,23 +242,9 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             </button>
           )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          {status === "authenticated" && user?.role === "student" && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleSyncMyStats}
-              loading={isSyncing}
-              title="Sync your stats across all platforms and refresh your rank on the leaderboard"
-            >
-              <RefreshCw size={14} className={isSyncing ? "spin" : ""} />
-              <span>Sync</span>
-            </Button>
-          )}
-          <span className="text-secondary" style={{ fontSize: 13 }}>
-            {totalStudents} student{totalStudents === 1 ? "" : "s"} {search ? "found" : "ranked"}
-          </span>
-        </div>
+        <span className="text-secondary" style={{ fontSize: 13 }}>
+          {totalStudents} student{totalStudents === 1 ? "" : "s"} {search ? "found" : "ranked"}
+        </span>
       </div>
 
       {students.length === 0 ? (
