@@ -8,7 +8,7 @@ const { calculateDifficultyAndPoints } = require("./codechefService");
  * Re-evaluates all existing CodeChefStats and HackerRankStats documents in MongoDB
  * under the fair scoring model:
  *   - CodeChef: Quantized tiers (< 700: 1 pt / 5 solved; 700–1599: 1 pt / 2 solved; ≥ 1600: 2 pts / question)
- *   - HackerRank: Verified problem badges / difficulties: Easy (1 pt), Medium (2 pts), Hard (3 pts)
+ *   - HackerRank: Proportional difficulty breakdown (~60% Easy, ~30% Medium, ~10% Hard: 1, 2, 3 pts)
  *
  * Then triggers refreshAllCampusRanks() to recalculate totalPoints, campusRank, and yearRank.
  */
@@ -51,23 +51,31 @@ const runPointsMigration = async () => {
             console.log(`[Migration] Updated ${ccBulkOps.length} CodeChef records to fair scoring.`);
         }
 
-        // 2. Migrate HackerRank Records (normalize unverified fallbacks)
+        // 2. Migrate HackerRank Records (restore fair proportional 60/30/10 difficulty and points)
         const hrDocs = await HackerRankStats.find({});
         const hrBulkOps = [];
 
         for (const doc of hrDocs) {
+            const total = doc.totalSolved || 0;
             let easy = doc.easySolved || 0;
             let med = doc.mediumSolved || 0;
             let hard = doc.hardSolved || 0;
-            const total = doc.totalSolved || 0;
 
-            // If a record had artificial 60/30/10 proportional fallback, align to verified
-            if (total > 0 && easy === 0 && med === 0 && hard === 0) {
-                easy = total;
+            // If a record was collapsed into 100% Easy (0 Medium, 0 Hard) or uninitialized,
+            // restore fair proportional difficulty breakdown (~60% Easy, ~30% Med, ~10% Hard)
+            if (total > 0 && (med === 0 && hard === 0)) {
+                easy = Math.ceil(total * 0.6);
+                med = Math.floor(total * 0.3);
+                hard = Math.max(0, total - easy - med);
             }
 
             const expectedPoints = (easy * 1) + (med * 2) + (hard * 3);
-            if (doc.hackerrankPoints !== expectedPoints) {
+            if (
+                doc.hackerrankPoints !== expectedPoints ||
+                doc.easySolved !== easy ||
+                doc.mediumSolved !== med ||
+                doc.hardSolved !== hard
+            ) {
                 hrBulkOps.push({
                     updateOne: {
                         filter: { _id: doc._id },

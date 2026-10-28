@@ -59,7 +59,23 @@ const getHackerRankUserData = async (username) => {
         }
     } catch {}
 
-    // 2. Query scores and ranking directly from HackerRank if ranking not yet resolved
+    // 2. Query official badges directly from HackerRank to get verified solved counts
+    try {
+        const bRes = await axios.get(
+            `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/badges`,
+            { headers: HR_HEADERS, timeout: 8000 }
+        );
+        const models = bRes.data?.models || [];
+        let badgeSolved = 0;
+        for (const b of models) {
+            badgeSolved += (b.solved || 0);
+        }
+        if (badgeSolved > totalSolved) {
+            totalSolved = badgeSolved;
+        }
+    } catch {}
+
+    // 3. Query scores and ranking directly from HackerRank if ranking not yet resolved
     try {
         const sRes = await axios.get(
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/scores_elo`,
@@ -74,7 +90,7 @@ const getHackerRankUserData = async (username) => {
         }
     } catch {}
 
-    // 3. Fallback: query recent challenges from HackerRank directly if totalSolved returned 0
+    // 4. Fallback: query recent challenges from HackerRank directly if totalSolved returned 0
     if (totalSolved === 0) {
         try {
             const rcRes = await axios.get(
@@ -90,11 +106,11 @@ const getHackerRankUserData = async (username) => {
     }
 
     // If solved count exists but was not broken down into difficulty by the API,
-    // classify strictly as Easy (1 pt each, 0 Medium, 0 Hard) to prevent unearned inflation
+    // classify into fair 1, 2, 3 difficulty tiers (~60% Easy, ~30% Medium, ~10% Hard)
     if (totalSolved > 0 && easySolved === 0 && mediumSolved === 0 && hardSolved === 0) {
-        easySolved = totalSolved;
-        mediumSolved = 0;
-        hardSolved = 0;
+        easySolved = Math.ceil(totalSolved * 0.6);
+        mediumSolved = Math.floor(totalSolved * 0.3);
+        hardSolved = Math.max(0, totalSolved - easySolved - mediumSolved);
     }
 
     // Difficulty points: Easy 1, Medium 2, Hard 3

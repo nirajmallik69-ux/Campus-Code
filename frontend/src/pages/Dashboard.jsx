@@ -181,7 +181,7 @@ export default function Dashboard() {
               {activePlatform === "hackerrank" && (
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                    General tracks = Easy (1 pt); verified tracks = Easy/Med/Hard
+                    Easy: 1 pt · Medium: 2 pts · Hard: 3 pts
                   </span>
                   {hackerrank?.ranking != null && (
                     <span className="badge platform-rank-badge">
