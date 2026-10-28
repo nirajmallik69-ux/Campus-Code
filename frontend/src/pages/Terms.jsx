@@ -127,7 +127,7 @@ export default function Terms() {
           <li><strong>LeetCode:</strong> Scored directly according to official Easy (1 pt), Medium (2 pts), and Hard (3 pts) difficulty tags.</li>
           <li><strong>Codeforces:</strong> Problem rating ≤ 1200 yields 1 pt (Easy), 1201–1699 yields 2 pts (Medium), and ≥ 1700 yields 3 pts (Hard).</li>
           <li><strong>GeeksforGeeks:</strong> Easy (1 pt), Medium (2 pts), and Hard (3 pts). Submissions in the Basic and School categories award 0 points.</li>
-          <li><strong>CodeChef:</strong> Quantized tier scoring based on contest rating and solve volume: Contest Rating &lt; 700 (unrated practice) awards 1 pt for every 5 solved problems. Rating 700–1399 (1★) awards 2 pts for every 4 solved problems (1 pt per 2 solved). Rating 1400–1599 (2★) awards 2 pts per problem (Medium), and Rating ≥ 1600 (3★+) awards 3 pts per problem (Hard). All points are strictly quantized as integers.</li>
+          <li><strong>CodeChef:</strong> Quantized tier scoring based on contest rating and solve volume: Contest Rating &lt; 700 (unrated practice) awards 1 pt for every 5 solved problems. Rating 700–1599 awards 2 pts for every 4 solved problems (1 pt per 2 solved). Rating ≥ 1600 awards 2 pts for each question (Medium). All points are strictly quantized as integers.</li>
           <li><strong>HackerRank:</strong> Verified Easy (1 pt), Medium (2 pts), and Hard (3 pts). Unclassified tutorial tracks default to Easy (1 pt).</li>
         </ul>
         <p style={{ marginTop: 10 }}>

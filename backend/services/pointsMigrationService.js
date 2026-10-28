@@ -7,7 +7,7 @@ const { calculateDifficultyAndPoints } = require("./codechefService");
  * Startup migration:
  * Re-evaluates all existing CodeChefStats and HackerRankStats documents in MongoDB
  * under the fair scoring model:
- *   - CodeChef: Quantized tiers (< 700: 1 pt / 5 solved; 700–1399: 1 pt / 2 solved; 1400–1599: 2 pts / solved; 1600+: 3 pts / solved)
+ *   - CodeChef: Quantized tiers (< 700: 1 pt / 5 solved; 700–1599: 1 pt / 2 solved; ≥ 1600: 2 pts / question)
  *   - HackerRank: Verified problem badges / difficulties: Easy (1 pt), Medium (2 pts), Hard (3 pts)
  *
  * Then triggers refreshAllCampusRanks() to recalculate totalPoints, campusRank, and yearRank.
