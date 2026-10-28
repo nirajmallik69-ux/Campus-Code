@@ -372,14 +372,14 @@ export default function PublicStudent() {
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                     <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
                     <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                      &lt; 700: 1 pt / 5 solved; 700–1599: 1 pt / 2 solved; ≥ 1600: 2 pts / question
+                      Contest Rating &lt; 700: 1 pt / 5 solved · 700–1599: 1 pt / 2 solved · ≥ 1600: 2 pts / question
                     </span>
                   </div>
                   {codechefUsername ? (
                     <span className="text-secondary" style={{ fontSize: 13 }}>
                       @{codechefUsername}
                       {codechef?.stars ? ` · ${codechef.stars}` : ""}
-                      {codechef?.rating ? ` · Rating: ${codechef.rating}` : ""}
+                      {codechef?.rating != null && Number(codechef.rating) > 0 ? ` · Profile Contest Rating: ${formatNumber(codechef.rating)}` : " · Profile Contest Rating: Unrated (< 700)"}
                       {codechef?.globalRank ? ` · Global #${formatNumber(codechef.globalRank)}` : ""}
                     </span>
                   ) : (

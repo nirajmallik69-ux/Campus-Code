@@ -193,13 +193,11 @@ export default function Dashboard() {
               {activePlatform === "codechef" && (
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                    &lt; 700: 1 pt / 5 solved; 700–1599: 1 pt / 2 solved; ≥ 1600: 2 pts / question
+                    Contest Rating &lt; 700: 1 pt / 5 solved · 700–1599: 1 pt / 2 solved · ≥ 1600: 2 pts / question
                   </span>
-                  {(codechef?.rating != null || codechef?.stars) && (
-                    <span className="badge platform-rank-badge">
-                      {codechef.stars ? `${codechef.stars} ` : ""}Rating: {codechef.rating || "—"} {codechef.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}
-                    </span>
-                  )}
+                  <span className="badge platform-rank-badge" style={{ fontWeight: 600 }}>
+                    {codechef?.stars ? `${codechef.stars} · ` : ""}Profile Contest Rating: {codechef?.rating != null && Number(codechef.rating) > 0 ? formatNumber(codechef.rating) : "Unrated (< 700)"} {codechef?.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}
+                  </span>
                 </div>
               )}
               {activePlatform === "geeksforgeeks" && (geeksforgeeks?.codingScore != null || geeksforgeeks?.instituteRank != null) && (
