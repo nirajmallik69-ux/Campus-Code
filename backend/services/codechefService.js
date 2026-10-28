@@ -50,46 +50,38 @@ const validateCodeChefUser = async (username) => {
 
 /**
  * Calculates difficulty breakdown and points based on CodeChef user statistics.
- * Scoring tier matches LeetCode, Codeforces, and HackerRank:
- *   - Easy: 1 pt
- *   - Medium: 2 pts
- *   - Hard: 3 pts
+ * Scoring tier matches LeetCode, Codeforces, and HackerRank (1, 2, 3 points):
+ *   - Rating < 700 (or Unrated): 0 points (prevents spamming trivial 1-line beginner questions)
+ *   - Rating 700 - 1399 (1★): 1 pt per problem (Easy)
+ *   - Rating 1400 - 1599 (2★): 2 pts per problem (Medium)
+ *   - Rating 1600+ (3★+): 3 pts per problem (Hard)
  */
 const calculateDifficultyAndPoints = (totalSolved, rating, stars) => {
-    if (!totalSolved || totalSolved <= 0) {
+    const numSolved = Number(totalSolved) || 0;
+    const numRating = Number(rating) || 0;
+
+    // Strict rule: < 700 rating (or unrated) awards 0 points to prevent spamming trivial 1-liner beginner questions
+    if (numSolved <= 0 || numRating < 700) {
         return { easySolved: 0, mediumSolved: 0, hardSolved: 0, codechefPoints: 0 };
     }
 
-    // Ratio distribution based on rating / stars
-    let easyRatio = 0.65;
-    let mediumRatio = 0.25;
-    let hardRatio = 0.10;
+    let easySolved = 0;
+    let mediumSolved = 0;
+    let hardSolved = 0;
+    let codechefPoints = 0;
 
-    if (rating >= 2000) {
-        easyRatio = 0.20;
-        mediumRatio = 0.45;
-        hardRatio = 0.35;
-    } else if (rating >= 1800) {
-        easyRatio = 0.30;
-        mediumRatio = 0.45;
-        hardRatio = 0.25;
-    } else if (rating >= 1600) {
-        easyRatio = 0.40;
-        mediumRatio = 0.40;
-        hardRatio = 0.20;
-    } else if (rating >= 1400) {
-        easyRatio = 0.55;
-        mediumRatio = 0.35;
-        hardRatio = 0.10;
-    }
-
-    const easySolved = Math.round(totalSolved * easyRatio);
-    const mediumSolved = Math.round(totalSolved * mediumRatio);
-    const hardSolved = Math.max(0, totalSolved - easySolved - mediumSolved);
-
-    let codechefPoints = (easySolved * 1) + (mediumSolved * 2) + (hardSolved * 3);
-    if (codechefPoints === 0 && totalSolved > 0) {
-        codechefPoints = totalSolved * 1;
+    if (numRating >= 1600) {
+        // 3★+ (Hard / Division 2): 3 points each
+        hardSolved = numSolved;
+        codechefPoints = hardSolved * 3;
+    } else if (numRating >= 1400) {
+        // 2★ (Medium / Division 3): 2 points each
+        mediumSolved = numSolved;
+        codechefPoints = mediumSolved * 2;
+    } else {
+        // 700 - 1399 (1★ / Division 4): 1 point each (Easy)
+        easySolved = numSolved;
+        codechefPoints = easySolved * 1;
     }
 
     return { easySolved, mediumSolved, hardSolved, codechefPoints };
@@ -199,5 +191,6 @@ const getCodeChefUserData = async (username) => {
 
 module.exports = {
     validateCodeChefUser,
-    getCodeChefUserData
+    getCodeChefUserData,
+    calculateDifficultyAndPoints
 };

@@ -90,11 +90,11 @@ const getHackerRankUserData = async (username) => {
     }
 
     // If solved count exists but was not broken down into difficulty by the API,
-    // classify proportionally: ~60% Easy, ~30% Medium, ~10% Hard
+    // classify strictly as Easy (1 pt each, 0 Medium, 0 Hard) to prevent unearned inflation
     if (totalSolved > 0 && easySolved === 0 && mediumSolved === 0 && hardSolved === 0) {
-        easySolved = Math.ceil(totalSolved * 0.6);
-        mediumSolved = Math.floor(totalSolved * 0.3);
-        hardSolved = Math.max(0, totalSolved - easySolved - mediumSolved);
+        easySolved = totalSolved;
+        mediumSolved = 0;
+        hardSolved = 0;
     }
 
     // Difficulty points: Easy 1, Medium 2, Hard 3

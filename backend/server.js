@@ -8,6 +8,7 @@ const rateLimit = require("express-rate-limit");
 
 const connectDB = require("./config/db");
 const { getRedisClient } = require("./config/redis");
+const { runPointsMigration } = require("./services/pointsMigrationService");
 const authRoutes = require("./routes/authRoutes");
 const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const errorHandler = require("./middleware/errorHandler");
@@ -134,6 +135,7 @@ app.use(errorHandler);
 const startServer = async () => {
     await connectDB();
     getRedisClient();
+    await runPointsMigration();
     app.listen(PORT, () => {
         console.log(`Server Is Running on PORT ${PORT}`);
     });

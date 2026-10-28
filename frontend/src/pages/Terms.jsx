@@ -111,17 +111,26 @@ export default function Terms() {
         </p>
       </Section>
 
-      <Section title="5. Scoring model and data usage">
+      <Section title="5. Scoring model and competitive integrity">
         <p>
-          Your statistics are retrieved to calculate your total Campus Points using a standardized difficulty model across all integrated platforms:
+          Your statistics are retrieved to calculate your total Campus Points using a standardized 1, 2, and 3 point difficulty model across all integrated platforms:
         </p>
         <ul>
-          <li><strong>Easy Problems:</strong> 1 point each</li>
-          <li><strong>Medium Problems:</strong> 2 points each</li>
-          <li><strong>Hard Problems:</strong> 3 points each</li>
+          <li><strong>Easy Problems / Introductory Tier:</strong> 1 point each</li>
+          <li><strong>Medium Problems / Intermediate Tier:</strong> 2 points each</li>
+          <li><strong>Hard Problems / Advanced Tier:</strong> 3 points each</li>
         </ul>
-        <p>
-          Your composite score combines solved problems across your connected profiles (LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks; basic/school questions on GeeksforGeeks are excluded).
+        <p style={{ marginTop: 10 }}>
+          <strong>Platform-Specific Integrity & Anti-Spam Rules:</strong>
+        </p>
+        <ul>
+          <li><strong>LeetCode:</strong> Scored directly according to official Easy (1 pt), Medium (2 pts), and Hard (3 pts) difficulty tags.</li>
+          <li><strong>Codeforces:</strong> Problem rating ≤ 1200 yields 1 pt (Easy), 1201–1699 yields 2 pts (Medium), and ≥ 1700 yields 3 pts (Hard).</li>
+          <li><strong>GeeksforGeeks:</strong> Easy (1 pt), Medium (2 pts), and Hard (3 pts). Submissions in the Basic and School categories award 0 points.</li>
+          <li><strong>CodeChef:</strong> To maintain competitive integrity and prevent point inflation from trivial single-line beginner exercises, practice questions with difficulty &lt; 700 (or unrated / &lt; 700 contest rating) award 0 points. Students who actively participate in contests and maintain a 700–1399 rating (1★) earn 1 pt each (Easy), 1400–1599 (2★) earn 2 pts each (Medium), and 1600+ (3★+) earn 3 pts each (Hard).</li>
+          <li><strong>HackerRank:</strong> Verified Easy (1 pt), Medium (2 pts), and Hard (3 pts). Unclassified tutorial tracks default to Easy (1 pt).</li>
+        </ul>
+        <p style={{ marginTop: 10 }}>
           We do not sell, rent, or monetize your personal data, nor is it ever shared with third-party advertisers.
         </p>
       </Section>

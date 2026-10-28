@@ -48,10 +48,17 @@ export default function About() {
         <div style={{ display: "flex", gap: 14 }}>
           <Trophy size={20} color="var(--gold)" />
           <div>
-            <strong>Points that reward difficulty</strong>
+            <strong>Points that reward genuine problem-solving</strong>
             <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-              Easy problems are worth 1 point, Medium 2, and Hard 3 across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks (basic/school problems award 0 points).
+              Scored on a clean 1, 2, and 3 point model across all 5 platforms to reflect real algorithmic capability:
             </p>
+            <ul className="text-secondary" style={{ fontSize: 13, marginTop: 8, paddingLeft: 18, lineHeight: 1.6 }}>
+              <li><strong>LeetCode:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
+              <li><strong>Codeforces:</strong> Rating ≤ 1200 (1 pt), 1201–1699 (2 pts), ≥ 1700 (3 pts).</li>
+              <li><strong>GeeksforGeeks:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts). Basic & School award 0 pts.</li>
+              <li><strong>CodeChef:</strong> Requires contest participation (Rating ≥ 700). Practice questions with rating &lt; 700 award 0 pts. 700–1399 (1★) awards 1 pt (Easy), 1400–1599 (2★) awards 2 pts (Medium), 1600+ (3★+) awards 3 pts (Hard).</li>
+              <li><strong>HackerRank:</strong> Verified Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
+            </ul>
           </div>
         </div>
         <div style={{ display: "flex", gap: 14 }}>
