@@ -308,7 +308,12 @@ export default function PublicStudent() {
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <HackerRankIcon size={24} />
                 <div>
-                  <h3 style={{ fontSize: 17, margin: 0 }}>HackerRank</h3>
+                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                    <h3 style={{ fontSize: 17, margin: 0 }}>HackerRank</h3>
+                    <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
+                      General tracks = Easy (1 pt); verified tracks = Easy/Med/Hard
+                    </span>
+                  </div>
                   {hackerrankUsername ? (
                     <span className="text-secondary" style={{ fontSize: 13 }}>
                       @{hackerrankUsername}
@@ -333,15 +338,15 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(hackerrank.totalSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy (1 pt)</div>
                   <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(hackerrank.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (2 pts)</div>
                   <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(hackerrank.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (3 pts)</div>
                   <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(hackerrank.hardSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
@@ -364,7 +369,12 @@ export default function PublicStudent() {
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <CodeChefIcon size={24} />
                 <div>
-                  <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
+                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                    <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
+                    <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
+                      Rating &lt; 700 awards 0 pts (Easy: 700–1399, Med: 1400–1599, Hard: ≥ 1600)
+                    </span>
+                  </div>
                   {codechefUsername ? (
                     <span className="text-secondary" style={{ fontSize: 13 }}>
                       @{codechefUsername}
@@ -391,15 +401,15 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(codechef.totalSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy (700-1399)</div>
                   <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codechef.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (1400-1599)</div>
                   <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(codechef.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (≥ 1600)</div>
                   <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(codechef.hardSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>

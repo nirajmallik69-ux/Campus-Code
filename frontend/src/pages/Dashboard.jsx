@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2, Trash2, AlertTriangle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2, Trash2, AlertTriangle, HelpCircle } from "lucide-react";
 import { studentApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import StatCard from "../components/StatCard";
@@ -253,6 +253,36 @@ export default function Dashboard() {
               Active
             </span>
           </div>
+        </div>
+      </Reveal>
+
+      <Reveal delay={170}>
+        <div
+          className="card card-padded"
+          style={{
+            marginTop: 24,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+            background: "var(--surface-muted)",
+            borderColor: "var(--border-subtle)"
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <HelpCircle size={18} color="var(--accent)" />
+            <span style={{ fontSize: 13.5, color: "var(--text-secondary)" }}>
+              Not Sure How the Points System Works? Check Out the{" "}
+              <Link to="/about" style={{ color: "var(--accent)", fontWeight: 600, textDecoration: "underline" }}>
+                About Page
+              </Link>{" "}
+              and Get the answer.
+            </span>
+          </div>
+          <Link to="/about" className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }}>
+            View Scoring Guide
+          </Link>
         </div>
       </Reveal>
 
