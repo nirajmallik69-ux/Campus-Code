@@ -401,7 +401,7 @@ router.patch(
                         mediumSolved: 0,
                         hardSolved: 0,
                         totalSolved: 0,
-                        points: 0,
+                        codeforcesPoints: 0,
                         lastUpdated: null
                     },
                     { upsert: true, returnDocument: "after" }
@@ -442,7 +442,7 @@ router.patch(
                         mediumSolved: 0,
                         hardSolved: 0,
                         totalSolved: 0,
-                        points: 0,
+                        hackerrankPoints: 0,
                         lastUpdated: null
                     },
                     { upsert: true, returnDocument: "after" }
