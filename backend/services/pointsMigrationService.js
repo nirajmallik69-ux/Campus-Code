@@ -97,14 +97,10 @@ const runPointsMigration = async () => {
             console.log(`[Migration] Updated ${hrBulkOps.length} HackerRank records.`);
         }
 
-        // 3. Re-evaluate whole campus ranks if any scores changed
-        if (ccBulkOps.length > 0 || hrBulkOps.length > 0) {
-            console.log("[Migration] Re-evaluating campus and year rankings with new points...");
-            await refreshAllCampusRanks();
-            console.log("[Migration] Campus rankings and Redis cache successfully refreshed!");
-        } else {
-            console.log("[Migration] All student scores are already aligned with fair scoring rules.");
-        }
+        // 3. Re-evaluate campus ranks to ensure all students have up-to-date points and fresh cache
+        console.log("[Migration] Verifying and refreshing campus rankings and cache...");
+        await refreshAllCampusRanks();
+        console.log("[Migration] Campus rankings and Redis cache successfully verified and refreshed!");
     } catch (err) {
         console.error("[Migration] Error running points migration:", err.message);
     }
