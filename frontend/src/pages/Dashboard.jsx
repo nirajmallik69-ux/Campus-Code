@@ -193,7 +193,7 @@ export default function Dashboard() {
               {activePlatform === "codechef" && (
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                    Rating &lt; 700 awards 0 pts (Easy: 700–1399, Med: 1400–1599, Hard: ≥ 1600)
+                    Practice problems = Easy (1 pt); 2★ (1400+) = Med (2 pts), 3★ (1600+) = Hard (3 pts)
                   </span>
                   {(codechef?.rating != null || codechef?.stars) && (
                     <span className="badge platform-rank-badge">
@@ -215,7 +215,7 @@ export default function Dashboard() {
                   <AnimatedNumber value={pEasy} />
                 </div>
                 <div className="solved-label">
-                  {activePlatform === "codechef" ? "Easy (700-1399)" : activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
+                  {activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
                 </div>
                 <ProgressBar targetPct={pct(pEasy)} color="var(--success)" />
               </div>

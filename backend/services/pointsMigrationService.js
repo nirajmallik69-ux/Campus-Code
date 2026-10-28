@@ -7,8 +7,8 @@ const { calculateDifficultyAndPoints } = require("./codechefService");
  * Startup migration:
  * Re-evaluates all existing CodeChefStats and HackerRankStats documents in MongoDB
  * under the fair scoring model:
- *   - CodeChef: Rating < 700 = 0 points (0 Easy, 0 Med, 0 Hard)
- *   - HackerRank: Normalizes unverified fallback records to Easy (1 pt each, 0 Med, 0 Hard)
+ *   - CodeChef: Practice problems = 1 pt each (Easy), 2★ (1400-1599) = 2 pts (Med), 3★+ (1600+) = 3 pts (Hard)
+ *   - HackerRank: Verified problem badges / difficulties: Easy (1 pt), Medium (2 pts), Hard (3 pts)
  *
  * Then triggers refreshAllCampusRanks() to recalculate totalPoints, campusRank, and yearRank.
  */

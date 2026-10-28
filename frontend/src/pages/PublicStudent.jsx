@@ -372,7 +372,7 @@ export default function PublicStudent() {
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                     <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
                     <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                      Rating &lt; 700 awards 0 pts (Easy: 700–1399, Med: 1400–1599, Hard: ≥ 1600)
+                      Practice problems = Easy (1 pt); 2★ (1400+) = Med (2 pts), 3★ (1600+) = Hard (3 pts)
                     </span>
                   </div>
                   {codechefUsername ? (
@@ -401,7 +401,7 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(codechef.totalSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy (700-1399)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy (1 pt)</div>
                   <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codechef.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>

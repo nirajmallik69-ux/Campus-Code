@@ -51,8 +51,7 @@ const validateCodeChefUser = async (username) => {
 /**
  * Calculates difficulty breakdown and points based on CodeChef user statistics.
  * Scoring tier matches LeetCode, Codeforces, and HackerRank (1, 2, 3 points):
- *   - Rating < 700 (or Unrated): 0 points (prevents spamming trivial 1-line beginner questions)
- *   - Rating 700 - 1399 (1★): 1 pt per problem (Easy)
+ *   - General / Unrated / 1★ Practice: 1 pt per problem (Easy)
  *   - Rating 1400 - 1599 (2★): 2 pts per problem (Medium)
  *   - Rating 1600+ (3★+): 3 pts per problem (Hard)
  */
@@ -60,8 +59,7 @@ const calculateDifficultyAndPoints = (totalSolved, rating, stars) => {
     const numSolved = Number(totalSolved) || 0;
     const numRating = Number(rating) || 0;
 
-    // Strict rule: < 700 rating (or unrated) awards 0 points to prevent spamming trivial 1-liner beginner questions
-    if (numSolved <= 0 || numRating < 700) {
+    if (numSolved <= 0) {
         return { easySolved: 0, mediumSolved: 0, hardSolved: 0, codechefPoints: 0 };
     }
 
@@ -79,7 +77,7 @@ const calculateDifficultyAndPoints = (totalSolved, rating, stars) => {
         mediumSolved = numSolved;
         codechefPoints = mediumSolved * 2;
     } else {
-        // 700 - 1399 (1★ / Division 4): 1 point each (Easy)
+        // General Practice / 1★ / Unrated: 1 point each (Easy)
         easySolved = numSolved;
         codechefPoints = easySolved * 1;
     }
