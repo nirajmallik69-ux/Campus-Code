@@ -178,15 +178,29 @@ export default function Dashboard() {
                   Rating: {codeforces.rating} {codeforces.rank ? `(${codeforces.rank})` : ""}
                 </span>
               )}
-              {activePlatform === "hackerrank" && hackerrank?.ranking != null && (
-                <span className="badge platform-rank-badge">
-                  Global Rank: #{formatNumber(hackerrank.ranking)}
-                </span>
+              {activePlatform === "hackerrank" && (
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
+                    General tracks = Easy (1 pt); verified tracks = Easy/Med/Hard
+                  </span>
+                  {hackerrank?.ranking != null && (
+                    <span className="badge platform-rank-badge">
+                      Global Rank: #{formatNumber(hackerrank.ranking)}
+                    </span>
+                  )}
+                </div>
               )}
-              {activePlatform === "codechef" && (codechef?.rating != null || codechef?.stars) && (
-                <span className="badge platform-rank-badge">
-                  {codechef.stars ? `${codechef.stars} ` : ""}Rating: {codechef.rating || "—"} {codechef.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}
-                </span>
+              {activePlatform === "codechef" && (
+                <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
+                    Rating &lt; 700 awards 0 pts (Easy: 700–1399, Med: 1400–1599, Hard: ≥ 1600)
+                  </span>
+                  {(codechef?.rating != null || codechef?.stars) && (
+                    <span className="badge platform-rank-badge">
+                      {codechef.stars ? `${codechef.stars} ` : ""}Rating: {codechef.rating || "—"} {codechef.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}
+                    </span>
+                  )}
+                </div>
               )}
               {activePlatform === "geeksforgeeks" && (geeksforgeeks?.codingScore != null || geeksforgeeks?.instituteRank != null) && (
                 <span className="badge platform-rank-badge">
@@ -200,28 +214,34 @@ export default function Dashboard() {
                 <div className="solved-value">
                   <AnimatedNumber value={pEasy} />
                 </div>
-                <div className="solved-label">Easy</div>
+                <div className="solved-label">
+                  {activePlatform === "codechef" ? "Easy (700-1399)" : activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
+                </div>
                 <ProgressBar targetPct={pct(pEasy)} color="var(--success)" />
               </div>
               <div className="card solved-stat medium">
                 <div className="solved-value">
                   <AnimatedNumber value={pMedium} />
                 </div>
-                <div className="solved-label">Medium</div>
+                <div className="solved-label">
+                  {activePlatform === "codechef" ? "Medium (1400-1599)" : activePlatform === "codeforces" ? "Medium (1201-1699)" : "Medium (2 pts)"}
+                </div>
                 <ProgressBar targetPct={pct(pMedium)} color="var(--warning)" />
               </div>
               <div className="card solved-stat hard">
                 <div className="solved-value">
                   <AnimatedNumber value={pHard} />
                 </div>
-                <div className="solved-label">Hard</div>
+                <div className="solved-label">
+                  {activePlatform === "codechef" ? "Hard (≥ 1600)" : activePlatform === "codeforces" ? "Hard (≥ 1700)" : "Hard (3 pts)"}
+                </div>
                 <ProgressBar targetPct={pct(pHard)} color="var(--danger)" />
               </div>
               <div className="card solved-stat total">
                 <div className="solved-value">
                   <AnimatedNumber value={pTotal} />
                 </div>
-                <div className="solved-label">Total</div>
+                <div className="solved-label">Total Solved</div>
                 <ProgressBar targetPct={100} color="var(--accent)" />
               </div>
             </div>
