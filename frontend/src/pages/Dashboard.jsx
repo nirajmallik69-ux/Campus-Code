@@ -193,7 +193,7 @@ export default function Dashboard() {
               {activePlatform === "codechef" && (
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                    Practice problems = Easy (1 pt); 2★ (1400+) = Med (2 pts), 3★ (1600+) = Hard (3 pts)
+                    &lt; 700: 1 pt / 5 solved; 1★ (700+): 1 pt / 2 solved; 2★ (1400+): 2 pts; 3★ (1600+): 3 pts
                   </span>
                   {(codechef?.rating != null || codechef?.stars) && (
                     <span className="badge platform-rank-badge">

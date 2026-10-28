@@ -56,7 +56,7 @@ export default function About() {
               <li><strong>LeetCode:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
               <li><strong>Codeforces:</strong> Rating ≤ 1200 (1 pt), 1201–1699 (2 pts), ≥ 1700 (3 pts).</li>
               <li><strong>GeeksforGeeks:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts). Basic & School award 0 pts.</li>
-              <li><strong>CodeChef:</strong> Practice problems award 1 pt each (Easy). 2★ (Rating 1400–1599) awards 2 pts (Medium), and 3★+ (Rating ≥ 1600) awards 3 pts (Hard).</li>
+              <li><strong>CodeChef:</strong> Quantized integer scoring: Rating &lt; 700 (unrated practice) awards 1 pt for every 5 solved problems. 1★ (Rating 700–1399) awards 2 pts for every 4 solved problems (1 pt per 2 solved). 2★ (Rating 1400–1599) awards 2 pts per problem (Medium), and 3★+ (Rating ≥ 1600) awards 3 pts per problem (Hard). All scores are integer-quantized with no decimals.</li>
               <li><strong>HackerRank:</strong> Verified Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
             </ul>
           </div>

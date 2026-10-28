@@ -372,7 +372,7 @@ export default function PublicStudent() {
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                     <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
                     <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                      Practice problems = Easy (1 pt); 2★ (1400+) = Med (2 pts), 3★ (1600+) = Hard (3 pts)
+                      &lt; 700: 1 pt / 5 solved; 1★ (700+): 1 pt / 2 solved; 2★ (1400+): 2 pts; 3★ (1600+): 3 pts
                     </span>
                   </div>
                   {codechefUsername ? (
