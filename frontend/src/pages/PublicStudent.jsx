@@ -281,11 +281,11 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codeforces.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (1300-1800)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (1201-1699)</div>
                   <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(codeforces.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (≥ 1900)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (≥ 1700)</div>
                   <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(codeforces.hardSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
@@ -405,11 +405,11 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codechef.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (1400-1599)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (≥ 1600 · 2 pts)</div>
                   <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(codechef.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (≥ 1600)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Hard (3 pts)</div>
                   <strong style={{ fontSize: 18, color: "var(--danger, #ef4444)" }}>{formatNumber(codechef.hardSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>

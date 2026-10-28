@@ -19,7 +19,7 @@
 
 ## 📖 Overview
 
-**Campus Code** is the official competitive programming leaderboard platform designed exclusively for **Silicon University**. It connects students' public **LeetCode**, **Codeforces**, and **HackerRank** profiles to an interactive, real-time campus leaderboard.
+**Campus Code** is the official competitive programming leaderboard platform designed exclusively for **Silicon University**. It connects students' public **LeetCode**, **Codeforces**, **HackerRank**, **CodeChef**, and **GeeksforGeeks** profiles to an interactive, real-time campus leaderboard.
 
 Instead of unreliable manual updates, Campus Code queries platform APIs and background sync workers with automated concurrency handling, deterministic multi-level ranking, composite scoring, and full administrative auditability.
 
@@ -31,7 +31,7 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 - **Silicon University Restricted**: Only verified `@silicon.ac.in` institutional email addresses are permitted.
 - **Passwordless OTP Login**: 6-digit cryptographic OTP generated and delivered via email (Nodemailer / Brevo API), hashed with `bcrypt` in MongoDB with a 5-minute expiration.
 - **Dedicated Rate Limiting**: Max 5 OTP requests per 15 minutes per IP, with a 60-second cooldown per individual email.
-- **Onboarding Workflow**: First-time users register their Full Name, SIC ID, Academic Year (1 to 4), WhatsApp Number, and at least one coding handle (LeetCode, Codeforces, or HackerRank), with explicit Terms & Conditions acceptance.
+- **Onboarding Workflow**: First-time users register their Full Name, SIC ID, Academic Year (1 to 4), WhatsApp Number, and at least one coding handle (LeetCode, Codeforces, HackerRank, CodeChef, or GeeksforGeeks), with explicit Terms & Conditions acceptance.
 - **Dual JWT Token Architecture**: Short-lived access tokens (~15 mins) paired with rotating refresh tokens (~30 days) stored securely in MongoDB, supporting silent token refresh on 401 responses.
 - **Handle Locking & Integrity**: Once a student links a platform username, it is locked against self-modification to preserve leaderboard fairness; only administrators can change or unlock handles.
 
@@ -46,8 +46,19 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
   - Official Codeforces API (`user.info`, `user.status`) with deduplicated AC problem tracking and rating tier classification.
   - Points:
     $$\text{Codeforces Points} = (\text{Easy [\le 1200]} \times 1) + (\text{Medium [1201–1699]} \times 2) + (\text{Hard [\ge 1700]} \times 3)$$
+- **CodeChef Integration (Quantized Integer Ladder)**:
+  - Scrapes contest rating, star tier, and verified total solved count.
+  - Quantized points based on contest rating brackets (strictly integer-quantized, 0 decimals):
+    - **Rating < 700 (Unrated Practice)**: $\lfloor \text{Solved} / 5 \rfloor$ (1 pt for every 5 solved problems)
+    - **Rating 700–1599**: $\lfloor \text{Solved} / 2 \rfloor$ (1 pt for every 2 solved problems)
+    - **Rating ≥ 1600**: $\text{Solved} \times 2$ (2 pts per question)
+- **GeeksforGeeks Integration**:
+  - Direct profile API querying solved counts across difficulty tiers.
+  - Points:
+    $$\text{GFG Points} = (\text{Easy Solved} \times 1) + (\text{Medium Solved} \times 2) + (\text{Hard Solved} \times 3)$$
+    *(Note: School and Basic problems award 0 points to prevent low-tier farming).*
 - **HackerRank REST API Integration**:
-  - Direct HackerRank REST API (`/badges`, `/scores_elo`, `/profile`) for verified challenges solved.
+  - Direct HackerRank REST API (`/badges`, `/profile`) for verified challenge counts with balanced difficulty weighting.
   - Points:
     $$\text{HackerRank Points} = (\text{Easy} \times 1) + (\text{Medium} \times 2) + (\text{Hard} \times 3)$$
 - **Composite Score**: Overall leaderboard rank is determined by the total points across all linked platforms.
@@ -57,7 +68,7 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 ---
 
 ### 📊 3. Leaderboards & Podium
-- **Platform Filtering Tabs**: Filter leaderboards by **Overall** (Composite), **🟧 LeetCode**, **🟦 Codeforces**, and **🟩 HackerRank**.
+- **Platform Filtering Tabs**: Filter leaderboards by **Overall** (Composite), **🟧 LeetCode**, **🟦 Codeforces**, **🟩 HackerRank**, **🟤 CodeChef**, and **🟢 GeeksforGeeks**.
 - **Year-Wise Batches (1st to 4th Year)**: Dedicated year tabs allowing students to compare themselves against their peers in the same graduation batch.
 - **Platform Badge Indicators**: Row badges display the student's active platforms with direct links to their external coding profiles.
 - **Top 3 Podium**: Visual podium showcase featuring custom avatars, podium ranks, and real-time point badges for the top 3 coders.
@@ -129,7 +140,9 @@ Campus-Code/
 │   │   └── upload.js                # Multer memory storage & size validation
 │   ├── models/
 │   │   ├── AuditLog.js              # Administrative & system action logs
+│   │   ├── CodeChefStats.js         # Cached CodeChef solve stats, rating, points
 │   │   ├── CodeforcesStats.js       # Cached Codeforces solve stats, rating, points
+│   │   ├── GeeksForGeeksStats.js    # Cached GFG solve stats, coding score, points
 │   │   ├── HackerRankStats.js       # Cached HackerRank solve stats, badges, points
 │   │   ├── LeetCodeStats.js         # Cached LeetCode solve stats, rank, points
 │   │   ├── OTP.js                   # Temporary hashed OTP storage (TTL)
@@ -143,9 +156,12 @@ Campus-Code/
 │   │   └── studentRoutes.js         # Student dashboard (/me), public profile, avatar
 │   ├── services/
 │   │   ├── accountService.js        # Cascading account deletion helper
+│   │   ├── codechefService.js       # CodeChef scraper & quantized integer scoring
 │   │   ├── codeforcesService.js     # Codeforces REST API client & scoring
+│   │   ├── geeksforgeeksService.js  # GeeksforGeeks API client & scoring
 │   │   ├── hackerrankService.js     # HackerRank scraper & scoring engine
 │   │   ├── leetcodeService.js       # Direct LeetCode GraphQL client & backoff
+│   │   ├── pointsMigrationService.js# One-time/startup points recalculation engine
 │   │   ├── rankService.js           # Multi-level composite ranking service
 │   │   ├── scheduler.js             # node-cron recurring schedules
 │   │   ├── syncService.js           # Single student & batch sync engines
