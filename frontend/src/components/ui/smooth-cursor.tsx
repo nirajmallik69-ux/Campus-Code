@@ -22,25 +22,39 @@ export function SmoothCursor() {
 
     document.body.classList.add("smooth-cursor-active");
 
-    let currX = 0;
-    let currY = 0;
-    let targetX = 0;
-    let targetY = 0;
-    let angle = 0;
+    let prevX = 0;
+    let prevY = 0;
+    let targetAngle = 0;
+    let currentAngle = 0;
     let isInitialized = false;
     let rafId = 0;
 
     const onPointerMove = (e: PointerEvent) => {
-      targetX = e.clientX;
-      targetY = e.clientY;
+      const clientX = e.clientX;
+      const clientY = e.clientY;
+
+      // Instant 1:1 hardware synchronization - 0ms position delay
+      root.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
+      root.dataset.visible = "true";
 
       if (!isInitialized) {
-        currX = targetX;
-        currY = targetY;
+        prevX = clientX;
+        prevY = clientY;
         isInitialized = true;
+        return;
       }
 
-      root.dataset.visible = "true";
+      const dx = clientX - prevX;
+      const dy = clientY - prevY;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 1.2) {
+        // Calculate heading angle for dynamic banking
+        targetAngle = (180 * Math.atan2(dy, dx)) / Math.PI + 90;
+      }
+
+      prevX = clientX;
+      prevY = clientY;
     };
 
     const onPointerOver = (e: PointerEvent) => {
@@ -85,7 +99,10 @@ export function SmoothCursor() {
       root.dataset.visible = "false";
     };
 
-    const onPointerEnter = () => {
+    const onPointerEnter = (e: PointerEvent) => {
+      if (e.clientX && e.clientY) {
+        root.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      }
       if (isInitialized) {
         root.dataset.visible = "true";
       }
@@ -96,25 +113,15 @@ export function SmoothCursor() {
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
-    document.addEventListener("mouseenter", onPointerEnter);
+    window.addEventListener("pointerenter", onPointerEnter as EventListener);
 
-    // Physics render loop: smooth exponential follow & banked velocity rotation
+    // Render loop: smooth fluid banking for the directional arrow without dragging cursor position
     const loop = () => {
-      const dx = targetX - currX;
-      const dy = targetY - currY;
-
-      currX += 0.2 * dx;
-      currY += 0.2 * dy;
-
-      const dist = Math.hypot(dx, dy);
-      if (dist > 0.35) {
-        // Calculate heading angle and bank toward target angle
-        const targetAngle = (180 * Math.atan2(dy, dx) / Math.PI + 90 - angle + 540) % 360 - 180;
-        angle += 0.24 * targetAngle;
+      const diff = (((targetAngle - currentAngle + 540) % 360) - 180);
+      if (Math.abs(diff) > 0.05) {
+        currentAngle += 0.28 * diff;
+        arrow.style.transform = `rotate(${currentAngle}deg)`;
       }
-
-      root.style.transform = `translate3d(${currX}px, ${currY}px, 0)`;
-      arrow.style.transform = `rotate(${angle}deg)`;
 
       rafId = requestAnimationFrame(loop);
     };
@@ -128,7 +135,7 @@ export function SmoothCursor() {
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
       document.removeEventListener("mouseleave", onPointerLeave);
-      document.removeEventListener("mouseenter", onPointerEnter);
+      window.removeEventListener("pointerenter", onPointerEnter as EventListener);
       document.body.classList.remove("smooth-cursor-active");
     };
   }, []);
