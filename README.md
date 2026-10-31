@@ -94,7 +94,7 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 - **Automatic Year Promotion**: Promotes Year 1, 2, and 3 students to the next year once 365 days have passed since their `yearUpdatedAt` timestamp.
 - **Graduation Cleanup**: When Year 4 students complete their final year (365 days as Year 4), they are graduated and permanently removed:
   - Deletes student user record
-  - Deletes cached `LeetCodeStats`, `CodeforcesStats`, and `HackerRankStats`
+  - Deletes cached stats across all platforms (`LeetCodeStats`, `CodeforcesStats`, `HackerRankStats`, `CodeChefStats`, `GeeksforGeeksStats`)
   - Deletes all active sessions & `RefreshToken`s
   - Deletes uploaded Cloudinary profile pictures
 - **Audit-Logged**: Every automated promotion and graduation is written to the immutable `AuditLog` collection.
@@ -104,9 +104,9 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 
 ### 🛡️ 6. Admin Control Room (`/admin`)
 - **Metric Overview**: Total registered students, total synced students, last sync timestamp, and breakdown by academic year.
-- **Searchable Student Table**: Fast, anchored regex search across Name, SIC ID, LeetCode, Codeforces, HackerRank, and Email.
+- **Searchable Student Table**: Fast, anchored regex search across Name, SIC ID, LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks, and Email.
 - **Full Student Detail View (`/admin/students/:id`)**: Inspect solve breakdown across platforms, points, ratings, contact info, and terms acceptance timestamp.
-- **Admin Editing**: Allows admins to modify name, year, contact, and platform handles (LeetCode, Codeforces, HackerRank) with automatic cache recalculation.
+- **Admin Editing**: Allows admins to modify name, year, contact, and platform handles (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks) with automatic cache recalculation.
 - **Audit Log Panel**: Displays chronological actions by admins (`edit_student`, `delete_student`, `sync_all`, `manual_year_progression_trigger`) and system automated events (`year_promoted`, `year_graduated_deleted`).
 
 ---
