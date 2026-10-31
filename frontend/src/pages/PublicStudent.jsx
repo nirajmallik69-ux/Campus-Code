@@ -401,11 +401,11 @@ export default function PublicStudent() {
                   <strong style={{ fontSize: 18, color: "var(--text-primary)" }}>{formatNumber(codechef.totalSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy (1 pt)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Easy</div>
                   <strong style={{ fontSize: 18, color: "var(--success)" }}>{formatNumber(codechef.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium (≥ 1600 · 2 pts)</div>
+                  <div className="text-secondary" style={{ fontSize: 12 }}>Medium</div>
                   <strong style={{ fontSize: 18, color: "var(--warning)" }}>{formatNumber(codechef.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "12px 14px", background: "var(--surface-muted)" }}>

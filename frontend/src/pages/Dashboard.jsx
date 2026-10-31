@@ -213,7 +213,7 @@ export default function Dashboard() {
                   <AnimatedNumber value={pEasy} />
                 </div>
                 <div className="solved-label">
-                  {activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
+                  {activePlatform === "codechef" ? "Easy" : activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
                 </div>
                 <ProgressBar targetPct={pct(pEasy)} color="var(--success)" />
               </div>
@@ -222,7 +222,7 @@ export default function Dashboard() {
                   <AnimatedNumber value={pMedium} />
                 </div>
                 <div className="solved-label">
-                  {activePlatform === "codechef" ? "Medium (≥ 1600 · 2 pts)" : activePlatform === "codeforces" ? "Medium (1201-1699)" : "Medium (2 pts)"}
+                  {activePlatform === "codechef" ? "Medium" : activePlatform === "codeforces" ? "Medium (1201-1699)" : "Medium (2 pts)"}
                 </div>
                 <ProgressBar targetPct={pct(pMedium)} color="var(--warning)" />
               </div>
@@ -231,7 +231,7 @@ export default function Dashboard() {
                   <AnimatedNumber value={pHard} />
                 </div>
                 <div className="solved-label">
-                  {activePlatform === "codeforces" ? "Hard (≥ 1700)" : "Hard (3 pts)"}
+                  {activePlatform === "codechef" ? "Hard" : activePlatform === "codeforces" ? "Hard (≥ 1700)" : "Hard (3 pts)"}
                 </div>
                 <ProgressBar targetPct={pct(pHard)} color="var(--danger)" />
               </div>
