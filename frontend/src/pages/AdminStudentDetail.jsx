@@ -731,10 +731,6 @@ export default function AdminStudentDetail() {
                   <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(ccStats.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
-                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(ccStats.hardSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
                   <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
                   <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(ccStats.codechefPoints)}</strong>
                 </div>

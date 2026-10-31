@@ -207,13 +207,13 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="leetcode-stats-grid">
+            <div className="leetcode-stats-grid" style={{ gridTemplateColumns: activePlatform === "codechef" ? "repeat(3, 1fr)" : undefined }}>
               <div className="card solved-stat easy">
                 <div className="solved-value">
                   <AnimatedNumber value={pEasy} />
                 </div>
                 <div className="solved-label">
-                  {activePlatform === "codechef" ? "Easy" : activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
+                  {activePlatform === "codechef" ? "Easy (1 pt)" : activePlatform === "codeforces" ? "Easy (≤ 1200)" : "Easy (1 pt)"}
                 </div>
                 <ProgressBar targetPct={pct(pEasy)} color="var(--success)" />
               </div>
@@ -222,19 +222,21 @@ export default function Dashboard() {
                   <AnimatedNumber value={pMedium} />
                 </div>
                 <div className="solved-label">
-                  {activePlatform === "codechef" ? "Medium" : activePlatform === "codeforces" ? "Medium (1201-1699)" : "Medium (2 pts)"}
+                  {activePlatform === "codechef" ? "Medium (2 pts)" : activePlatform === "codeforces" ? "Medium (1201-1699)" : "Medium (2 pts)"}
                 </div>
                 <ProgressBar targetPct={pct(pMedium)} color="var(--warning)" />
               </div>
-              <div className="card solved-stat hard">
-                <div className="solved-value">
-                  <AnimatedNumber value={pHard} />
+              {activePlatform !== "codechef" && (
+                <div className="card solved-stat hard">
+                  <div className="solved-value">
+                    <AnimatedNumber value={pHard} />
+                  </div>
+                  <div className="solved-label">
+                    {activePlatform === "codeforces" ? "Hard (≥ 1700)" : "Hard (3 pts)"}
+                  </div>
+                  <ProgressBar targetPct={pct(pHard)} color="var(--danger)" />
                 </div>
-                <div className="solved-label">
-                  {activePlatform === "codechef" ? "Hard" : activePlatform === "codeforces" ? "Hard (≥ 1700)" : "Hard (3 pts)"}
-                </div>
-                <ProgressBar targetPct={pct(pHard)} color="var(--danger)" />
-              </div>
+              )}
               <div className="card solved-stat total">
                 <div className="solved-value">
                   <AnimatedNumber value={pTotal} />
