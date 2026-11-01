@@ -3380,6 +3380,24 @@ img {
     line-height: 1.2;
     letter-spacing: -0.015em;
   }
+
+  /* Modal responsiveness on mobile screens */
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .modal {
+    padding: 20px 16px 16px;
+  }
+
+  .modal h3 {
+    font-size: 17px;
+  }
+
+  .modal p {
+    font-size: 12.5px;
+    margin-bottom: 12px;
+  }
 }
 
 

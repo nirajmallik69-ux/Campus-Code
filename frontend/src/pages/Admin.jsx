@@ -926,42 +926,51 @@ export default function Admin() {
                     flexShrink: 0
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
                     <Avatar src={admin.profilePicture} name={admin.name || admin.email} size={36} />
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                        <span style={{ fontWeight: 600, fontSize: 14 }}>{admin.name || "Administrator"}</span>
-                        <span
-                          className="badge"
-                          style={{
-                            fontSize: 10.5,
-                            padding: "1px 6px",
-                            background: "rgba(59, 130, 246, 0.15)",
-                            color: "var(--primary)",
-                            fontWeight: 600
-                          }}
-                        >
-                          Admin
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", minWidth: 0 }}>
+                        <span style={{ fontWeight: 600, fontSize: 13.5, whiteSpace: "nowrap" }}>
+                          {admin.name || "Administrator"}
                         </span>
-                        {admin.year && (
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
                           <span
                             className="badge"
                             style={{
-                              fontSize: 10.5,
-                              padding: "1px 6px",
-                              background: "rgba(168, 85, 247, 0.12)",
-                              color: "#c084fc",
-                              border: "1px solid rgba(168, 85, 247, 0.25)",
-                              fontWeight: 600
+                              fontSize: 10,
+                              padding: "1px 5px",
+                              background: "rgba(59, 130, 246, 0.15)",
+                              color: "var(--primary)",
+                              fontWeight: 600,
+                              lineHeight: "14px",
+                              whiteSpace: "nowrap"
                             }}
                           >
-                            {Number(admin.year) === 5 ? "IMCA Final" : `Year ${admin.year}`}
+                            Admin
                           </span>
-                        )}
+                          {admin.year && (
+                            <span
+                              className="badge"
+                              style={{
+                                fontSize: 10,
+                                padding: "1px 5px",
+                                background: "rgba(168, 85, 247, 0.12)",
+                                color: "#c084fc",
+                                border: "1px solid rgba(168, 85, 247, 0.25)",
+                                fontWeight: 600,
+                                lineHeight: "14px",
+                                whiteSpace: "nowrap"
+                              }}
+                            >
+                              {Number(admin.year) === 5 ? "IMCA Final" : `Year ${admin.year}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div
                         className="text-secondary"
-                        style={{ fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                        style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}
+                        title={admin.email}
                       >
                         {admin.email}
                       </div>
