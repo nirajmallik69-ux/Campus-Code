@@ -304,20 +304,20 @@ export default function Dashboard() {
 
       <Reveal delay={170}>
         <div
-          className="card card-padded"
+          className="card card-padded scoring-guide-card"
           style={{
             marginTop: 24,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
             flexWrap: "wrap",
-            gap: 12,
+            gap: 14,
             background: "var(--surface-muted)",
             borderColor: "var(--border-subtle)"
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <HelpCircle size={18} color="var(--accent)" />
+          <div style={{ display: "flex", alignItems: "center", gap: 10, maxWidth: 640 }}>
+            <HelpCircle size={18} color="var(--accent)" style={{ flexShrink: 0 }} />
             <span style={{ fontSize: 13.5, color: "var(--text-secondary)" }}>
               Not Sure How the Points System Works? Check Out the{" "}
               <Link to="/about" style={{ color: "var(--accent)", fontWeight: 600, textDecoration: "underline" }}>
@@ -326,7 +326,11 @@ export default function Dashboard() {
               and Get the answer.
             </span>
           </div>
-          <Link to="/about" className="btn btn-secondary btn-sm" style={{ flexShrink: 0 }}>
+          <Link
+            to="/about"
+            className="btn btn-secondary btn-sm"
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+          >
             View Scoring Guide
           </Link>
         </div>

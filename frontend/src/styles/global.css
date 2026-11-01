@@ -2712,6 +2712,10 @@ img {
     gap: 8px;
   }
 
+  .dashboard-platform-tabs > .dashboard-platform-btn:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+
   .dashboard-platform-btn {
     width: 100%;
     padding: 7px 8px;
@@ -2743,9 +2747,12 @@ img {
   }
 
   .danger-zone-card .btn,
-  .contact-admin-card .btn {
-    width: 100%;
-    justify-content: center;
+  .contact-admin-card .btn,
+  .scoring-guide-card .btn {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
   }
 
   .modal {
