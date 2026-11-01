@@ -334,7 +334,7 @@ export default function Dashboard() {
 
       <Reveal delay={175}>
         <div
-          className="card card-padded"
+          className="card card-padded contact-admin-card"
           style={{
             marginTop: 24,
             display: "flex",
@@ -358,7 +358,7 @@ export default function Dashboard() {
             variant="secondary"
             size="sm"
             onClick={handleOpenAdmins}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0 }}
+            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
           >
             <Shield size={14} />
             <span>Admins</span>
@@ -464,7 +464,7 @@ export default function Dashboard() {
                   <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                     <Avatar src={admin.profilePicture} name={admin.name || admin.email} size={40} />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <span style={{ fontWeight: 600, fontSize: 14 }}>{admin.name || "Administrator"}</span>
                         <span
                           className="badge"
@@ -478,6 +478,21 @@ export default function Dashboard() {
                         >
                           Admin
                         </span>
+                        {admin.year && (
+                          <span
+                            className="badge"
+                            style={{
+                              fontSize: 10.5,
+                              padding: "1px 6px",
+                              background: "rgba(168, 85, 247, 0.12)",
+                              color: "#c084fc",
+                              border: "1px solid rgba(168, 85, 247, 0.25)",
+                              fontWeight: 600
+                            }}
+                          >
+                            {Number(admin.year) === 5 ? "IMCA Final" : `Year ${admin.year}`}
+                          </span>
+                        )}
                       </div>
                       <a
                         href={`mailto:${admin.email}`}

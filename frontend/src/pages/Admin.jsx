@@ -937,7 +937,7 @@ export default function Admin() {
                   <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                     <Avatar src={admin.profilePicture} name={admin.name || admin.email} size={36} />
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <span style={{ fontWeight: 600, fontSize: 14 }}>{admin.name || "Administrator"}</span>
                         <span
                           className="badge"
@@ -951,6 +951,21 @@ export default function Admin() {
                         >
                           Admin
                         </span>
+                        {admin.year && (
+                          <span
+                            className="badge"
+                            style={{
+                              fontSize: 10.5,
+                              padding: "1px 6px",
+                              background: "rgba(168, 85, 247, 0.12)",
+                              color: "#c084fc",
+                              border: "1px solid rgba(168, 85, 247, 0.25)",
+                              fontWeight: 600
+                            }}
+                          >
+                            {Number(admin.year) === 5 ? "IMCA Final" : `Year ${admin.year}`}
+                          </span>
+                        )}
                       </div>
                       <div
                         className="text-secondary"

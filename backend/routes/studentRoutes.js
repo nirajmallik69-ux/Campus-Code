@@ -358,7 +358,7 @@ router.get(
     authenticateToken,
     asyncHandler(async (req, res) => {
         const admins = await User.find({ role: "admin" })
-            .select("name email whatsappNumber phone sicId branch profilePicture")
+            .select("name email whatsappNumber phone sicId branch year profilePicture")
             .sort({ createdAt: 1 })
             .lean();
 
@@ -372,6 +372,7 @@ router.get(
                 phone: a.whatsappNumber || a.phone || null,
                 sicId: a.sicId || null,
                 branch: a.branch || null,
+                year: a.year || null,
                 profilePicture: a.profilePicture || null
             }))
         });

@@ -2742,8 +2742,10 @@ img {
     font-size: 11px;
   }
 
-  .danger-zone-card .btn {
+  .danger-zone-card .btn,
+  .contact-admin-card .btn {
     width: 100%;
+    justify-content: center;
   }
 
   .modal {
