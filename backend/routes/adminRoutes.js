@@ -775,20 +775,38 @@ router.post(
 router.get(
     "/audit-log",
     asyncHandler(async (req, res) => {
-        // Automatically prune collection to retain only the latest 50 logs in database
-        await AuditLog.pruneOldLogs(50);
+        // Prune routine logs to keep database lean, never pruning deletion logs
+        await AuditLog.pruneOldLogs(200);
 
-        const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 20));
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 20));
+        const filterType = req.query.type; // "deletions" or "all"
+
+        const query = {};
+        if (filterType === "deletions") {
+            query.action = {
+                $in: [
+                    "delete_student",
+                    "self_delete_account",
+                    "year_graduated_deleted",
+                    "year_graduated"
+                ]
+            };
+        }
+
+        const skip = (page - 1) * limit;
+
         const [entries, total] = await Promise.all([
-            AuditLog.find({})
+            AuditLog.find(query)
                 .sort({ createdAt: -1 })
+                .skip(skip)
                 .limit(limit)
                 .lean(),
-            AuditLog.countDocuments({})
+            AuditLog.countDocuments(query)
         ]);
 
         return res.json({
-            page: 1,
+            page,
             limit,
             total,
             totalPages: Math.ceil(total / limit),

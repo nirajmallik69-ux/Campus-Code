@@ -28,39 +28,89 @@ const ACTION_LABELS = {
 
 function AuditLogPanel() {
   const [entries, setEntries] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [filterType, setFilterType] = useState("all"); // "all" | "deletions"
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const data = await adminApi.auditLog({ page: 1, limit: 20 });
-      setEntries(data.entries);
-    } catch (err) {
-      setError(friendlyErrorMessage(err, "Unable to load recent activity."));
+  const load = useCallback(async (targetType = filterType, targetPage = 1, append = false) => {
+    if (append) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+      setError(null);
     }
-  }, []);
+    try {
+      const data = await adminApi.auditLog({
+        page: targetPage,
+        limit: 20,
+        type: targetType === "deletions" ? "deletions" : ""
+      });
+      setEntries((prev) => (append && prev ? [...prev, ...data.entries] : data.entries));
+      setTotal(data.total || 0);
+      setPage(targetPage);
+    } catch (err) {
+      setError(friendlyErrorMessage(err, "Unable to load activity logs."));
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, [filterType]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load(filterType, 1, false);
+  }, [filterType]);
+
+  const handleFilterChange = (type) => {
+    if (type === filterType) return;
+    setFilterType(type);
+    setEntries(null);
+  };
+
+  const handleLoadMore = () => {
+    load(filterType, page + 1, true);
+  };
 
   return (
     <div className="card card-padded" style={{ marginTop: 16 }}>
-      <div className="flex-between" style={{ marginBottom: 12 }}>
+      <div className="flex-between" style={{ marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
         <strong style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 15 }}>
-          <History size={16} /> Recent Activity
+          <History size={16} /> Audit Logs &amp; Activity
+          {total > 0 && <span className="text-secondary" style={{ fontSize: 13, fontWeight: "normal" }}>({total} total)</span>}
         </strong>
-        <button className="btn btn-ghost btn-sm" onClick={load}>
-          <RefreshCw size={13} /> Refresh
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "inline-flex", background: "var(--badge-bg)", borderRadius: 6, padding: 2 }}>
+            <button
+              className={`btn btn-sm ${filterType === "all" ? "btn-primary" : "btn-ghost"}`}
+              style={{ fontSize: 12, padding: "3px 10px", height: "auto" }}
+              onClick={() => handleFilterChange("all")}
+            >
+              All Activity
+            </button>
+            <button
+              className={`btn btn-sm ${filterType === "deletions" ? "btn-primary" : "btn-ghost"}`}
+              style={{ fontSize: 12, padding: "3px 10px", height: "auto", color: filterType === "deletions" ? "inherit" : "var(--danger)" }}
+              onClick={() => handleFilterChange("deletions")}
+            >
+              Deleted Students (Contacts)
+            </button>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={() => load(filterType, 1, false)} disabled={loading}>
+            <RefreshCw size={13} className={loading ? "spinner" : ""} /> Refresh
+          </button>
+        </div>
       </div>
 
       {error ? (
         <p className="text-secondary" style={{ fontSize: 13.5 }}>{error}</p>
-      ) : entries === null ? (
+      ) : entries === null || (loading && entries.length === 0) ? (
         <p className="text-secondary" style={{ fontSize: 13.5 }}>Loading...</p>
       ) : entries.length === 0 ? (
-        <p className="text-secondary" style={{ fontSize: 13.5 }}>No activity recorded yet.</p>
+        <p className="text-secondary" style={{ fontSize: 13.5 }}>
+          {filterType === "deletions" ? "No deleted student accounts recorded." : "No activity recorded yet."}
+        </p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {entries.map((entry) => {
@@ -219,6 +269,18 @@ function AuditLogPanel() {
               </div>
             );
           })}
+
+          {entries.length < total && (
+            <div style={{ textAlign: "center", marginTop: 8 }}>
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={handleLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? "Loading more..." : `Load More (${total - entries.length} remaining)`}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

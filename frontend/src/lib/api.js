@@ -260,6 +260,9 @@ export const adminApi = {
 
   runYearProgression: () => request("/admin/run-year-progression", { method: "POST" }),
 
-  auditLog: ({ page = 1, limit = 20 } = {}) =>
-    request(`/admin/audit-log?page=${page}&limit=${limit}`)
+  auditLog: ({ page = 1, limit = 20, type = "" } = {}) => {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (type) params.set("type", type);
+    return request(`/admin/audit-log?${params.toString()}`);
+  }
 };
