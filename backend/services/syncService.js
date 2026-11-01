@@ -569,7 +569,7 @@ const syncAllStudents = async ({ force = false } = {}) => {
 
     const students = await User.find({
         role: { $in: ["student", "admin"] }
-    }, "_id name sicId");
+    }, "_id name sicId").lean();
 
     const lcDocs = await LeetCodeStats.find({});
     const cfDocs = await CodeforcesStats.find({});

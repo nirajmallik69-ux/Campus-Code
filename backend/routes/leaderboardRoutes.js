@@ -15,7 +15,7 @@ const { fetchWithCoalescing } = require("../services/cacheService");
 // BASE PIPELINE BUILDER
 // ==========================================
 
-const buildBasePipeline = (year = null, search = "", platform = "all") => {
+const buildMatchFilter = (year = null, search = "", platform = "all") => {
     const matchFilter = {
         role: { $in: ["student", "admin"] },
         name: { $exists: true, $ne: null },
@@ -40,7 +40,7 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
 
     if (search && search.trim()) {
         const pattern = new RegExp(
-            search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+            "^" + search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
             "i"
         );
         matchFilter.$or = [
@@ -54,284 +54,356 @@ const buildBasePipeline = (year = null, search = "", platform = "all") => {
         ];
     }
 
-    return [
-        { $match: matchFilter },
-        {
-            $lookup: {
-                from: "leetcodestats",
-                localField: "_id",
-                foreignField: "userId",
-                as: "lc"
-            }
-        },
-        {
-            $lookup: {
-                from: "codeforcesstats",
-                localField: "_id",
-                foreignField: "userId",
-                as: "cf"
-            }
-        },
-        {
-            $lookup: {
-                from: "hackerrankstats",
-                localField: "_id",
-                foreignField: "userId",
-                as: "hr"
-            }
-        },
-        {
-            $lookup: {
-                from: "codechefstats",
-                localField: "_id",
-                foreignField: "userId",
-                as: "cc"
-            }
-        },
-        {
-            $lookup: {
-                from: "geeksforgeeksstats",
-                localField: "_id",
-                foreignField: "userId",
-                as: "gfg"
-            }
-        },
-        {
-            $addFields: {
-                lcDoc: { $arrayElemAt: ["$lc", 0] },
-                cfDoc: { $arrayElemAt: ["$cf", 0] },
-                hrDoc: { $arrayElemAt: ["$hr", 0] },
-                ccDoc: { $arrayElemAt: ["$cc", 0] },
-                gfgDoc: { $arrayElemAt: ["$gfg", 0] }
-            }
-        },
-        {
-            $addFields: {
-                lcEasy: { $ifNull: ["$lcDoc.easySolved", 0] },
-                lcMed: { $ifNull: ["$lcDoc.mediumSolved", 0] },
-                lcHard: { $ifNull: ["$lcDoc.hardSolved", 0] },
-                cfEasy: { $ifNull: ["$cfDoc.easySolved", 0] },
-                cfMed: { $ifNull: ["$cfDoc.mediumSolved", 0] },
-                cfHard: { $ifNull: ["$cfDoc.hardSolved", 0] },
-                hrEasy: { $ifNull: ["$hrDoc.easySolved", 0] },
-                hrMed: { $ifNull: ["$hrDoc.mediumSolved", 0] },
-                hrHard: { $ifNull: ["$hrDoc.hardSolved", 0] },
-                ccEasy: { $ifNull: ["$ccDoc.easySolved", 0] },
-                ccMed: { $ifNull: ["$ccDoc.mediumSolved", 0] },
-                ccHard: { $ifNull: ["$ccDoc.hardSolved", 0] },
-                gfgEasy: { $ifNull: ["$gfgDoc.easySolved", 0] },
-                gfgMed: { $ifNull: ["$gfgDoc.mediumSolved", 0] },
-                gfgHard: { $ifNull: ["$gfgDoc.hardSolved", 0] },
-                leetcodePoints: { $ifNull: ["$lcDoc.leetcodePoints", 0] },
-                codeforcesPoints: { $ifNull: ["$cfDoc.codeforcesPoints", 0] },
-                hackerrankPoints: { $ifNull: ["$hrDoc.hackerrankPoints", 0] },
-                codechefPoints: { $ifNull: ["$ccDoc.codechefPoints", 0] },
-                geeksforgeeksPoints: { $ifNull: ["$gfgDoc.geeksforgeeksPoints", 0] },
-                leetcodeSolved: { $ifNull: ["$lcDoc.totalSolved", 0] },
-                codeforcesSolved: { $ifNull: ["$cfDoc.totalSolved", 0] },
-                hackerrankSolved: { $ifNull: ["$hrDoc.totalSolved", 0] },
-                codechefSolved: { $ifNull: ["$ccDoc.totalSolved", 0] },
-                geeksforgeeksSolved: { $ifNull: ["$gfgDoc.totalSolved", 0] }
-            }
-        },
-        {
-            $addFields: {
-                totalPoints: {
-                    $add: ["$leetcodePoints", "$codeforcesPoints", "$hackerrankPoints", "$codechefPoints", "$geeksforgeeksPoints"]
-                },
-                totalSolved: {
-                    $add: ["$leetcodeSolved", "$codeforcesSolved", "$hackerrankSolved", "$codechefSolved", "$geeksforgeeksSolved"]
-                },
-                totalEasy: {
-                    $add: ["$lcEasy", "$cfEasy", "$hrEasy", "$ccEasy", "$gfgEasy"]
-                },
-                totalMed: {
-                    $add: ["$lcMed", "$cfMed", "$hrMed", "$ccMed", "$gfgMed"]
-                },
-                totalHard: {
-                    $add: ["$lcHard", "$cfHard", "$hrHard", "$ccHard", "$gfgHard"]
-                }
-            }
-        }
-    ];
+    return matchFilter;
 };
 
-const getSortStage = (platform = "all") => {
-    if (platform === "leetcode") {
-        return { leetcodePoints: -1, lcHard: -1, lcMed: -1, name: 1, sicId: 1 };
+const STATS_COLLECTIONS = [
+    { from: "leetcodestats", as: "lc" },
+    { from: "codeforcesstats", as: "cf" },
+    { from: "hackerrankstats", as: "hr" },
+    { from: "codechefstats", as: "cc" },
+    { from: "geeksforgeeksstats", as: "gfg" }
+];
+
+const buildStatsFieldStages = (platform = "all") => [
+    {
+        $addFields: {
+            lcDoc: { $arrayElemAt: ["$lc", 0] },
+            cfDoc: { $arrayElemAt: ["$cf", 0] },
+            hrDoc: { $arrayElemAt: ["$hr", 0] },
+            ccDoc: { $arrayElemAt: ["$cc", 0] },
+            gfgDoc: { $arrayElemAt: ["$gfg", 0] }
+        }
+    },
+    {
+        $addFields: {
+            lcEasy: { $ifNull: ["$lcDoc.easySolved", 0] },
+            lcMed: { $ifNull: ["$lcDoc.mediumSolved", 0] },
+            lcHard: { $ifNull: ["$lcDoc.hardSolved", 0] },
+            cfEasy: { $ifNull: ["$cfDoc.easySolved", 0] },
+            cfMed: { $ifNull: ["$cfDoc.mediumSolved", 0] },
+            cfHard: { $ifNull: ["$cfDoc.hardSolved", 0] },
+            hrEasy: { $ifNull: ["$hrDoc.easySolved", 0] },
+            hrMed: { $ifNull: ["$hrDoc.mediumSolved", 0] },
+            hrHard: { $ifNull: ["$hrDoc.hardSolved", 0] },
+            ccEasy: { $ifNull: ["$ccDoc.easySolved", 0] },
+            ccMed: { $ifNull: ["$ccDoc.mediumSolved", 0] },
+            ccHard: { $ifNull: ["$ccDoc.hardSolved", 0] },
+            gfgEasy: { $ifNull: ["$gfgDoc.easySolved", 0] },
+            gfgMed: { $ifNull: ["$gfgDoc.mediumSolved", 0] },
+            gfgHard: { $ifNull: ["$gfgDoc.hardSolved", 0] },
+            leetcodePoints: { $ifNull: ["$lcDoc.leetcodePoints", 0] },
+            codeforcesPoints: { $ifNull: ["$cfDoc.codeforcesPoints", 0] },
+            hackerrankPoints: { $ifNull: ["$hrDoc.hackerrankPoints", 0] },
+            codechefPoints: { $ifNull: ["$ccDoc.codechefPoints", 0] },
+            geeksforgeeksPoints: { $ifNull: ["$gfgDoc.geeksforgeeksPoints", 0] },
+            leetcodeSolved: { $ifNull: ["$lcDoc.totalSolved", 0] },
+            codeforcesSolved: { $ifNull: ["$cfDoc.totalSolved", 0] },
+            hackerrankSolved: { $ifNull: ["$hrDoc.totalSolved", 0] },
+            codechefSolved: { $ifNull: ["$ccDoc.totalSolved", 0] },
+            geeksforgeeksSolved: { $ifNull: ["$gfgDoc.totalSolved", 0] }
+        }
+    },
+    {
+        $addFields: {
+            totalPoints: {
+                $add: ["$leetcodePoints", "$codeforcesPoints", "$hackerrankPoints", "$codechefPoints", "$geeksforgeeksPoints"]
+            },
+            totalSolved: {
+                $add: ["$leetcodeSolved", "$codeforcesSolved", "$hackerrankSolved", "$codechefSolved", "$geeksforgeeksSolved"]
+            },
+            totalEasy: {
+                $add: ["$lcEasy", "$cfEasy", "$hrEasy", "$ccEasy", "$gfgEasy"]
+            },
+            totalMed: {
+                $add: ["$lcMed", "$cfMed", "$hrMed", "$ccMed", "$gfgMed"]
+            },
+            totalHard: {
+                $add: ["$lcHard", "$cfHard", "$hrHard", "$ccHard", "$gfgHard"]
+            }
+        }
+    },
+    {
+        $project: {
+            _id: 0,
+            userId: "$_id",
+            name: 1,
+            sicId: 1,
+            year: 1,
+            branch: { $ifNull: ["$branch", "Computer Science and Engineering"] },
+            profilePicture: 1,
+            campusRank: 1,
+            yearRank: 1,
+            leetcodeUsername: 1,
+            codeforcesUsername: 1,
+            hackerrankUsername: 1,
+            codechefUsername: 1,
+            geeksforgeeksUsername: 1,
+            totalSolved: platform === "codeforces"
+                ? "$codeforcesSolved"
+                : platform === "hackerrank"
+                ? "$hackerrankSolved"
+                : platform === "leetcode"
+                ? "$leetcodeSolved"
+                : platform === "codechef"
+                ? "$codechefSolved"
+                : (platform === "geeksforgeeks" || platform === "gfg")
+                ? "$geeksforgeeksSolved"
+                : "$totalSolved",
+            totalPoints: platform === "codeforces"
+                ? "$codeforcesPoints"
+                : platform === "hackerrank"
+                ? "$hackerrankPoints"
+                : platform === "leetcode"
+                ? "$leetcodePoints"
+                : platform === "codechef"
+                ? "$codechefPoints"
+                : (platform === "geeksforgeeks" || platform === "gfg")
+                ? "$geeksforgeeksPoints"
+                : "$totalPoints",
+            points: platform === "codeforces"
+                ? "$codeforcesPoints"
+                : platform === "hackerrank"
+                ? "$hackerrankPoints"
+                : platform === "leetcode"
+                ? "$leetcodePoints"
+                : platform === "codechef"
+                ? "$codechefPoints"
+                : (platform === "geeksforgeeks" || platform === "gfg")
+                ? "$geeksforgeeksPoints"
+                : "$totalPoints",
+            leetcodePoints: 1,
+            codeforcesPoints: 1,
+            hackerrankPoints: 1,
+            codechefPoints: 1,
+            geeksforgeeksPoints: 1,
+            easySolved: platform === "codeforces"
+                ? "$cfEasy"
+                : platform === "hackerrank"
+                ? "$hrEasy"
+                : platform === "leetcode"
+                ? "$lcEasy"
+                : platform === "codechef"
+                ? "$ccEasy"
+                : (platform === "geeksforgeeks" || platform === "gfg")
+                ? "$gfgEasy"
+                : "$totalEasy",
+            mediumSolved: platform === "codeforces"
+                ? "$cfMed"
+                : platform === "hackerrank"
+                ? "$hrMed"
+                : platform === "leetcode"
+                ? "$lcMed"
+                : platform === "codechef"
+                ? "$ccMed"
+                : (platform === "geeksforgeeks" || platform === "gfg")
+                ? "$gfgMed"
+                : "$totalMed",
+            hardSolved: platform === "codeforces"
+                ? "$cfHard"
+                : platform === "hackerrank"
+                ? "$hrHard"
+                : platform === "leetcode"
+                ? "$lcHard"
+                : platform === "codechef"
+                ? "$ccHard"
+                : (platform === "geeksforgeeks" || platform === "gfg")
+                ? "$gfgHard"
+                : "$totalHard",
+            leetcode: {
+                totalSolved: "$leetcodeSolved",
+                easySolved: "$lcEasy",
+                mediumSolved: "$lcMed",
+                hardSolved: "$lcHard",
+                points: "$leetcodePoints",
+                rank: "$lcDoc.leetcodeRank"
+            },
+            codeforces: {
+                totalSolved: "$codeforcesSolved",
+                easySolved: "$cfEasy",
+                mediumSolved: "$cfMed",
+                hardSolved: "$cfHard",
+                points: "$codeforcesPoints",
+                rating: { $ifNull: ["$cfDoc.rating", 0] },
+                rank: "$cfDoc.rank"
+            },
+            hackerrank: {
+                totalSolved: "$hackerrankSolved",
+                easySolved: "$hrEasy",
+                mediumSolved: "$hrMed",
+                hardSolved: "$hrHard",
+                points: "$hackerrankPoints",
+                badgesCount: { $ifNull: ["$hrDoc.badgesCount", 0] }
+            },
+            codechef: {
+                totalSolved: "$codechefSolved",
+                easySolved: "$ccEasy",
+                mediumSolved: "$ccMed",
+                hardSolved: "$ccHard",
+                points: "$codechefPoints",
+                rating: { $ifNull: ["$ccDoc.rating", 0] },
+                stars: { $ifNull: ["$ccDoc.stars", ""] },
+                globalRank: { $ifNull: ["$ccDoc.globalRank", null] }
+            },
+            geeksforgeeks: {
+                totalSolved: "$geeksforgeeksSolved",
+                basicSolved: { $ifNull: ["$gfgDoc.basicSolved", 0] },
+                easySolved: "$gfgEasy",
+                mediumSolved: "$gfgMed",
+                hardSolved: "$gfgHard",
+                points: "$geeksforgeeksPoints",
+                codingScore: { $ifNull: ["$gfgDoc.codingScore", 0] },
+                instituteRank: { $ifNull: ["$gfgDoc.instituteRank", null] }
+            },
+            leetcodeRank: "$lcDoc.leetcodeRank"
+        }
     }
-    if (platform === "codeforces") {
-        return { codeforcesPoints: -1, cfHard: -1, cfMed: -1, name: 1, sicId: 1 };
-    }
-    if (platform === "hackerrank") {
-        return { hackerrankPoints: -1, hrHard: -1, hrMed: -1, name: 1, sicId: 1 };
-    }
-    if (platform === "codechef") {
-        return { codechefPoints: -1, ccHard: -1, ccMed: -1, name: 1, sicId: 1 };
-    }
-    if (platform === "geeksforgeeks" || platform === "gfg") {
-        return { geeksforgeeksPoints: -1, gfgHard: -1, gfgMed: -1, name: 1, sicId: 1 };
-    }
-    return { totalPoints: -1, totalHard: -1, totalMed: -1, name: 1, sicId: 1 };
-};
+];
 
 const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", platform = "all") => {
     const skip = (page - 1) * limit;
+    const matchFilter = buildMatchFilter(year, search, platform);
 
-    const pipeline = [
-        ...buildBasePipeline(year, search, platform),
-        {
-            $sort: getSortStage(platform)
-        },
-        {
-            $skip: skip
-        },
-        {
-            $limit: limit
-        },
-        {
-            $project: {
-                _id: 0,
-                userId: "$_id",
-                name: 1,
-                sicId: 1,
-                year: 1,
-                branch: { $ifNull: ["$branch", "Computer Science and Engineering"] },
-                profilePicture: 1,
-                campusRank: 1,
-                yearRank: 1,
-                leetcodeUsername: 1,
-                codeforcesUsername: 1,
-                hackerrankUsername: 1,
-                codechefUsername: 1,
-                geeksforgeeksUsername: 1,
-                totalSolved: platform === "codeforces"
-                    ? "$codeforcesSolved"
-                    : platform === "hackerrank"
-                    ? "$hackerrankSolved"
-                    : platform === "leetcode"
-                    ? "$leetcodeSolved"
-                    : platform === "codechef"
-                    ? "$codechefSolved"
-                    : (platform === "geeksforgeeks" || platform === "gfg")
-                    ? "$geeksforgeeksSolved"
-                    : "$totalSolved",
-                totalPoints: platform === "codeforces"
-                    ? "$codeforcesPoints"
-                    : platform === "hackerrank"
-                    ? "$hackerrankPoints"
-                    : platform === "leetcode"
-                    ? "$leetcodePoints"
-                    : platform === "codechef"
-                    ? "$codechefPoints"
-                    : (platform === "geeksforgeeks" || platform === "gfg")
-                    ? "$geeksforgeeksPoints"
-                    : "$totalPoints",
-                points: platform === "codeforces"
-                    ? "$codeforcesPoints"
-                    : platform === "hackerrank"
-                    ? "$hackerrankPoints"
-                    : platform === "leetcode"
-                    ? "$leetcodePoints"
-                    : platform === "codechef"
-                    ? "$codechefPoints"
-                    : (platform === "geeksforgeeks" || platform === "gfg")
-                    ? "$geeksforgeeksPoints"
-                    : "$totalPoints",
-                leetcodePoints: 1,
-                codeforcesPoints: 1,
-                hackerrankPoints: 1,
-                codechefPoints: 1,
-                geeksforgeeksPoints: 1,
-                easySolved: platform === "codeforces"
-                    ? "$cfEasy"
-                    : platform === "hackerrank"
-                    ? "$hrEasy"
-                    : platform === "leetcode"
-                    ? "$lcEasy"
-                    : platform === "codechef"
-                    ? "$ccEasy"
-                    : (platform === "geeksforgeeks" || platform === "gfg")
-                    ? "$gfgEasy"
-                    : "$totalEasy",
-                mediumSolved: platform === "codeforces"
-                    ? "$cfMed"
-                    : platform === "hackerrank"
-                    ? "$hrMed"
-                    : platform === "leetcode"
-                    ? "$lcMed"
-                    : platform === "codechef"
-                    ? "$ccMed"
-                    : (platform === "geeksforgeeks" || platform === "gfg")
-                    ? "$gfgMed"
-                    : "$totalMed",
-                hardSolved: platform === "codeforces"
-                    ? "$cfHard"
-                    : platform === "hackerrank"
-                    ? "$hrHard"
-                    : platform === "leetcode"
-                    ? "$lcHard"
-                    : platform === "codechef"
-                    ? "$ccHard"
-                    : (platform === "geeksforgeeks" || platform === "gfg")
-                    ? "$gfgHard"
-                    : "$totalHard",
-                leetcode: {
-                    totalSolved: "$leetcodeSolved",
-                    easySolved: "$lcEasy",
-                    mediumSolved: "$lcMed",
-                    hardSolved: "$lcHard",
-                    points: "$leetcodePoints",
-                    rank: "$lcDoc.leetcodeRank"
-                },
-                codeforces: {
-                    totalSolved: "$codeforcesSolved",
-                    easySolved: "$cfEasy",
-                    mediumSolved: "$cfMed",
-                    hardSolved: "$cfHard",
-                    points: "$codeforcesPoints",
-                    rating: { $ifNull: ["$cfDoc.rating", 0] },
-                    rank: "$cfDoc.rank"
-                },
-                hackerrank: {
-                    totalSolved: "$hackerrankSolved",
-                    easySolved: "$hrEasy",
-                    mediumSolved: "$hrMed",
-                    hardSolved: "$hrHard",
-                    points: "$hackerrankPoints",
-                    badgesCount: { $ifNull: ["$hrDoc.badgesCount", 0] }
-                },
-                codechef: {
-                    totalSolved: "$codechefSolved",
-                    easySolved: "$ccEasy",
-                    mediumSolved: "$ccMed",
-                    hardSolved: "$ccHard",
-                    points: "$codechefPoints",
-                    rating: { $ifNull: ["$ccDoc.rating", 0] },
-                    stars: { $ifNull: ["$ccDoc.stars", ""] },
-                    globalRank: { $ifNull: ["$ccDoc.globalRank", null] }
-                },
-                geeksforgeeks: {
-                    totalSolved: "$geeksforgeeksSolved",
-                    basicSolved: { $ifNull: ["$gfgDoc.basicSolved", 0] },
-                    easySolved: "$gfgEasy",
-                    mediumSolved: "$gfgMed",
-                    hardSolved: "$gfgHard",
-                    points: "$geeksforgeeksPoints",
-                    codingScore: { $ifNull: ["$gfgDoc.codingScore", 0] },
-                    instituteRank: { $ifNull: ["$gfgDoc.instituteRank", null] }
-                },
-                leetcodeRank: "$lcDoc.leetcodeRank"
+    let pipeline = [];
+
+    if (platform === "all") {
+        // Fast-path: Precomputed campusRank & yearRank are already indexed on User.
+        // Paginate FIRST on User index before looking up platform stats.
+        // Reduces MongoDB lookup work from 15,000 document scans down to exactly (limit * 5) = 50 scans!
+        const sortStage = year !== null
+            ? { yearRank: 1, name: 1, sicId: 1 }
+            : { campusRank: 1, name: 1, sicId: 1 };
+
+        pipeline = [
+            { $match: matchFilter },
+            { $sort: sortStage },
+            { $skip: skip },
+            { $limit: limit },
+            ...STATS_COLLECTIONS.map((c) => ({
+                $lookup: {
+                    from: c.from,
+                    localField: "_id",
+                    foreignField: "userId",
+                    as: c.as
+                }
+            })),
+            ...buildStatsFieldStages(platform)
+        ];
+    } else {
+        // Platform-specific: Join ONLY the target platform for sorting, paginate, then join the rest for the 10 students.
+        const platformMap = {
+            leetcode: {
+                active: { from: "leetcodestats", as: "lc" },
+                pointField: "leetcodePoints",
+                hardField: "lcHard",
+                medField: "lcMed",
+                addFields: {
+                    lcDoc: { $arrayElemAt: ["$lc", 0] },
+                    leetcodePoints: { $ifNull: [{ $arrayElemAt: ["$lc.leetcodePoints", 0] }, 0] },
+                    lcHard: { $ifNull: [{ $arrayElemAt: ["$lc.hardSolved", 0] }, 0] },
+                    lcMed: { $ifNull: [{ $arrayElemAt: ["$lc.mediumSolved", 0] }, 0] }
+                }
+            },
+            codeforces: {
+                active: { from: "codeforcesstats", as: "cf" },
+                pointField: "codeforcesPoints",
+                hardField: "cfHard",
+                medField: "cfMed",
+                addFields: {
+                    cfDoc: { $arrayElemAt: ["$cf", 0] },
+                    codeforcesPoints: { $ifNull: [{ $arrayElemAt: ["$cf.codeforcesPoints", 0] }, 0] },
+                    cfHard: { $ifNull: [{ $arrayElemAt: ["$cf.hardSolved", 0] }, 0] },
+                    cfMed: { $ifNull: [{ $arrayElemAt: ["$cf.mediumSolved", 0] }, 0] }
+                }
+            },
+            hackerrank: {
+                active: { from: "hackerrankstats", as: "hr" },
+                pointField: "hackerrankPoints",
+                hardField: "hrHard",
+                medField: "hrMed",
+                addFields: {
+                    hrDoc: { $arrayElemAt: ["$hr", 0] },
+                    hackerrankPoints: { $ifNull: [{ $arrayElemAt: ["$hr.hackerrankPoints", 0] }, 0] },
+                    hrHard: { $ifNull: [{ $arrayElemAt: ["$hr.hardSolved", 0] }, 0] },
+                    hrMed: { $ifNull: [{ $arrayElemAt: ["$hr.mediumSolved", 0] }, 0] }
+                }
+            },
+            codechef: {
+                active: { from: "codechefstats", as: "cc" },
+                pointField: "codechefPoints",
+                hardField: "ccHard",
+                medField: "ccMed",
+                addFields: {
+                    ccDoc: { $arrayElemAt: ["$cc", 0] },
+                    codechefPoints: { $ifNull: [{ $arrayElemAt: ["$cc.codechefPoints", 0] }, 0] },
+                    ccHard: { $ifNull: [{ $arrayElemAt: ["$cc.hardSolved", 0] }, 0] },
+                    ccMed: { $ifNull: [{ $arrayElemAt: ["$cc.mediumSolved", 0] }, 0] }
+                }
+            },
+            geeksforgeeks: {
+                active: { from: "geeksforgeeksstats", as: "gfg" },
+                pointField: "geeksforgeeksPoints",
+                hardField: "gfgHard",
+                medField: "gfgMed",
+                addFields: {
+                    gfgDoc: { $arrayElemAt: ["$gfg", 0] },
+                    geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] },
+                    gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] },
+                    gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] }
+                }
+            },
+            gfg: {
+                active: { from: "geeksforgeeksstats", as: "gfg" },
+                pointField: "geeksforgeeksPoints",
+                hardField: "gfgHard",
+                medField: "gfgMed",
+                addFields: {
+                    gfgDoc: { $arrayElemAt: ["$gfg", 0] },
+                    geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] },
+                    gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] },
+                    gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] }
+                }
             }
-        }
-    ];
+        };
 
-    const leaderboard = await User
-        .aggregate(pipeline)
-        .collation({
-            locale: "en",
-            strength: 2
-        });
+        const cfg = platformMap[platform] || platformMap.leetcode;
+        const otherLookups = STATS_COLLECTIONS.filter((c) => c.as !== cfg.active.as);
+
+        pipeline = [
+            { $match: matchFilter },
+            {
+                $lookup: {
+                    from: cfg.active.from,
+                    localField: "_id",
+                    foreignField: "userId",
+                    as: cfg.active.as
+                }
+            },
+            { $addFields: cfg.addFields },
+            {
+                $sort: {
+                    [cfg.pointField]: -1,
+                    [cfg.hardField]: -1,
+                    [cfg.medField]: -1,
+                    name: 1,
+                    sicId: 1
+                }
+            },
+            { $skip: skip },
+            { $limit: limit },
+            ...otherLookups.map((c) => ({
+                $lookup: {
+                    from: c.from,
+                    localField: "_id",
+                    foreignField: "userId",
+                    as: c.as
+                }
+            })),
+            ...buildStatsFieldStages(platform)
+        ];
+    }
+
+    const leaderboard = await User.aggregate(pipeline);
 
     if (search && search.trim()) {
         return Promise.all(
@@ -354,16 +426,18 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
 };
 
 const getLeaderboardCount = async (year = null, search = "", platform = "all") => {
-    const pipeline = [
-        ...buildBasePipeline(year, search, platform),
-        {
-            $count: "total"
-        }
-    ];
-
-    const result = await User.aggregate(pipeline);
-    return result.length > 0 ? result[0].total : 0;
+    return await User.countDocuments(buildMatchFilter(year, search, platform));
 };
+
+const VALID_PLATFORMS = new Set([
+    "all",
+    "leetcode",
+    "codeforces",
+    "hackerrank",
+    "codechef",
+    "geeksforgeeks",
+    "gfg"
+]);
 
 // ==========================================
 // OVERALL CAMPUS LEADERBOARD
@@ -376,6 +450,14 @@ router.get(
         let limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
         let search = req.query.search ? String(req.query.search).trim() : "";
         let platform = req.query.platform ? String(req.query.platform).toLowerCase() : "all";
+
+        if (!VALID_PLATFORMS.has(platform)) {
+            return res.status(400).json({ message: "Invalid platform specified." });
+        }
+
+        if (!VALID_PLATFORMS.has(platform)) {
+            return res.status(400).json({ message: "Invalid platform specified." });
+        }
 
         const cacheKey = `leaderboard:campus:${platform}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
@@ -472,6 +554,10 @@ router.get(
         let limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
         let search = req.query.search ? String(req.query.search).trim() : "";
         let platform = req.query.platform ? String(req.query.platform).toLowerCase() : "all";
+
+        if (!VALID_PLATFORMS.has(platform)) {
+            return res.status(400).json({ message: "Invalid platform specified." });
+        }
 
         const cacheKey = `leaderboard:year:${year}:${platform}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {

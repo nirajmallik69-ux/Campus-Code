@@ -12,6 +12,7 @@ const AuditLog = require("../models/AuditLog");
 const { permanentlyDeleteStudent } = require("../services/accountService");
 const { runYearProgression } = require("../services/yearProgressionService");
 const { refreshAllCampusRanks } = require("../services/rankService");
+const { fetchWithCoalescing } = require("../services/cacheService");
 
 // A malformed :id (wrong length/characters) would otherwise reach
 // Mongoose and throw a CastError, which the generic error handler
@@ -58,80 +59,88 @@ router.use(authenticateToken, requireAdmin);
 router.get(
     "/stats",
     asyncHandler(async (req, res) => {
+        const statsPayload = await fetchWithCoalescing("admin:overview:stats", async () => {
+            const [
+                totalStudents,
+                byYear,
+                lcSyncedUsers,
+                cfSyncedUsers,
+                hrSyncedUsers,
+                ccSyncedUsers,
+                gfgSyncedUsers,
+                lcLast,
+                cfLast,
+                hrLast,
+                ccLast,
+                gfgLast
+            ] = await Promise.all([
+                User.countDocuments({ role: { $in: ["student", "admin"] } }),
 
-        const [
-            totalStudents,
-            byYear,
-            lcSyncedUsers,
-            cfSyncedUsers,
-            hrSyncedUsers,
-            ccSyncedUsers,
-            gfgSyncedUsers,
-            lcLast,
-            cfLast,
-            hrLast,
-            ccLast,
-            gfgLast
-        ] = await Promise.all([
-            User.countDocuments({ role: { $in: ["student", "admin"] } }),
+                User.aggregate([
+                    { $match: { role: { $in: ["student", "admin"] } } },
+                    { $group: { _id: "$year", count: { $sum: 1 } } },
+                    { $sort: { _id: 1 } }
+                ]),
 
-            User.aggregate([
-                { $match: { role: { $in: ["student", "admin"] } } },
-                { $group: { _id: "$year", count: { $sum: 1 } } },
-                { $sort: { _id: 1 } }
-            ]),
+                LeetCodeStats.distinct("userId", { lastUpdated: { $ne: null } }),
+                CodeforcesStats.distinct("userId", { lastUpdated: { $ne: null } }),
+                HackerRankStats.distinct("userId", { lastUpdated: { $ne: null } }),
+                CodeChefStats.distinct("userId", { lastUpdated: { $ne: null } }),
+                GeeksforGeeksStats.distinct("userId", { lastUpdated: { $ne: null } }),
 
-            LeetCodeStats.distinct("userId", { lastUpdated: { $ne: null } }),
-            CodeforcesStats.distinct("userId", { lastUpdated: { $ne: null } }),
-            HackerRankStats.distinct("userId", { lastUpdated: { $ne: null } }),
-            CodeChefStats.distinct("userId", { lastUpdated: { $ne: null } }),
-            GeeksforGeeksStats.distinct("userId", { lastUpdated: { $ne: null } }),
+                LeetCodeStats.findOne({ lastUpdated: { $ne: null } })
+                    .sort({ lastUpdated: -1 })
+                    .select("lastUpdated leetcodeUsername")
+                    .lean(),
+                CodeforcesStats.findOne({ lastUpdated: { $ne: null } })
+                    .sort({ lastUpdated: -1 })
+                    .select("lastUpdated codeforcesUsername")
+                    .lean(),
+                HackerRankStats.findOne({ lastUpdated: { $ne: null } })
+                    .sort({ lastUpdated: -1 })
+                    .select("lastUpdated hackerrankUsername")
+                    .lean(),
+                CodeChefStats.findOne({ lastUpdated: { $ne: null } })
+                    .sort({ lastUpdated: -1 })
+                    .select("lastUpdated codechefUsername")
+                    .lean(),
+                GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } })
+                    .sort({ lastUpdated: -1 })
+                    .select("lastUpdated geeksforgeeksUsername")
+                    .lean()
+            ]);
 
-            LeetCodeStats.findOne({ lastUpdated: { $ne: null } })
-                .sort({ lastUpdated: -1 })
-                .select("lastUpdated leetcodeUsername"),
-            CodeforcesStats.findOne({ lastUpdated: { $ne: null } })
-                .sort({ lastUpdated: -1 })
-                .select("lastUpdated codeforcesUsername"),
-            HackerRankStats.findOne({ lastUpdated: { $ne: null } })
-                .sort({ lastUpdated: -1 })
-                .select("lastUpdated hackerrankUsername"),
-            CodeChefStats.findOne({ lastUpdated: { $ne: null } })
-                .sort({ lastUpdated: -1 })
-                .select("lastUpdated codechefUsername"),
-            GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } })
-                .sort({ lastUpdated: -1 })
-                .select("lastUpdated geeksforgeeksUsername")
-        ]);
+            const allSyncedUserIds = new Set([
+                ...lcSyncedUsers.map(String),
+                ...cfSyncedUsers.map(String),
+                ...hrSyncedUsers.map(String),
+                ...ccSyncedUsers.map(String),
+                ...gfgSyncedUsers.map(String)
+            ]);
 
-        const allSyncedUserIds = new Set([
-            ...lcSyncedUsers.map(String),
-            ...cfSyncedUsers.map(String),
-            ...hrSyncedUsers.map(String),
-            ...ccSyncedUsers.map(String),
-            ...gfgSyncedUsers.map(String)
-        ]);
+            const syncCandidates = [
+                lcLast && { at: lcLast.lastUpdated, username: lcLast.leetcodeUsername, platform: "LeetCode" },
+                cfLast && { at: cfLast.lastUpdated, username: cfLast.codeforcesUsername, platform: "Codeforces" },
+                hrLast && { at: hrLast.lastUpdated, username: hrLast.hackerrankUsername, platform: "HackerRank" },
+                ccLast && { at: ccLast.lastUpdated, username: ccLast.codechefUsername, platform: "CodeChef" },
+                gfgLast && { at: gfgLast.lastUpdated, username: gfgLast.geeksforgeeksUsername, platform: "GeeksforGeeks" }
+            ].filter(Boolean);
 
-        const syncCandidates = [
-            lcLast && { at: lcLast.lastUpdated, username: lcLast.leetcodeUsername, platform: "LeetCode" },
-            cfLast && { at: cfLast.lastUpdated, username: cfLast.codeforcesUsername, platform: "Codeforces" },
-            hrLast && { at: hrLast.lastUpdated, username: hrLast.hackerrankUsername, platform: "HackerRank" },
-            ccLast && { at: ccLast.lastUpdated, username: ccLast.codechefUsername, platform: "CodeChef" },
-            gfgLast && { at: gfgLast.lastUpdated, username: gfgLast.geeksforgeeksUsername, platform: "GeeksforGeeks" }
-        ].filter(Boolean);
+            syncCandidates.sort((a, b) => new Date(b.at) - new Date(a.at));
+            const newestSync = syncCandidates[0] || null;
 
-        syncCandidates.sort((a, b) => new Date(b.at) - new Date(a.at));
-        const newestSync = syncCandidates[0] || null;
+            return {
+                totalStudents,
+                byYear: byYear.map((row) => ({
+                    year: row._id,
+                    count: row.count
+                })),
+                totalWithSyncedStats: allSyncedUserIds.size,
+                lastSync: newestSync
+            };
+        }, 30);
 
-        return res.json({
-            totalStudents,
-            byYear: byYear.map((row) => ({
-                year: row._id,
-                count: row.count
-            })),
-            totalWithSyncedStats: allSyncedUserIds.size,
-            lastSync: newestSync
-        });
+        return res.json(statsPayload);
     })
 );
 
