@@ -474,10 +474,6 @@ router.get(
             return res.status(400).json({ message: "Invalid platform specified." });
         }
 
-        if (!VALID_PLATFORMS.has(platform)) {
-            return res.status(400).json({ message: "Invalid platform specified." });
-        }
-
         const cacheKey = `leaderboard:campus:${platform}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
             const totalStudents = await getLeaderboardCount(null, search, platform);
