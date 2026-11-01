@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck, ExternalLink } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck, ExternalLink, Zap, ListChecks, Layers, Globe2 } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import Avatar from "../components/Avatar";
@@ -520,10 +520,11 @@ export default function AdminStudentDetail() {
           Overall Campus Performance
         </h3>
         <div className="stat-grid">
-          <StatCard label="Total Points" value={formatNumber(totalPoints)} accent="var(--gold)" />
-          <StatCard label="Total Solved" value={formatNumber(totalSolved)} accent="var(--accent)" />
-          <StatCard label="Easy / Med / Hard" value={`${totalEasy} / ${totalMedium} / ${totalHard}`} accent="var(--success)" />
+          <StatCard icon={Zap} label="Total Points" value={formatNumber(totalPoints)} accent="var(--gold)" />
+          <StatCard icon={ListChecks} label="Total Solved" value={formatNumber(totalSolved)} accent="var(--accent)" />
+          <StatCard icon={Layers} label="Easy / Med / Hard" value={`${totalEasy} / ${totalMedium} / ${totalHard}`} accent="var(--success)" />
           <StatCard
+            icon={Globe2}
             label="Linked Platforms"
             value={linkedPlatformsCount ? (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -531,6 +532,7 @@ export default function AdminStudentDetail() {
                 {user.codeforcesUsername && <CodeforcesIcon size={16} />}
                 {user.hackerrankUsername && <HackerRankIcon size={16} />}
                 {user.codechefUsername && <CodeChefIcon size={16} />}
+                {user.geeksforgeeksUsername && <GeeksforGeeksIcon size={16} />}
               </span>
             ) : "None"}
             accent="var(--violet)"
