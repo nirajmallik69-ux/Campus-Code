@@ -76,6 +76,18 @@ export default function Onboarding() {
     return cleaned.length > 0 ? cleaned : undefined;
   };
 
+  const blockSpaceKey = (e) => {
+    if (e.key === " " || e.key === "@") {
+      e.preventDefault();
+    }
+  };
+
+  const handlePasteNoSpace = (field) => (e) => {
+    e.preventDefault();
+    const pasted = (e.clipboardData.getData("text") || "").replace(/[@\s]/g, "");
+    setForm((f) => ({ ...f, [field]: pasted }));
+  };
+
   const update = (field) => (e) => {
     let value = e.target.value;
     if (field === "name") {
@@ -91,13 +103,16 @@ export default function Onboarding() {
       value = value.replace(/[@\s]/g, "");
     }
     if (field === "sicId") {
-      value = value.toUpperCase();
+      value = value.replace(/[@\s]/g, "").toUpperCase();
       const detected = deriveYearFromSic(value, form.branch);
       if (detected) {
         setForm((f) => ({ ...f, sicId: value, year: String(detected) }));
         setErrors((errs) => ({ ...errs, sicId: undefined, year: undefined }));
         return;
       }
+    }
+    if (field === "whatsappNumber") {
+      value = value.replace(/[^0-9]/g, "");
     }
     if (field === "branch") {
       const detected = deriveYearFromSic(form.sicId, value);
@@ -218,7 +233,16 @@ export default function Onboarding() {
                 error={errors.name}
                 autoCapitalize="words"
               />
-              <Input label="SIC ID" placeholder="e.g. 23CSE045" value={form.sicId} onChange={update("sicId")} error={errors.sicId} hint="This cannot be changed after saving." />
+              <Input
+                label="SIC ID"
+                placeholder="e.g. 23CSE045"
+                value={form.sicId}
+                onChange={update("sicId")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("sicId")}
+                error={errors.sicId}
+                hint="This cannot be changed after saving."
+              />
               <div className="field">
                 <label htmlFor="year">Year</label>
                 <select id="year" className="input" value={form.year} onChange={update("year")}>
@@ -257,6 +281,8 @@ export default function Onboarding() {
                 placeholder="e.g. 9876543210"
                 value={form.whatsappNumber}
                 onChange={update("whatsappNumber")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("whatsappNumber")}
                 error={errors.whatsappNumber}
               />
             </>
@@ -273,6 +299,8 @@ export default function Onboarding() {
                 placeholder="e.g. aarav_codes"
                 value={form.leetcodeUsername}
                 onChange={update("leetcodeUsername")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("leetcodeUsername")}
                 error={errors.leetcodeUsername}
                 hint="Syncs your solved problems and points (Easy 1, Medium 2, Hard 3)."
               />
@@ -281,6 +309,8 @@ export default function Onboarding() {
                 placeholder="e.g. tourist"
                 value={form.codeforcesUsername}
                 onChange={update("codeforcesUsername")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("codeforcesUsername")}
                 error={errors.codeforcesUsername}
                 hint="Optional — syncs rating and points (Easy 1, Medium 2, Hard 3)."
               />
@@ -289,6 +319,8 @@ export default function Onboarding() {
                 placeholder="e.g. coder_99"
                 value={form.hackerrankUsername}
                 onChange={update("hackerrankUsername")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("hackerrankUsername")}
                 error={errors.hackerrankUsername}
                 hint="Optional — syncs challenges solved and difficulty score."
               />
@@ -297,6 +329,8 @@ export default function Onboarding() {
                 placeholder="e.g. chef_coder"
                 value={form.codechefUsername}
                 onChange={update("codechefUsername")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("codechefUsername")}
                 error={errors.codechefUsername}
                 hint="Optional — syncs rating, stars, and points (Easy 1, Medium 2, Hard 3)."
               />
@@ -305,6 +339,8 @@ export default function Onboarding() {
                 placeholder="e.g. gfg_coder"
                 value={form.geeksforgeeksUsername}
                 onChange={update("geeksforgeeksUsername")}
+                onKeyDown={blockSpaceKey}
+                onPaste={handlePasteNoSpace("geeksforgeeksUsername")}
                 error={errors.geeksforgeeksUsername}
                 hint="Optional — syncs problems solved and points (Easy 1, Medium 2, Hard 3)."
               />

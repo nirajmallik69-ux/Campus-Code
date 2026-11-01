@@ -28,12 +28,22 @@ const getCodeforcesUserData = async (username) => {
     const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
 
     // 1. Fetch user profile / rating info
-    const infoRes = await axios.get(`${CF_API_BASE}/user.info`, {
-        params: { handles: cleanUsername },
-        timeout: 10000
-    });
+    let infoRes;
+    try {
+        infoRes = await axios.get(`${CF_API_BASE}/user.info`, {
+            params: { handles: cleanUsername },
+            timeout: 10000,
+            validateStatus: (status) => status < 500
+        });
+    } catch (cfErr) {
+        throw new Error(`Failed to contact Codeforces: ${cfErr.message}`);
+    }
 
-    if (!infoRes.data || infoRes.data.status !== "OK" || !infoRes.data.result[0]) {
+    if (!infoRes.data || infoRes.data.status !== "OK" || !infoRes.data.result?.[0]) {
+        const comment = infoRes.data?.comment || "";
+        if (comment.includes("not found") || infoRes.status === 400) {
+            throw new Error(`Codeforces user "${cleanUsername}" was not found.`);
+        }
         throw new Error(`Codeforces user "${cleanUsername}" not found.`);
     }
 

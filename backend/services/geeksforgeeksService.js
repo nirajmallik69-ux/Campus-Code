@@ -64,12 +64,18 @@ const getGeeksforGeeksUserData = async (username) => {
     let instituteRank = null;
 
     // 1. Fetch user auth profile info
+    let authRes = null;
     try {
         const authUrl = `https://authapi.geeksforgeeks.org/api-get/user-profile-info/?handle=${encodeURIComponent(cleanUsername)}&article_count=false&redirect=true`;
-        const authRes = await axios.get(authUrl, {
+        authRes = await axios.get(authUrl, {
             headers: GFG_HEADERS,
-            timeout: 9000
+            timeout: 9000,
+            validateStatus: (status) => status < 500
         });
+
+        if (authRes.status === 400 || (authRes.data?.message && /user not found/i.test(authRes.data.message))) {
+            throw new Error(`GeeksforGeeks user "${cleanUsername}" was not found.`);
+        }
 
         if (authRes.data && authRes.data.data) {
             const d = authRes.data.data;
@@ -79,6 +85,9 @@ const getGeeksforGeeksUserData = async (username) => {
             }
         }
     } catch (authErr) {
+        if (authErr.message && authErr.message.includes("was not found")) {
+            throw authErr;
+        }
         console.warn(`[gfgService] Failed fetching auth profile for ${cleanUsername}:`, authErr.message);
     }
 

@@ -20,7 +20,8 @@ const {
     syncStudentCodeforcesStats,
     syncStudentHackerRankStats,
     syncStudentCodeChefStats,
-    syncStudentGeeksforGeeksStats
+    syncStudentGeeksforGeeksStats,
+    syncStudentAllPlatforms
 } = require("../services/syncService");
 const { refreshAllCampusRanks } = require("../services/rankService");
 const { calculateAcademicYearFromSic } = require("../services/yearProgressionService");
@@ -660,70 +661,13 @@ router.post(
 
         await user.save();
 
-        // Initialize and sync stats documents across platforms idempotently
-        const syncPromises = [];
-
-        if (user.leetcodeUsername) {
-            syncPromises.push(
-                LeetCodeStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { leetcodeUsername: user.leetcodeUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((stats) => syncStudentStats(stats, { force: true })).catch((e) => {
-                    console.error(`Initial LeetCode sync error for ${user.leetcodeUsername}:`, e.message);
-                })
-            );
-        }
-
-        if (user.codeforcesUsername) {
-            syncPromises.push(
-                CodeforcesStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { codeforcesUsername: user.codeforcesUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((stats) => syncStudentCodeforcesStats(stats, { force: true })).catch((e) => {
-                    console.error(`Initial Codeforces sync error for ${user.codeforcesUsername}:`, e.message);
-                })
-            );
-        }
-
-        if (user.hackerrankUsername) {
-            syncPromises.push(
-                HackerRankStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { hackerrankUsername: user.hackerrankUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((stats) => syncStudentHackerRankStats(stats, { force: true })).catch((e) => {
-                    console.error(`Initial HackerRank sync error for ${user.hackerrankUsername}:`, e.message);
-                })
-            );
-        }
-
-        if (user.codechefUsername) {
-            syncPromises.push(
-                CodeChefStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { codechefUsername: user.codechefUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((stats) => syncStudentCodeChefStats(stats, { force: true })).catch((e) => {
-                    console.error(`Initial CodeChef sync error for ${user.codechefUsername}:`, e.message);
-                })
-            );
-        }
-
-        if (user.geeksforgeeksUsername) {
-            syncPromises.push(
-                GeeksforGeeksStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { geeksforgeeksUsername: user.geeksforgeeksUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((stats) => syncStudentGeeksforGeeksStats(stats, { force: true })).catch((e) => {
-                    console.error(`Initial GeeksforGeeks sync error for ${user.geeksforgeeksUsername}:`, e.message);
-                })
-            );
-        }
-
-        await Promise.allSettled(syncPromises);
+        // Initialize and sync stats documents across platforms idempotently with failure tracking
+        await syncStudentAllPlatforms(user._id, {
+            force: true,
+            actorType: "system",
+            actorName: "Registration Sync",
+            syncType: "auto"
+        }).catch((e) => console.error("[Registration] Platform sync error:", e.message));
 
         // Recalculate campus and year ranks across database so new student is instantly positioned with zero clash
         await refreshAllCampusRanks().catch((e) => console.error("[Registration] Ranking refresh error:", e.message));
@@ -847,7 +791,7 @@ router.patch(
             user.whatsappNumber = whatsappNumber;
         }
 
-        const syncPromises = [];
+        let handlesChanged = false;
 
         // If LeetCode username wasn't set yet, allow initial link
         if (!user.leetcodeUsername && leetcodeUsername) {
@@ -859,13 +803,7 @@ router.patch(
                 return res.status(409).json({ message: "LeetCode username is already registered." });
             }
             user.leetcodeUsername = leetcodeUsername;
-            syncPromises.push(
-                LeetCodeStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { leetcodeUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((doc) => syncStudentStats(doc, { force: true })).catch(() => {})
-            );
+            handlesChanged = true;
         }
 
         // If Codeforces username wasn't set yet, allow initial link
@@ -878,13 +816,7 @@ router.patch(
                 return res.status(409).json({ message: "Codeforces username is already registered." });
             }
             user.codeforcesUsername = codeforcesUsername;
-            syncPromises.push(
-                CodeforcesStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { codeforcesUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((doc) => syncStudentCodeforcesStats(doc, { force: true })).catch(() => {})
-            );
+            handlesChanged = true;
         }
 
         // If HackerRank username wasn't set yet, allow initial link
@@ -897,13 +829,7 @@ router.patch(
                 return res.status(409).json({ message: "HackerRank username is already registered." });
             }
             user.hackerrankUsername = hackerrankUsername;
-            syncPromises.push(
-                HackerRankStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { hackerrankUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((doc) => syncStudentHackerRankStats(doc, { force: true })).catch(() => {})
-            );
+            handlesChanged = true;
         }
 
         // If CodeChef username wasn't set yet, allow initial link
@@ -916,13 +842,7 @@ router.patch(
                 return res.status(409).json({ message: "CodeChef username is already registered." });
             }
             user.codechefUsername = codechefUsername;
-            syncPromises.push(
-                CodeChefStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { codechefUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((doc) => syncStudentCodeChefStats(doc, { force: true })).catch(() => {})
-            );
+            handlesChanged = true;
         }
 
         // If GeeksforGeeks username wasn't set yet, allow initial link
@@ -935,17 +855,20 @@ router.patch(
                 return res.status(409).json({ message: "GeeksforGeeks username is already registered." });
             }
             user.geeksforgeeksUsername = geeksforgeeksUsername;
-            syncPromises.push(
-                GeeksforGeeksStats.findOneAndUpdate(
-                    { userId: user._id },
-                    { $set: { geeksforgeeksUsername } },
-                    { upsert: true, returnDocument: "after" }
-                ).then((doc) => syncStudentGeeksforGeeksStats(doc, { force: true })).catch(() => {})
-            );
+            handlesChanged = true;
         }
 
         await user.save();
-        await Promise.allSettled(syncPromises);
+
+        if (handlesChanged) {
+            await syncStudentAllPlatforms(user._id, {
+                force: true,
+                actorType: user.role === "admin" ? "admin" : "student",
+                actorId: user._id,
+                actorName: user.name || "Student",
+                syncType: "manual"
+            }).catch((e) => console.error("[Update Profile] Sync error:", e.message));
+        }
 
         // Recalculate campus and year ranks across database
         await refreshAllCampusRanks().catch((e) => console.error("[Update Profile] Ranking refresh error:", e.message));

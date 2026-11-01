@@ -263,12 +263,20 @@ router.get(
         ]);
 
         let needsRefresh = false;
+        const adminSyncCtx = {
+            force: true,
+            userId: user._id,
+            actorType: "admin",
+            actorId: req.user.userId,
+            actorName: req.user.name || "Admin",
+            syncType: "manual"
+        };
 
         if (user.leetcodeUsername && (!stats || !stats.lastUpdated)) {
             if (!stats) {
                 stats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
             }
-            await syncStudentStats(stats, { force: true }).catch(() => {});
+            await syncStudentStats(stats, adminSyncCtx).catch(() => {});
             needsRefresh = true;
         }
 
@@ -276,7 +284,7 @@ router.get(
             if (!cfStats) {
                 cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
             }
-            await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
+            await syncStudentCodeforcesStats(cfStats, adminSyncCtx).catch(() => {});
             needsRefresh = true;
         }
 
@@ -284,7 +292,7 @@ router.get(
             if (!hrStats) {
                 hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
             }
-            await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
+            await syncStudentHackerRankStats(hrStats, adminSyncCtx).catch(() => {});
             needsRefresh = true;
         }
 
@@ -292,7 +300,7 @@ router.get(
             if (!ccStats) {
                 ccStats = await CodeChefStats.create({ userId: user._id, codechefUsername: user.codechefUsername });
             }
-            await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
+            await syncStudentCodeChefStats(ccStats, adminSyncCtx).catch(() => {});
             needsRefresh = true;
         }
 
@@ -300,7 +308,7 @@ router.get(
             if (!gfgStats) {
                 gfgStats = await GeeksforGeeksStats.create({ userId: user._id, geeksforgeeksUsername: user.geeksforgeeksUsername });
             }
-            await syncStudentGeeksforGeeksStats(gfgStats, { force: true }).catch(() => {});
+            await syncStudentGeeksforGeeksStats(gfgStats, adminSyncCtx).catch(() => {});
             needsRefresh = true;
         }
 
@@ -392,9 +400,16 @@ router.patch(
                         leetcodeRank: null,
                         lastUpdated: null
                     },
-                    { upsert: true, returnDocument: "after" }
+                    { upsert: true, new: true }
                 );
-                syncStudentStats(newStats, { force: true }).catch(() => {});
+                syncStudentStats(newStats, {
+                    force: true,
+                    userId: user._id,
+                    actorType: "admin",
+                    actorId: req.user.userId,
+                    actorName: req.user.name || "Admin",
+                    syncType: "manual"
+                }).catch(() => {});
             } else {
                 await LeetCodeStats.deleteOne({ userId: user._id });
             }
@@ -434,9 +449,16 @@ router.patch(
                         codeforcesPoints: 0,
                         lastUpdated: null
                     },
-                    { upsert: true, returnDocument: "after" }
+                    { upsert: true, new: true }
                 );
-                syncStudentCodeforcesStats(cfDoc, { force: true }).catch(() => {});
+                syncStudentCodeforcesStats(cfDoc, {
+                    force: true,
+                    userId: user._id,
+                    actorType: "admin",
+                    actorId: req.user.userId,
+                    actorName: req.user.name || "Admin",
+                    syncType: "manual"
+                }).catch(() => {});
             } else {
                 await CodeforcesStats.deleteOne({ userId: user._id });
             }
@@ -475,9 +497,16 @@ router.patch(
                         hackerrankPoints: 0,
                         lastUpdated: null
                     },
-                    { upsert: true, returnDocument: "after" }
+                    { upsert: true, new: true }
                 );
-                syncStudentHackerRankStats(hrDoc, { force: true }).catch(() => {});
+                syncStudentHackerRankStats(hrDoc, {
+                    force: true,
+                    userId: user._id,
+                    actorType: "admin",
+                    actorId: req.user.userId,
+                    actorName: req.user.name || "Admin",
+                    syncType: "manual"
+                }).catch(() => {});
             } else {
                 await HackerRankStats.deleteOne({ userId: user._id });
             }
@@ -518,9 +547,16 @@ router.patch(
                         codechefPoints: 0,
                         lastUpdated: null
                     },
-                    { upsert: true, returnDocument: "after" }
+                    { upsert: true, new: true }
                 );
-                syncStudentCodeChefStats(ccDoc, { force: true }).catch(() => {});
+                syncStudentCodeChefStats(ccDoc, {
+                    force: true,
+                    userId: user._id,
+                    actorType: "admin",
+                    actorId: req.user.userId,
+                    actorName: req.user.name || "Admin",
+                    syncType: "manual"
+                }).catch(() => {});
             } else {
                 await CodeChefStats.deleteOne({ userId: user._id });
             }
@@ -559,9 +595,16 @@ router.patch(
                         instituteRank: null,
                         lastUpdated: null
                     },
-                    { upsert: true, returnDocument: "after" }
+                    { upsert: true, new: true }
                 );
-                syncStudentGeeksforGeeksStats(gfgDoc, { force: true }).catch(() => {});
+                syncStudentGeeksforGeeksStats(gfgDoc, {
+                    force: true,
+                    userId: user._id,
+                    actorType: "admin",
+                    actorId: req.user.userId,
+                    actorName: req.user.name || "Admin",
+                    syncType: "manual"
+                }).catch(() => {});
             } else {
                 await GeeksforGeeksStats.deleteOne({ userId: user._id });
             }

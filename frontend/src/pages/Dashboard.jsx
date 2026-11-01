@@ -170,6 +170,32 @@ export default function Dashboard() {
         </div>
       </Reveal>
 
+      {data.syncFailures && data.syncFailures.length > 0 && (
+        <Reveal delay={80}>
+          <div
+            style={{
+              background: "rgba(239, 68, 68, 0.08)",
+              border: "1px solid rgba(239, 68, 68, 0.3)",
+              borderRadius: 10,
+              padding: "14px 18px",
+              marginTop: 18,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--danger)", fontWeight: 600, fontSize: 14 }}>
+              <AlertTriangle size={16} /> Sync Error Detected
+            </div>
+            {data.syncFailures.map((f, i) => (
+              <div key={i} style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+                • <strong>{f.platformLabel || f.platform}</strong> handle <code className="mono" style={{ color: "var(--danger)" }}>@{f.username}</code> could not be synced: {f.error}. Please check and update your handle in your <Link to="/profile" style={{ color: "var(--primary)", textDecoration: "underline", fontWeight: 600 }}>Profile Settings</Link>.
+              </div>
+            ))}
+          </div>
+        </Reveal>
+      )}
+
       <Reveal delay={120}>
         <div className="dashboard-grid">
           <div className="card card-padded">

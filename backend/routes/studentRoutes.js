@@ -215,40 +215,42 @@ router.get(
             GeeksforGeeksStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
+        const syncContext = { force: true, userId: user._id, actorType: "system", actorName: "Auto Sync", syncType: "auto" };
+
         // If handles are set but stats doc does not exist yet or never synced, create and sync
         if (user.leetcodeUsername && !lcStats) {
             lcStats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
-            await syncStudentStats(lcStats, { force: true }).catch(() => {});
+            await syncStudentStats(lcStats, syncContext).catch(() => {});
         } else if (lcStats && !lcStats.lastUpdated) {
-            await syncStudentStats(lcStats, { force: true }).catch(() => {});
+            await syncStudentStats(lcStats, syncContext).catch(() => {});
         }
 
         if (user.codeforcesUsername && !cfStats) {
             cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
-            await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
+            await syncStudentCodeforcesStats(cfStats, syncContext).catch(() => {});
         } else if (cfStats && !cfStats.lastUpdated) {
-            await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
+            await syncStudentCodeforcesStats(cfStats, syncContext).catch(() => {});
         }
 
         if (user.hackerrankUsername && !hrStats) {
             hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
-            await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
+            await syncStudentHackerRankStats(hrStats, syncContext).catch(() => {});
         } else if (hrStats && !hrStats.lastUpdated) {
-            await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
+            await syncStudentHackerRankStats(hrStats, syncContext).catch(() => {});
         }
 
         if (user.codechefUsername && !ccStats) {
             ccStats = await CodeChefStats.create({ userId: user._id, codechefUsername: user.codechefUsername });
-            await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
+            await syncStudentCodeChefStats(ccStats, syncContext).catch(() => {});
         } else if (ccStats && !ccStats.lastUpdated) {
-            await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
+            await syncStudentCodeChefStats(ccStats, syncContext).catch(() => {});
         }
 
         if (user.geeksforgeeksUsername && !gfgStats) {
             gfgStats = await GeeksforGeeksStats.create({ userId: user._id, geeksforgeeksUsername: user.geeksforgeeksUsername });
-            await syncStudentGeeksforGeeksStats(gfgStats, { force: true }).catch(() => {});
+            await syncStudentGeeksforGeeksStats(gfgStats, syncContext).catch(() => {});
         } else if (gfgStats && !gfgStats.lastUpdated) {
-            await syncStudentGeeksforGeeksStats(gfgStats, { force: true }).catch(() => {});
+            await syncStudentGeeksforGeeksStats(gfgStats, syncContext).catch(() => {});
         }
 
         const lcPoints = lcStats?.leetcodePoints || 0;
@@ -258,6 +260,20 @@ router.get(
         const gfgPoints = gfgStats?.geeksforgeeksPoints || 0;
         const totalPoints = lcPoints + cfPoints + hrPoints + ccPoints + gfgPoints;
         const totalSolved = (lcStats?.totalSolved || 0) + (cfStats?.totalSolved || 0) + (hrStats?.totalSolved || 0) + (ccStats?.totalSolved || 0) + (gfgStats?.totalSolved || 0);
+
+        // Fetch any active sync failures logged for this student
+        const activeFailures = await AuditLog.find({
+            action: "sync_failed",
+            targetId: user._id
+        }).select("details").lean();
+
+        const syncFailures = activeFailures.map((log) => ({
+            platform: log.details?.platform,
+            platformLabel: log.details?.platformLabel || log.details?.platform,
+            username: log.details?.username,
+            error: log.details?.error || "Sync failed",
+            lastAttemptAt: log.details?.lastAttemptAt || log.createdAt
+        }));
 
         // Dashboard ranks using composite points
         const [campusRank, yearRank] = await Promise.all([
@@ -284,6 +300,7 @@ router.get(
             totalPoints,
             totalSolved,
             points: totalPoints,
+            syncFailures,
             ranking: {
                 campusRank,
                 yearRank

@@ -8,6 +8,12 @@ const listStudentsQuerySchema = z.object({
     year: z.coerce.number().int().min(1).max(5).optional()
 });
 
+const cleanHandle = (val) => {
+    if (!val || typeof val !== "string") return undefined;
+    const cleaned = val.replace(/[@\s]/g, "").trim();
+    return cleaned.length > 0 ? cleaned : undefined;
+};
+
 // Fields an admin is allowed to edit on a student's behalf.
 // Email and SIC ID are deliberately excluded even here - both are
 // used as lookup/identity keys elsewhere (login, public profile
@@ -50,38 +56,39 @@ const adminUpdateStudentSchema = z.object({
     whatsappNumber: z
         .string()
         .trim()
-        .min(10, "Invalid WhatsApp number")
+        .transform((val) => val.replace(/\D/g, ""))
+        .refine((val) => val.length >= 10, { message: "Invalid WhatsApp number" })
         .optional(),
 
     leetcodeUsername: z
         .string()
-        .trim()
         .optional()
-        .nullable(),
+        .nullable()
+        .transform(cleanHandle),
 
     codeforcesUsername: z
         .string()
-        .trim()
         .optional()
-        .nullable(),
+        .nullable()
+        .transform(cleanHandle),
 
     hackerrankUsername: z
         .string()
-        .trim()
         .optional()
-        .nullable(),
+        .nullable()
+        .transform(cleanHandle),
 
     codechefUsername: z
         .string()
-        .trim()
         .optional()
-        .nullable(),
+        .nullable()
+        .transform(cleanHandle),
 
     geeksforgeeksUsername: z
         .string()
-        .trim()
         .optional()
         .nullable()
+        .transform(cleanHandle)
 });
 
 module.exports = {

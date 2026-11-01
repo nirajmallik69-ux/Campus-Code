@@ -58,6 +58,18 @@ export default function Profile() {
     return str.replace(/(?:^|\s)\S/g, (char) => char.toUpperCase());
   };
 
+  const blockSpaceKey = (e) => {
+    if (e.key === " " || e.key === "@") {
+      e.preventDefault();
+    }
+  };
+
+  const handlePasteNoSpace = (field) => (e) => {
+    e.preventDefault();
+    const pasted = (e.clipboardData.getData("text") || "").replace(/[@\s]/g, "");
+    setForm((f) => ({ ...f, [field]: pasted }));
+  };
+
   const update = (field) => (e) => {
     let value = e.target.value;
     if (field === "name") {
@@ -71,6 +83,9 @@ export default function Profile() {
       field === "geeksforgeeksUsername"
     ) {
       value = value.replace(/[@\s]/g, "");
+    }
+    if (field === "whatsappNumber") {
+      value = value.replace(/[^0-9]/g, "");
     }
     setForm((f) => ({ ...f, [field]: value }));
   };
@@ -252,6 +267,8 @@ export default function Profile() {
                   placeholder="e.g. neetcode"
                   value={form.leetcodeUsername}
                   onChange={update("leetcodeUsername")}
+                  onKeyDown={blockSpaceKey}
+                  onPaste={handlePasteNoSpace("leetcodeUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}
@@ -270,6 +287,8 @@ export default function Profile() {
                   placeholder="e.g. tourist"
                   value={form.codeforcesUsername}
                   onChange={update("codeforcesUsername")}
+                  onKeyDown={blockSpaceKey}
+                  onPaste={handlePasteNoSpace("codeforcesUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}
@@ -288,6 +307,8 @@ export default function Profile() {
                   placeholder="e.g. coder_99"
                   value={form.hackerrankUsername}
                   onChange={update("hackerrankUsername")}
+                  onKeyDown={blockSpaceKey}
+                  onPaste={handlePasteNoSpace("hackerrankUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}
@@ -306,6 +327,8 @@ export default function Profile() {
                   placeholder="e.g. chef_coder"
                   value={form.codechefUsername}
                   onChange={update("codechefUsername")}
+                  onKeyDown={blockSpaceKey}
+                  onPaste={handlePasteNoSpace("codechefUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}
@@ -324,6 +347,8 @@ export default function Profile() {
                   placeholder="e.g. gfg_coder"
                   value={form.geeksforgeeksUsername}
                   onChange={update("geeksforgeeksUsername")}
+                  onKeyDown={blockSpaceKey}
+                  onPaste={handlePasteNoSpace("geeksforgeeksUsername")}
                   hint="Once saved, this field locks. Contact an admin if you need to change it."
                 />
               )}
@@ -375,6 +400,8 @@ export default function Profile() {
               label="WhatsApp number"
               value={form.whatsappNumber}
               onChange={update("whatsappNumber")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("whatsappNumber")}
               error={errors.whatsappNumber}
             />
           </div>

@@ -23,8 +23,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context = {}) => {
     try {
-        if (!statsDoc?.userId) return;
-        const userId = statsDoc.userId;
+        const userId = statsDoc?.userId || context.userId || context.user?._id;
+        if (!userId) return;
 
         const user = await User.findById(userId).select("name sicId email whatsappNumber").lean();
         const studentName = user?.name || "Student";
@@ -502,7 +502,7 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 if (!lc) {
                     lc = await LeetCodeStats.create({ userId, leetcodeUsername: user.leetcodeUsername });
                 }
-                return await syncStudentStats(lc, options);
+                return await syncStudentStats(lc, { ...options, userId });
             } catch (err) {
                 console.error(`[Sync] LeetCode setup error for ${user.leetcodeUsername}:`, err.message);
                 recordSyncFailure({ userId }, "leetcode", user.leetcodeUsername, err.message, options).catch(() => {});
@@ -519,7 +519,7 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 if (!cf) {
                     cf = await CodeforcesStats.create({ userId, codeforcesUsername: user.codeforcesUsername });
                 }
-                return await syncStudentCodeforcesStats(cf, options);
+                return await syncStudentCodeforcesStats(cf, { ...options, userId });
             } catch (err) {
                 console.error(`[Sync] Codeforces setup error for ${user.codeforcesUsername}:`, err.message);
                 recordSyncFailure({ userId }, "codeforces", user.codeforcesUsername, err.message, options).catch(() => {});
@@ -536,7 +536,7 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 if (!hr) {
                     hr = await HackerRankStats.create({ userId, hackerrankUsername: user.hackerrankUsername });
                 }
-                return await syncStudentHackerRankStats(hr, options);
+                return await syncStudentHackerRankStats(hr, { ...options, userId });
             } catch (err) {
                 console.error(`[Sync] HackerRank setup error for ${user.hackerrankUsername}:`, err.message);
                 recordSyncFailure({ userId }, "hackerrank", user.hackerrankUsername, err.message, options).catch(() => {});
@@ -553,7 +553,7 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 if (!cc) {
                     cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
                 }
-                return await syncStudentCodeChefStats(cc, options);
+                return await syncStudentCodeChefStats(cc, { ...options, userId });
             } catch (err) {
                 console.error(`[Sync] CodeChef setup error for ${user.codechefUsername}:`, err.message);
                 recordSyncFailure({ userId }, "codechef", user.codechefUsername, err.message, options).catch(() => {});
@@ -570,7 +570,7 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 if (!gfg) {
                     gfg = await GeeksforGeeksStats.create({ userId, geeksforgeeksUsername: user.geeksforgeeksUsername });
                 }
-                return await syncStudentGeeksforGeeksStats(gfg, options);
+                return await syncStudentGeeksforGeeksStats(gfg, { ...options, userId });
             } catch (err) {
                 console.error(`[Sync] GeeksforGeeks setup error for ${user.geeksforgeeksUsername}:`, err.message);
                 recordSyncFailure({ userId }, "geeksforgeeks", user.geeksforgeeksUsername, err.message, options).catch(() => {});

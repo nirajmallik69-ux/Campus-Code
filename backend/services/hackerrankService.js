@@ -14,20 +14,12 @@ const validateHackerRankUser = async (username) => {
     if (!cleanUsername) return false;
     try {
         const response = await axios.get(
-            `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/scores_elo`,
-            { headers: HR_HEADERS, timeout: 8000 }
+            `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}`,
+            { headers: HR_HEADERS, timeout: 8000, validateStatus: (status) => status < 500 }
         );
-        return Array.isArray(response.data);
-    } catch (error) {
-        try {
-            const statsRes = await axios.get(
-                `https://hackerrank-stats.tashif.codes/${encodeURIComponent(cleanUsername)}`,
-                { timeout: 8000 }
-            );
-            return statsRes.data?.status === "success";
-        } catch {
-            return false;
-        }
+        return response.status === 200 && Boolean(response.data?.model?.username);
+    } catch {
+        return false;
     }
 };
 
@@ -37,6 +29,27 @@ const validateHackerRankUser = async (username) => {
  */
 const getHackerRankUserData = async (username) => {
     const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
+    if (!cleanUsername) {
+        throw new Error("HackerRank username is required.");
+    }
+
+    // 0. Verify that the HackerRank profile actually exists
+    try {
+        const verifyRes = await axios.get(
+            `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}`,
+            { headers: HR_HEADERS, timeout: 8000, validateStatus: (status) => status < 500 }
+        );
+        if (verifyRes.status === 404 || !verifyRes.data?.model?.username) {
+            throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
+        }
+    } catch (err) {
+        if (err.message && err.message.includes("was not found")) {
+            throw err;
+        }
+        if (err.response?.status === 404) {
+            throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
+        }
+    }
 
     let totalSolved = 0;
     let easySolved = 0;

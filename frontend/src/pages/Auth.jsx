@@ -107,7 +107,10 @@ export default function Auth() {
                 type="email"
                 placeholder="yourname@silicon.ac.in"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => setEmail(e.target.value.replace(/\s+/g, ""))}
+                onKeyDown={(e) => {
+                  if (e.key === " ") e.preventDefault();
+                }}
                 error={emailError}
                 hint={!emailError ? "Use your Silicon University email" : undefined}
                 autoFocus

@@ -100,10 +100,19 @@ const getCodeChefUserData = async (username) => {
     try {
         const response = await axios.get(
             `https://www.codechef.com/users/${encodeURIComponent(cleanUsername)}`,
-            { headers: CC_HEADERS, timeout: 12000 }
+            { headers: CC_HEADERS, timeout: 12000, validateStatus: (status) => status < 500 }
         );
+        if (response.status === 404) {
+            throw new Error(`CodeChef user "${cleanUsername}" was not found.`);
+        }
         html = response.data;
     } catch (scrapeErr) {
+        if (scrapeErr.message && scrapeErr.message.includes("was not found")) {
+            throw scrapeErr;
+        }
+        if (scrapeErr.response?.status === 404) {
+            throw new Error(`CodeChef user "${cleanUsername}" was not found.`);
+        }
         // Fallback to community API if direct scraping was rate limited or timed out
         try {
             const apiRes = await axios.get(
@@ -111,7 +120,13 @@ const getCodeChefUserData = async (username) => {
                 { timeout: 8000 }
             );
             fallbackData = apiRes.data;
-        } catch {
+            if (!fallbackData || (!fallbackData.rating && !fallbackData.globalRank && (!fallbackData.contests || fallbackData.contests.length === 0))) {
+                throw new Error(`CodeChef user "${cleanUsername}" was not found.`);
+            }
+        } catch (apiErr) {
+            if (apiErr.message && apiErr.message.includes("was not found")) {
+                throw apiErr;
+            }
             throw scrapeErr;
         }
     }
@@ -124,8 +139,13 @@ const getCodeChefUserData = async (username) => {
     let totalSolved = 0;
 
     if (html && typeof html === "string") {
-        if (html.includes("Could not find user") || html.includes("User not found")) {
-            throw new Error(`CodeChef user "${cleanUsername}" not found.`);
+        const hasProfile =
+            html.includes("user-details-container") ||
+            html.includes("rating-data-section") ||
+            /CodeChef User Profile/i.test(html);
+
+        if (!hasProfile || html.includes("Could not find user") || html.includes("User not found")) {
+            throw new Error(`CodeChef user "${cleanUsername}" was not found.`);
         }
 
         // Current Rating

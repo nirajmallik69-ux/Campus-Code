@@ -101,6 +101,18 @@ export default function AdminStudentDetail() {
     setEditing(true);
   };
 
+  const blockSpaceKey = (e) => {
+    if (e.key === " " || e.key === "@") {
+      e.preventDefault();
+    }
+  };
+
+  const handlePasteNoSpace = (field) => (e) => {
+    e.preventDefault();
+    const pasted = (e.clipboardData.getData("text") || "").replace(/[@\s]/g, "");
+    setForm((f) => ({ ...f, [field]: pasted }));
+  };
+
   const updateField = (field) => (e) => {
     let val = e.target.value;
     if (
@@ -111,6 +123,9 @@ export default function AdminStudentDetail() {
       field === "geeksforgeeksUsername"
     ) {
       val = val.replace(/[@\s]/g, "");
+    }
+    if (field === "whatsappNumber") {
+      val = val.replace(/[^0-9]/g, "");
     }
     setForm((f) => ({ ...f, [field]: val }));
   };
@@ -299,12 +314,16 @@ export default function AdminStudentDetail() {
               label="WhatsApp number"
               value={form.whatsappNumber}
               onChange={updateField("whatsappNumber")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("whatsappNumber")}
               error={errors.whatsappNumber}
             />
             <Input
               label="LeetCode username"
               value={form.leetcodeUsername}
               onChange={updateField("leetcodeUsername")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("leetcodeUsername")}
               error={errors.leetcodeUsername}
               placeholder="e.g. neetcode"
               hint="Changing this resets this student's cached LeetCode stats until the next sync."
@@ -313,6 +332,8 @@ export default function AdminStudentDetail() {
               label="Codeforces username"
               value={form.codeforcesUsername}
               onChange={updateField("codeforcesUsername")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("codeforcesUsername")}
               error={errors.codeforcesUsername}
               placeholder="e.g. tourist"
               hint="Changing this resets this student's cached Codeforces stats until the next sync."
@@ -321,6 +342,8 @@ export default function AdminStudentDetail() {
               label="HackerRank username"
               value={form.hackerrankUsername}
               onChange={updateField("hackerrankUsername")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("hackerrankUsername")}
               error={errors.hackerrankUsername}
               placeholder="e.g. coder_99"
               hint="Changing this resets this student's cached HackerRank stats until the next sync."
@@ -329,6 +352,8 @@ export default function AdminStudentDetail() {
               label="CodeChef username"
               value={form.codechefUsername}
               onChange={updateField("codechefUsername")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("codechefUsername")}
               error={errors.codechefUsername}
               placeholder="e.g. chef_coder"
               hint="Changing this resets this student's cached CodeChef stats until the next sync."
@@ -337,6 +362,8 @@ export default function AdminStudentDetail() {
               label="GeeksforGeeks username"
               value={form.geeksforgeeksUsername}
               onChange={updateField("geeksforgeeksUsername")}
+              onKeyDown={blockSpaceKey}
+              onPaste={handlePasteNoSpace("geeksforgeeksUsername")}
               error={errors.geeksforgeeksUsername}
               placeholder="e.g. gfg_coder"
               hint="Changing this resets this student's cached GeeksforGeeks stats until the next sync."

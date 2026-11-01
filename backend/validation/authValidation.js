@@ -55,7 +55,8 @@ const completeProfileSchema = z.object({
     sicId: z
         .string()
         .trim()
-        .min(1, "SIC ID is required"),
+        .transform((val) => val.replace(/[@\s]/g, "").toUpperCase())
+        .refine((val) => val.length >= 3, { message: "SIC ID is required." }),
 
     year: z
         .number()
@@ -72,7 +73,8 @@ const completeProfileSchema = z.object({
     whatsappNumber: z
         .string()
         .trim()
-        .min(10, "Invalid WhatsApp number"),
+        .transform((val) => val.replace(/\D/g, ""))
+        .refine((val) => val.length >= 10, { message: "Invalid WhatsApp number" }),
 
     leetcodeUsername: z
         .string()
@@ -141,7 +143,8 @@ const updateProfileSchema = z.object({
     whatsappNumber: z
         .string()
         .trim()
-        .min(10, "Invalid WhatsApp number")
+        .transform((val) => val.replace(/\D/g, ""))
+        .refine((val) => val.length >= 10, { message: "Invalid WhatsApp number" })
         .optional(),
 
     leetcodeUsername: z
