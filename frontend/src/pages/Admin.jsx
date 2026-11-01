@@ -118,24 +118,34 @@ function AuditLogPanel() {
           <History size={16} /> Audit Logs &amp; Activity
           {total > 0 && <span className="text-secondary" style={{ fontSize: 13, fontWeight: "normal" }}>({total} total)</span>}
         </strong>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <div style={{ display: "inline-flex", background: "var(--badge-bg)", borderRadius: 6, padding: 2 }}>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, maxWidth: "100%" }}>
+          <div style={{ display: "inline-flex", background: "var(--badge-bg)", borderRadius: 6, padding: 2, maxWidth: "100%" }}>
             <button
               className={`btn btn-sm ${filterType === "all" ? "btn-primary" : "btn-ghost"}`}
-              style={{ fontSize: 12, padding: "3px 10px", height: "auto" }}
+              style={{ fontSize: 12, padding: "4px 10px", height: "auto" }}
               onClick={() => handleFilterChange("all")}
             >
               All Activity
             </button>
             <button
               className={`btn btn-sm ${filterType === "deletions" ? "btn-primary" : "btn-ghost"}`}
-              style={{ fontSize: 12, padding: "3px 10px", height: "auto", color: filterType === "deletions" ? "inherit" : "var(--danger)" }}
+              style={{
+                fontSize: 12,
+                padding: "4px 10px",
+                height: "auto",
+                color: filterType === "deletions" ? "inherit" : "var(--danger)"
+              }}
               onClick={() => handleFilterChange("deletions")}
             >
-              Deleted Students (Contacts)
+              Deleted Students
             </button>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => load(filterType, 1, false)} disabled={loading}>
+          <button
+            className="btn btn-ghost btn-sm"
+            style={{ fontSize: 12, padding: "4px 10px", height: "auto" }}
+            onClick={() => load(filterType, 1, false)}
+            disabled={loading}
+          >
             <RefreshCw size={13} className={loading ? "spinner" : ""} /> Refresh
           </button>
         </div>
@@ -234,92 +244,104 @@ function AuditLogPanel() {
                       background: "rgba(255, 255, 255, 0.03)",
                       border: "1px solid rgba(239, 68, 68, 0.2)",
                       borderRadius: 8,
-                      padding: "8px 12px",
-                      marginTop: 4,
+                      padding: "10px 14px",
+                      marginTop: 6,
                       fontSize: 12.5,
                       display: "flex",
                       flexDirection: "column",
-                      gap: 6
+                      gap: 8,
+                      wordBreak: "break-word"
                     }}
                   >
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
-                      <span>
-                        <strong style={{ color: "var(--text-secondary)" }}>Deleted Student:</strong>{" "}
-                        <strong style={{ color: "var(--text-primary)" }}>{studentName || "Student"}</strong>
-                      </span>
-                      {studentSic && (
-                        <span>
-                          <strong style={{ color: "var(--text-secondary)" }}>Student SIC:</strong>{" "}
-                          <span className="mono">{studentSic}</span>
-                        </span>
-                      )}
-                      {phone ? (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                          <Phone size={13} style={{ color: "var(--emerald, #10b981)" }} />
-                          <strong>Phone:</strong>
-                          <a
-                            href={`tel:${phone}`}
-                            style={{ color: "var(--primary)", textDecoration: "underline" }}
-                            title="Call student"
-                          >
-                            {phone}
-                          </a>
-                          <a
-                            href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              marginLeft: 4,
-                              color: "#25D366",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 2,
-                              fontSize: 11.5,
-                              textDecoration: "none",
-                              border: "1px solid rgba(37, 211, 102, 0.3)",
-                              padding: "1px 6px",
-                              borderRadius: 4
-                            }}
-                            title="Chat on WhatsApp"
-                          >
-                            WhatsApp
-                          </a>
-                        </span>
-                      ) : (
-                        <span className="text-secondary">
-                          <Phone size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />
-                          Phone: Not provided
-                        </span>
-                      )}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
+                      <div>
+                        <span className="text-secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Deleted Student</span>
+                        <strong style={{ color: "var(--text-primary)", fontSize: 13 }}>{studentName || "Student"}</strong>
+                        {studentSic && <span className="mono text-secondary" style={{ marginLeft: 6 }}>({studentSic})</span>}
+                      </div>
+
+                      <div>
+                        <span className="text-secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Phone / WhatsApp</span>
+                        {phone ? (
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                            <a
+                              href={`tel:${phone}`}
+                              style={{ color: "var(--primary)", fontWeight: 600, textDecoration: "underline" }}
+                              title="Call student"
+                            >
+                              <Phone size={12} style={{ verticalAlign: "middle", marginRight: 4, color: "var(--emerald, #10b981)" }} />
+                              {phone}
+                            </a>
+                            <a
+                              href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                color: "#25D366",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 2,
+                                fontSize: 11.5,
+                                fontWeight: 600,
+                                textDecoration: "none",
+                                background: "rgba(37, 211, 102, 0.12)",
+                                border: "1px solid rgba(37, 211, 102, 0.3)",
+                                padding: "2px 7px",
+                                borderRadius: 4
+                              }}
+                              title="Chat on WhatsApp"
+                            >
+                              WhatsApp
+                            </a>
+                          </div>
+                        ) : (
+                          <span className="text-secondary" style={{ fontStyle: "italic", fontSize: 12 }}>
+                            <Phone size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
+                            Not provided (or deleted prior to phone logging)
+                          </span>
+                        )}
+                      </div>
+
                       {email && (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                          <Mail size={13} />
-                          <strong>Email:</strong>
+                        <div>
+                          <span className="text-secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Email</span>
                           <a
                             href={`mailto:${email}`}
-                            style={{ color: "var(--primary)", textDecoration: "underline" }}
+                            style={{ color: "var(--primary)", textDecoration: "underline", wordBreak: "break-all" }}
                           >
+                            <Mail size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
                             {email}
                           </a>
-                        </span>
+                        </div>
                       )}
                     </div>
 
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, color: "var(--text-secondary)", fontSize: 12 }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        gap: 12,
+                        paddingTop: 6,
+                        borderTop: "1px dashed rgba(255, 255, 255, 0.08)",
+                        color: "var(--text-secondary)",
+                        fontSize: 12
+                      }}
+                    >
                       {branch && (
                         <span>
-                          <strong style={{ color: "var(--text-secondary)" }}>Branch:</strong> {branch}
+                          <strong>Branch:</strong> {branch}
                         </span>
                       )}
                       {year && (
                         <span>
-                          <strong style={{ color: "var(--text-secondary)" }}>Academic Year:</strong> Year {year}
+                          <strong>Academic Year:</strong> Year {year}
                         </span>
                       )}
-                      {points != null && <span>Points: {points}</span>}
-                      {rank != null && <span>Rank #{rank}</span>}
+                      {points != null && <span><strong>Points:</strong> {points}</span>}
+                      {rank != null && <span><strong>Rank:</strong> #{rank}</span>}
                       {entry.actorType === "admin" && (
-                        <span style={{ color: "var(--primary)", fontWeight: 500 }}>
+                        <span style={{ color: "var(--primary)", fontWeight: 500, marginLeft: "auto" }}>
                           Deleted by Admin: {actorName}
                         </span>
                       )}
