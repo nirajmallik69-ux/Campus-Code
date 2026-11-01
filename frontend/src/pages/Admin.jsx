@@ -120,15 +120,30 @@ function AuditLogPanel() {
           {total > 0 && <span className="text-secondary" style={{ fontSize: 13, fontWeight: "normal" }}>({total} total)</span>}
         </strong>
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, maxWidth: "100%" }}>
-          <div style={{ display: "inline-flex", background: "var(--badge-bg)", borderRadius: 6, padding: 2, maxWidth: "100%" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 4,
+              background: "var(--badge-bg)",
+              borderRadius: 8,
+              padding: 3,
+              maxWidth: "100%"
+            }}
+          >
             <button
               className={`btn btn-sm ${filterType === "all" ? "btn-primary" : "btn-ghost"}`}
               style={{
                 fontSize: 12,
-                padding: "4px 12px",
+                padding: "4px 10px",
                 height: "auto",
+                textTransform: "none",
+                letterSpacing: "normal",
                 color: filterType === "all" ? "#ffffff" : "var(--text-secondary)",
-                fontWeight: filterType === "all" ? 600 : 500
+                fontWeight: filterType === "all" ? 600 : 500,
+                borderRadius: 6,
+                flexShrink: 0
               }}
               onClick={() => handleFilterChange("all")}
             >
@@ -138,10 +153,14 @@ function AuditLogPanel() {
               className={`btn btn-sm ${filterType === "deletions" ? "btn-primary" : "btn-ghost"}`}
               style={{
                 fontSize: 12,
-                padding: "4px 12px",
+                padding: "4px 10px",
                 height: "auto",
+                textTransform: "none",
+                letterSpacing: "normal",
                 color: filterType === "deletions" ? "#ffffff" : "var(--danger)",
-                fontWeight: filterType === "deletions" ? 600 : 500
+                fontWeight: filterType === "deletions" ? 600 : 500,
+                borderRadius: 6,
+                flexShrink: 0
               }}
               onClick={() => handleFilterChange("deletions")}
             >
@@ -151,10 +170,14 @@ function AuditLogPanel() {
               className={`btn btn-sm ${filterType === "sync_failures" ? "btn-primary" : "btn-ghost"}`}
               style={{
                 fontSize: 12,
-                padding: "4px 12px",
+                padding: "4px 10px",
                 height: "auto",
+                textTransform: "none",
+                letterSpacing: "normal",
                 color: filterType === "sync_failures" ? "#ffffff" : "#f59e0b",
-                fontWeight: filterType === "sync_failures" ? 600 : 500
+                fontWeight: filterType === "sync_failures" ? 600 : 500,
+                borderRadius: 6,
+                flexShrink: 0
               }}
               onClick={() => handleFilterChange("sync_failures")}
             >
@@ -163,7 +186,13 @@ function AuditLogPanel() {
           </div>
           <button
             className="btn btn-ghost btn-sm"
-            style={{ fontSize: 12, padding: "4px 10px", height: "auto" }}
+            style={{
+              fontSize: 12,
+              padding: "4px 10px",
+              height: "auto",
+              textTransform: "none",
+              letterSpacing: "normal"
+            }}
             onClick={() => load(filterType, 1, false)}
             disabled={loading}
           >
