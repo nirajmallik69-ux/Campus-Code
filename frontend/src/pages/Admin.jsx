@@ -877,7 +877,14 @@ export default function Admin() {
                 <Shield size={20} />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: 18 }}>Platform Administrators</h3>
+                <h3 style={{ margin: 0, fontSize: 18, display: "flex", alignItems: "center", gap: 8 }}>
+                  Platform Administrators
+                  {adminsList && (
+                    <span className="text-secondary" style={{ fontSize: 13, fontWeight: "normal" }}>
+                      ({adminsList.length} total)
+                    </span>
+                  )}
+                </h3>
                 <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
                   Users with full platform administrative privileges.
                 </p>
@@ -902,13 +909,14 @@ export default function Admin() {
           ) : (
             <div
               style={{
-                maxHeight: "360px",
+                maxHeight: "min(360px, 55vh)",
                 overflowY: "auto",
+                overscrollBehavior: "contain",
                 display: "flex",
                 flexDirection: "column",
                 gap: 8,
                 margin: "12px 0 16px",
-                paddingRight: 4
+                paddingRight: 6
               }}
             >
               {(adminsList || []).map((admin) => (
@@ -922,7 +930,8 @@ export default function Admin() {
                     padding: "10px 14px",
                     background: "rgba(255, 255, 255, 0.03)",
                     border: "1px solid var(--border)",
-                    borderRadius: "8px"
+                    borderRadius: "8px",
+                    flexShrink: 0
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
