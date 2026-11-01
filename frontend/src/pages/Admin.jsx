@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, Phone, Mail, Shield } from "lucide-react";
+import { useNavigate, Link } from "react-router-dom";
+import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, ExternalLink, Phone, Mail, Shield } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
@@ -20,6 +20,7 @@ const ACTION_LABELS = {
   delete_student: "Deleted student account",
   self_delete_account: "Deleted account (Self)",
   sync_all: "Ran Sync All Students",
+  sync_failed: "Handle Sync Failed",
   manual_year_progression_trigger: "Manually ran year progression",
   year_promoted: "Auto-promoted to next year",
   year_graduated_deleted: "Auto-removed (graduated)",
@@ -84,7 +85,7 @@ function AuditLogPanel() {
       const data = await adminApi.auditLog({
         page: targetPage,
         limit: 20,
-        type: targetType === "deletions" ? "deletions" : ""
+        type: targetType === "deletions" ? "deletions" : targetType === "sync_failures" ? "sync_failures" : ""
       });
       setEntries((prev) => (append && prev ? [...prev, ...data.entries] : data.entries));
       setTotal(data.total || 0);
@@ -146,6 +147,19 @@ function AuditLogPanel() {
             >
               Deleted Students
             </button>
+            <button
+              className={`btn btn-sm ${filterType === "sync_failures" ? "btn-primary" : "btn-ghost"}`}
+              style={{
+                fontSize: 12,
+                padding: "4px 12px",
+                height: "auto",
+                color: filterType === "sync_failures" ? "#ffffff" : "#f59e0b",
+                fontWeight: filterType === "sync_failures" ? 600 : 500
+              }}
+              onClick={() => handleFilterChange("sync_failures")}
+            >
+              Sync Failures
+            </button>
           </div>
           <button
             className="btn btn-ghost btn-sm"
@@ -164,7 +178,11 @@ function AuditLogPanel() {
         <p className="text-secondary" style={{ fontSize: 13.5 }}>Loading...</p>
       ) : entries.length === 0 ? (
         <p className="text-secondary" style={{ fontSize: 13.5 }}>
-          {filterType === "deletions" ? "No deleted student accounts recorded." : "No activity recorded yet."}
+          {filterType === "deletions"
+            ? "No deleted student accounts recorded."
+            : filterType === "sync_failures"
+            ? "No sync failures recorded! All platform handles are healthy."
+            : "No activity recorded yet."}
         </p>
       ) : (
         <div
@@ -184,6 +202,7 @@ function AuditLogPanel() {
               entry.action === "self_delete_account" ||
               entry.action === "year_graduated_deleted" ||
               entry.action === "year_graduated";
+            const isSyncFailure = entry.action === "sync_failed";
             const studentName = entry.details?.studentName || entry.details?.name || (isDeletion ? "Student" : null);
             const studentSic = entry.details?.studentSicId || entry.details?.sicId;
             const phone = entry.details?.studentPhone || entry.details?.phone || entry.details?.whatsappNumber;
@@ -211,13 +230,17 @@ function AuditLogPanel() {
                       className="badge"
                       style={{
                         backgroundColor:
-                          entry.actorType === "student" || entry.action === "self_delete_account"
+                          isSyncFailure
+                            ? "rgba(245, 158, 11, 0.14)"
+                            : entry.actorType === "student" || entry.action === "self_delete_account"
                             ? "rgba(239, 68, 68, 0.12)"
                             : entry.actorType === "system"
                             ? "var(--badge-bg)"
                             : "rgba(59, 130, 246, 0.12)",
                         color:
-                          entry.actorType === "student" || entry.action === "self_delete_account"
+                          isSyncFailure
+                            ? "#f59e0b"
+                            : entry.actorType === "student" || entry.action === "self_delete_account"
                             ? "var(--danger)"
                             : entry.actorType === "system"
                             ? "var(--text-secondary)"
@@ -226,9 +249,21 @@ function AuditLogPanel() {
                         padding: "2px 8px"
                       }}
                     >
-                      {entry.actorType === "admin" ? `Admin: ${actorName}` : actorName}
+                      {entry.actorType === "admin"
+                        ? `Admin: ${actorName}`
+                        : isSyncFailure && entry.actorType === "system"
+                        ? "Auto Sync"
+                        : actorName}
                     </span>
-                    <strong style={{ color: isDeletion ? "var(--danger)" : "inherit" }}>
+                    <strong
+                      style={{
+                        color: isDeletion ? "var(--danger)" : isSyncFailure ? "#f59e0b" : "inherit",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5
+                      }}
+                    >
+                      {isSyncFailure && <AlertTriangle size={13} style={{ color: "#f59e0b" }} />}
                       {ACTION_LABELS[entry.action] || entry.action}
                     </strong>
                     {(studentName || studentSic) && (
@@ -351,6 +386,117 @@ function AuditLogPanel() {
                         <span style={{ color: "var(--primary)", fontWeight: 500, marginLeft: "auto" }}>
                           Deleted by Admin: {actorName}
                         </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Sync Failure details card */}
+                {isSyncFailure && (
+                  <div
+                    style={{
+                      background: "rgba(245, 158, 11, 0.04)",
+                      border: "1px solid rgba(245, 158, 11, 0.25)",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      marginTop: 6,
+                      fontSize: 12.5,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 8,
+                      wordBreak: "break-word"
+                    }}
+                  >
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+                      <div>
+                        <span className="text-secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Platform &amp; Handle</span>
+                        <strong style={{ color: "var(--text-primary)", fontSize: 13 }}>
+                          {entry.details?.platformLabel || entry.details?.platform || "Coding Platform"}
+                        </strong>
+                        <span className="mono" style={{ marginLeft: 6, color: "var(--primary)", fontWeight: 600 }}>
+                          @{entry.details?.username || "unknown"}
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="text-secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Error / Reason</span>
+                        <span style={{ color: "var(--danger)", fontWeight: 500, fontSize: 12.5 }}>
+                          {entry.details?.error || "Profile does not exist or API error"}
+                        </span>
+                      </div>
+
+                      {email && (
+                        <div>
+                          <span className="text-secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Student Contact</span>
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <a href={`mailto:${email}`} style={{ color: "var(--primary)", textDecoration: "underline" }}>
+                              <Mail size={12} style={{ verticalAlign: "middle", marginRight: 4 }} />
+                              {email}
+                            </a>
+                            {phone && (
+                              <a
+                                href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  color: "#25D366",
+                                  fontSize: 11.5,
+                                  fontWeight: 600,
+                                  textDecoration: "none",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 2
+                                }}
+                                title="WhatsApp student"
+                              >
+                                WhatsApp
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 8,
+                        paddingTop: 6,
+                        borderTop: "1px dashed rgba(245, 158, 11, 0.2)",
+                        color: "var(--text-secondary)",
+                        fontSize: 12
+                      }}
+                    >
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <span>
+                          <strong>Trigger:</strong> {entry.details?.syncType === "auto" ? "Scheduled Auto Sync" : "Manual Sync"}
+                        </span>
+                        {entry.details?.attemptsCount > 1 && (
+                          <span className="badge" style={{ fontSize: 10.5, padding: "1px 6px", background: "rgba(245, 158, 11, 0.15)", color: "#f59e0b" }}>
+                            {entry.details.attemptsCount} failed attempts
+                          </span>
+                        )}
+                      </div>
+
+                      {entry.targetId && (
+                        <Link
+                          to={`/admin/student/${entry.targetId}`}
+                          className="btn btn-sm btn-ghost"
+                          style={{
+                            fontSize: 12,
+                            padding: "3px 10px",
+                            color: "var(--primary)",
+                            textDecoration: "none",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4
+                          }}
+                        >
+                          Fix Handle <ExternalLink size={12} />
+                        </Link>
                       )}
                     </div>
                   </div>

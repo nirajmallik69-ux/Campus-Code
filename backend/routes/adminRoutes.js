@@ -361,7 +361,7 @@ router.patch(
 
         // Update LeetCode username
         if (leetcodeUsername !== undefined && leetcodeUsername !== user.leetcodeUsername) {
-            const cleanLc = leetcodeUsername ? leetcodeUsername.trim() : null;
+            const cleanLc = leetcodeUsername ? leetcodeUsername.replace(/[@\s]/g, "").trim() : null;
             if (cleanLc) {
                 const existingLeetcode = await User.findOne({
                     leetcodeUsername: new RegExp("^" + escapeRegex(cleanLc) + "$", "i"),
@@ -402,7 +402,7 @@ router.patch(
 
         // Update Codeforces username
         if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
-            const cleanCf = codeforcesUsername ? codeforcesUsername.trim() : null;
+            const cleanCf = codeforcesUsername ? codeforcesUsername.replace(/[@\s]/g, "").trim() : null;
             if (cleanCf) {
                 const existingCf = await User.findOne({
                     codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
@@ -444,7 +444,7 @@ router.patch(
 
         // Update HackerRank username
         if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
-            const cleanHr = hackerrankUsername ? hackerrankUsername.trim() : null;
+            const cleanHr = hackerrankUsername ? hackerrankUsername.replace(/[@\s]/g, "").trim() : null;
             if (cleanHr) {
                 const existingHr = await User.findOne({
                     hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
@@ -485,7 +485,7 @@ router.patch(
 
         // Update CodeChef username
         if (codechefUsername !== undefined && codechefUsername !== user.codechefUsername) {
-            const cleanCc = codechefUsername ? codechefUsername.trim() : null;
+            const cleanCc = codechefUsername ? codechefUsername.replace(/[@\s]/g, "").trim() : null;
             if (cleanCc) {
                 const existingCc = await User.findOne({
                     codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
@@ -528,7 +528,7 @@ router.patch(
 
         // Update GeeksforGeeks username
         if (geeksforgeeksUsername !== undefined && geeksforgeeksUsername !== user.geeksforgeeksUsername) {
-            const cleanGfg = geeksforgeeksUsername ? geeksforgeeksUsername.trim() : null;
+            const cleanGfg = geeksforgeeksUsername ? geeksforgeeksUsername.replace(/[@\s]/g, "").trim() : null;
             if (cleanGfg) {
                 const existingGfg = await User.findOne({
                     geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
@@ -707,7 +707,13 @@ router.post(
             });
         }
 
-        const syncResults = await syncStudentAllPlatforms(user._id, { force: true });
+        const syncResults = await syncStudentAllPlatforms(user._id, {
+            force: true,
+            actorType: "admin",
+            actorId: req.user.userId,
+            actorName: req.user.name || "Admin",
+            syncType: "manual"
+        });
         const results = {
             leetcode: syncResults.find((r) => r.platform === "leetcode") || null,
             codeforces: syncResults.find((r) => r.platform === "codeforces") || null,
@@ -748,7 +754,13 @@ router.post(
 
         const force = req.body?.force !== undefined ? Boolean(req.body.force) : true;
 
-        const { summary, failures } = await syncAllStudents({ force });
+        const { summary, failures } = await syncAllStudents({
+            force,
+            actorType: "admin",
+            actorId: req.user.userId,
+            actorName: req.user.name || "Admin",
+            syncType: "manual"
+        });
 
         await AuditLog.create({
             actorType: "admin",
@@ -827,6 +839,8 @@ router.get(
                     "year_graduated"
                 ]
             };
+        } else if (filterType === "sync_failures") {
+            query.action = "sync_failed";
         }
 
         const skip = (page - 1) * limit;

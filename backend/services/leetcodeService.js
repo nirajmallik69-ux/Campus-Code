@@ -112,26 +112,27 @@ const runQuery = async (username) => {
     username doesn't exist or the request ultimately fails.
 */
 const getLeetCodeUserData = async (username) => {
+    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
 
     let payload;
 
     try {
-        payload = await runQuery(username);
+        payload = await runQuery(cleanUsername);
     } catch (error) {
 
         if (error.response?.status === 429) {
-            console.log(`LeetCode API rate limit reached for ${username}`);
+            console.log(`LeetCode API rate limit reached for ${cleanUsername}`);
             throw new Error("LeetCode API rate limit reached. Please try again later.");
         }
 
-        console.error(`Error fetching LeetCode data for ${username}:`, error.message);
+        console.error(`Error fetching LeetCode data for ${cleanUsername}:`, error.message);
         throw new Error("Failed to fetch LeetCode statistics.");
     }
 
     const matchedUser = payload?.data?.matchedUser;
 
     if (!matchedUser) {
-        throw new Error(`LeetCode username "${username}" was not found.`);
+        throw new Error(`LeetCode username "${cleanUsername}" was not found.`);
     }
 
     const counts = Object.fromEntries(

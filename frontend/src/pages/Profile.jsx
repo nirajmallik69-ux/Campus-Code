@@ -63,6 +63,15 @@ export default function Profile() {
     if (field === "name") {
       value = capitalizeName(value);
     }
+    if (
+      field === "leetcodeUsername" ||
+      field === "codeforcesUsername" ||
+      field === "hackerrankUsername" ||
+      field === "codechefUsername" ||
+      field === "geeksforgeeksUsername"
+    ) {
+      value = value.replace(/[@\s]/g, "");
+    }
     setForm((f) => ({ ...f, [field]: value }));
   };
 
@@ -96,20 +105,21 @@ export default function Profile() {
         branch: form.branch || DEFAULT_BRANCH,
         whatsappNumber: form.whatsappNumber.trim()
       };
-      if (!user?.leetcodeUsername && form.leetcodeUsername?.trim()) {
-        payload.leetcodeUsername = form.leetcodeUsername.trim();
+      const cleanHandle = (str) => (str ? str.replace(/[@\s]/g, "").trim() : "");
+      if (!user?.leetcodeUsername && cleanHandle(form.leetcodeUsername)) {
+        payload.leetcodeUsername = cleanHandle(form.leetcodeUsername);
       }
-      if (!user?.codeforcesUsername && form.codeforcesUsername?.trim()) {
-        payload.codeforcesUsername = form.codeforcesUsername.trim();
+      if (!user?.codeforcesUsername && cleanHandle(form.codeforcesUsername)) {
+        payload.codeforcesUsername = cleanHandle(form.codeforcesUsername);
       }
-      if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
-        payload.hackerrankUsername = form.hackerrankUsername.trim();
+      if (!user?.hackerrankUsername && cleanHandle(form.hackerrankUsername)) {
+        payload.hackerrankUsername = cleanHandle(form.hackerrankUsername);
       }
-      if (!user?.codechefUsername && form.codechefUsername?.trim()) {
-        payload.codechefUsername = form.codechefUsername.trim();
+      if (!user?.codechefUsername && cleanHandle(form.codechefUsername)) {
+        payload.codechefUsername = cleanHandle(form.codechefUsername);
       }
-      if (!user?.geeksforgeeksUsername && form.geeksforgeeksUsername?.trim()) {
-        payload.geeksforgeeksUsername = form.geeksforgeeksUsername.trim();
+      if (!user?.geeksforgeeksUsername && cleanHandle(form.geeksforgeeksUsername)) {
+        payload.geeksforgeeksUsername = cleanHandle(form.geeksforgeeksUsername);
       }
 
       await updateProfile(payload);

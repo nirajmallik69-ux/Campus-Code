@@ -101,7 +101,25 @@ export default function AdminStudentDetail() {
     setEditing(true);
   };
 
-  const updateField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const updateField = (field) => (e) => {
+    let val = e.target.value;
+    if (
+      field === "leetcodeUsername" ||
+      field === "codeforcesUsername" ||
+      field === "hackerrankUsername" ||
+      field === "codechefUsername" ||
+      field === "geeksforgeeksUsername"
+    ) {
+      val = val.replace(/[@\s]/g, "");
+    }
+    setForm((f) => ({ ...f, [field]: val }));
+  };
+
+  const cleanHandle = (str) => {
+    if (!str || typeof str !== "string") return null;
+    const c = str.replace(/[@\s]/g, "").trim();
+    return c.length > 0 ? c : null;
+  };
 
   const validate = () => {
     const next = {};
@@ -109,11 +127,11 @@ export default function AdminStudentDetail() {
     if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose a year between 1 and 4.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
     const hasPlatform =
-      form.leetcodeUsername.trim() ||
-      form.codeforcesUsername.trim() ||
-      form.hackerrankUsername.trim() ||
-      form.codechefUsername.trim() ||
-      form.geeksforgeeksUsername.trim();
+      cleanHandle(form.leetcodeUsername) ||
+      cleanHandle(form.codeforcesUsername) ||
+      cleanHandle(form.hackerrankUsername) ||
+      cleanHandle(form.codechefUsername) ||
+      cleanHandle(form.geeksforgeeksUsername);
     if (!hasPlatform) {
       next.leetcodeUsername = "At least one platform username (LeetCode, Codeforces, HackerRank, CodeChef, or GeeksforGeeks) is required.";
     }
@@ -130,11 +148,11 @@ export default function AdminStudentDetail() {
         year: Number(form.year),
         branch: form.branch,
         whatsappNumber: form.whatsappNumber.trim(),
-        leetcodeUsername: form.leetcodeUsername.trim() || null,
-        codeforcesUsername: form.codeforcesUsername.trim() || null,
-        hackerrankUsername: form.hackerrankUsername.trim() || null,
-        codechefUsername: form.codechefUsername.trim() || null,
-        geeksforgeeksUsername: form.geeksforgeeksUsername.trim() || null
+        leetcodeUsername: cleanHandle(form.leetcodeUsername),
+        codeforcesUsername: cleanHandle(form.codeforcesUsername),
+        hackerrankUsername: cleanHandle(form.hackerrankUsername),
+        codechefUsername: cleanHandle(form.codechefUsername),
+        geeksforgeeksUsername: cleanHandle(form.geeksforgeeksUsername)
       });
       toast.success("Student updated");
       setEditing(false);

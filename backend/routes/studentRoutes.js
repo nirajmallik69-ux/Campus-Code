@@ -561,7 +561,13 @@ router.post(
         }
 
         // Sync all connected platforms
-        const syncResults = await syncStudentAllPlatforms(user._id, { force: true });
+        const syncResults = await syncStudentAllPlatforms(user._id, {
+            force: true,
+            actorType: user.role === "admin" ? "admin" : "student",
+            actorId: user._id,
+            actorName: user.name || "Student",
+            syncType: "manual"
+        });
         await refreshAllCampusRanks().catch((e) => console.error("[Self Sync] Ranking refresh error:", e.message));
         const failures = syncResults.filter((r) => r && r.status === "failed");
 

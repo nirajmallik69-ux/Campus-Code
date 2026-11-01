@@ -11,7 +11,7 @@ const CC_HEADERS = {
  */
 const validateCodeChefUser = async (username) => {
     if (!username || typeof username !== "string") return false;
-    const cleanUsername = username.trim();
+    const cleanUsername = username.replace(/[@\s]/g, "").trim();
     if (!cleanUsername) return false;
 
     try {
@@ -89,7 +89,7 @@ const calculateDifficultyAndPoints = (totalSolved, rating, stars) => {
  * Fetches CodeChef user stats (rating, stars, ranks, and solved challenges).
  */
 const getCodeChefUserData = async (username) => {
-    const cleanUsername = username.trim();
+    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
     if (!cleanUsername) {
         throw new Error("CodeChef username is required.");
     }

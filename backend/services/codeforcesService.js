@@ -7,9 +7,11 @@ const CF_API_BASE = "https://codeforces.com/api";
  */
 const validateCodeforcesUser = async (username) => {
     if (!username || typeof username !== "string") return false;
+    const cleanUsername = username.replace(/[@\s]/g, "").trim();
+    if (!cleanUsername) return false;
     try {
         const response = await axios.get(`${CF_API_BASE}/user.info`, {
-            params: { handles: username.trim() },
+            params: { handles: cleanUsername },
             timeout: 10000
         });
         return response.data && response.data.status === "OK" && response.data.result.length > 0;
@@ -23,7 +25,7 @@ const validateCodeforcesUser = async (username) => {
  * Points rule: 2 points per unique solved problem.
  */
 const getCodeforcesUserData = async (username) => {
-    const cleanUsername = username.trim();
+    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
 
     // 1. Fetch user profile / rating info
     const infoRes = await axios.get(`${CF_API_BASE}/user.info`, {

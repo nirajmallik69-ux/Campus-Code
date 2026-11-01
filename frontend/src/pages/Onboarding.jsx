@@ -70,10 +70,25 @@ export default function Onboarding() {
     return calcYear;
   };
 
+  const cleanHandle = (val) => {
+    if (!val || typeof val !== "string") return undefined;
+    const cleaned = val.replace(/[@\s]/g, "").trim();
+    return cleaned.length > 0 ? cleaned : undefined;
+  };
+
   const update = (field) => (e) => {
     let value = e.target.value;
     if (field === "name") {
       value = capitalizeName(value);
+    }
+    if (
+      field === "leetcodeUsername" ||
+      field === "codeforcesUsername" ||
+      field === "hackerrankUsername" ||
+      field === "codechefUsername" ||
+      field === "geeksforgeeksUsername"
+    ) {
+      value = value.replace(/[@\s]/g, "");
     }
     if (field === "sicId") {
       value = value.toUpperCase();
@@ -108,11 +123,11 @@ export default function Onboarding() {
   const validateStep2 = () => {
     const next = {};
     const hasAny = Boolean(
-      form.leetcodeUsername.trim() ||
-      form.codeforcesUsername.trim() ||
-      form.hackerrankUsername.trim() ||
-      form.codechefUsername.trim() ||
-      form.geeksforgeeksUsername.trim()
+      cleanHandle(form.leetcodeUsername) ||
+      cleanHandle(form.codeforcesUsername) ||
+      cleanHandle(form.hackerrankUsername) ||
+      cleanHandle(form.codechefUsername) ||
+      cleanHandle(form.geeksforgeeksUsername)
     );
     if (!hasAny) {
       next.leetcodeUsername = "Please provide at least one coding handle (LeetCode, Codeforces, HackerRank, CodeChef, or GeeksforGeeks).";
@@ -150,11 +165,11 @@ export default function Onboarding() {
         year: Number(form.year),
         branch: form.branch || DEFAULT_BRANCH,
         whatsappNumber: form.whatsappNumber.trim(),
-        leetcodeUsername: form.leetcodeUsername.trim() || undefined,
-        codeforcesUsername: form.codeforcesUsername.trim() || undefined,
-        hackerrankUsername: form.hackerrankUsername.trim() || undefined,
-        codechefUsername: form.codechefUsername.trim() || undefined,
-        geeksforgeeksUsername: form.geeksforgeeksUsername.trim() || undefined,
+        leetcodeUsername: cleanHandle(form.leetcodeUsername),
+        codeforcesUsername: cleanHandle(form.codeforcesUsername),
+        hackerrankUsername: cleanHandle(form.hackerrankUsername),
+        codechefUsername: cleanHandle(form.codechefUsername),
+        geeksforgeeksUsername: cleanHandle(form.geeksforgeeksUsername),
         termsAccepted: true
       });
       toast.success("Profile created successfully");
@@ -251,7 +266,7 @@ export default function Onboarding() {
             <>
               <LockedField label="Email" value={user?.email} />
               <p className="text-secondary" style={{ fontSize: 13, marginBottom: 12 }}>
-                Provide at least one profile to enter the campus leaderboard.
+                Provide at least one profile to enter the campus leaderboard. Enter usernames only (without "@" or spaces).
               </p>
               <Input
                 label="LeetCode username"

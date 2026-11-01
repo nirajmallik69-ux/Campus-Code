@@ -10,7 +10,8 @@ const HR_HEADERS = {
  */
 const validateHackerRankUser = async (username) => {
     if (!username || typeof username !== "string") return false;
-    const cleanUsername = username.trim();
+    const cleanUsername = username.replace(/[@\s]/g, "").trim();
+    if (!cleanUsername) return false;
     try {
         const response = await axios.get(
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}/scores_elo`,
@@ -35,7 +36,7 @@ const validateHackerRankUser = async (username) => {
  * Points formula: Easy 1, Medium 2, Hard 3. Badges are excluded.
  */
 const getHackerRankUserData = async (username) => {
-    const cleanUsername = username.trim();
+    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
 
     let totalSolved = 0;
     let easySolved = 0;

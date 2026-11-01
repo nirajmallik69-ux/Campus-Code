@@ -12,7 +12,7 @@ const GFG_HEADERS = {
  */
 const validateGeeksforGeeksUser = async (username) => {
     if (!username || typeof username !== "string") return false;
-    const cleanUsername = username.trim();
+    const cleanUsername = username.replace(/[@\s]/g, "").trim();
     if (!cleanUsername) return false;
 
     try {
@@ -54,7 +54,7 @@ const validateGeeksforGeeksUser = async (username) => {
  *   (School / Basic questions are completely excluded)
  */
 const getGeeksforGeeksUserData = async (username) => {
-    const cleanUsername = username.trim();
+    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
 
     let easySolved = 0;
     let mediumSolved = 0;

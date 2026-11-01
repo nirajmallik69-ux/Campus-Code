@@ -4,6 +4,7 @@ const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const User = require("../models/User");
+const AuditLog = require("../models/AuditLog");
 const { getLeetCodeUserData } = require("./leetcodeService");
 const { getCodeforcesUserData } = require("./codeforcesService");
 const { getHackerRankUserData } = require("./hackerrankService");
@@ -16,13 +17,117 @@ const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 10
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Records or updates a sync failure in AuditLog so admins can immediately spot and fix
+ * broken handles. Deduplicates multiple failures for the same student + platform within 24 hours.
+ */
+const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context = {}) => {
+    try {
+        if (!statsDoc?.userId) return;
+        const userId = statsDoc.userId;
+
+        const user = await User.findById(userId).select("name sicId email whatsappNumber").lean();
+        const studentName = user?.name || "Student";
+        const sicId = user?.sicId || "N/A";
+        const email = user?.email || "";
+        const whatsappNumber = user?.whatsappNumber || "";
+
+        const platformLabels = {
+            leetcode: "LeetCode",
+            codeforces: "Codeforces",
+            hackerrank: "HackerRank",
+            codechef: "CodeChef",
+            geeksforgeeks: "GeeksforGeeks"
+        };
+        const platformLabel = platformLabels[platform] || platform;
+
+        const actorType = context.actorType || (context.actor?.actorType) || "system";
+        const actorId = context.actorId || (context.actor?.actorId) || null;
+        const actorName = context.actorName || (context.actor?.actorName) || (actorType === "system" ? "Auto Sync" : "Admin");
+        const syncType = context.syncType || (actorType === "system" ? "auto" : "manual");
+
+        // Check if there is an existing sync_failed entry for this student + platform within 24 hours
+        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const existingLog = await AuditLog.findOne({
+            action: "sync_failed",
+            targetId: userId,
+            "details.platform": platform,
+            createdAt: { $gte: twentyFourHoursAgo }
+        });
+
+        if (existingLog) {
+            existingLog.actorType = actorType;
+            if (actorId) existingLog.actorId = actorId;
+            if (actorName) existingLog.actorName = actorName;
+            existingLog.details = {
+                ...existingLog.details,
+                studentName,
+                sicId,
+                email,
+                whatsappNumber,
+                platform,
+                platformLabel,
+                username,
+                error: errorMsg || "Sync failed",
+                syncType,
+                attemptsCount: (existingLog.details?.attemptsCount || 1) + 1,
+                lastAttemptAt: new Date()
+            };
+            existingLog.createdAt = new Date();
+            await existingLog.save();
+        } else {
+            await AuditLog.create({
+                actorType,
+                actorId,
+                actorName,
+                action: "sync_failed",
+                targetType: "User",
+                targetId: userId,
+                details: {
+                    studentName,
+                    sicId,
+                    email,
+                    whatsappNumber,
+                    platform,
+                    platformLabel,
+                    username,
+                    error: errorMsg || "Sync failed",
+                    syncType,
+                    attemptsCount: 1,
+                    lastAttemptAt: new Date()
+                }
+            });
+        }
+    } catch (err) {
+        console.error(`[AuditLog] Failed to record sync failure for ${platform} (${username}):`, err.message);
+    }
+};
+
+/**
+ * Removes any active sync_failed log entry for this student + platform once a successful sync completes.
+ */
+const clearResolvedSyncFailure = async (userId, platform) => {
+    try {
+        if (!userId) return;
+        await AuditLog.deleteMany({
+            action: "sync_failed",
+            targetId: userId,
+            "details.platform": platform
+        });
+    } catch (err) {
+        console.error(`[AuditLog] Failed to clear resolved sync failure:`, err.message);
+    }
+};
+
 /*
     Sync one student's LeetCode stats.
 */
-const syncStudentStats = async (statsDoc, { force = false } = {}) => {
+const syncStudentStats = async (statsDoc, context = {}) => {
+    const force = Boolean(context.force);
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
-        const username = statsDoc.leetcodeUsername;
+        const rawUsername = statsDoc.leetcodeUsername;
+        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
         if (!username) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
@@ -58,6 +163,9 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
 
         await statsDoc.save();
 
+        // Clear previous failure log for LeetCode if it existed
+        clearResolvedSyncFailure(statsDoc.userId, "leetcode").catch(() => {});
+
         return {
             userId: statsDoc.userId,
             username,
@@ -66,12 +174,15 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.leetcodePoints
         };
     } catch (error) {
-        const username = statsDoc?.leetcodeUsername || "unknown";
+        const username = (statsDoc?.leetcodeUsername || "unknown").replace(/[@\s]/g, "").trim();
         console.error(`[Sync Failed] LeetCode for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
         }
+
+        // Record failure in AuditLog so admins can see and fix it
+        recordSyncFailure(statsDoc, "leetcode", username, error.message, context).catch(() => {});
 
         return {
             userId: statsDoc?.userId,
@@ -86,10 +197,12 @@ const syncStudentStats = async (statsDoc, { force = false } = {}) => {
 /*
     Sync one student's Codeforces stats.
 */
-const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
+const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
+    const force = Boolean(context.force);
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
-        const username = statsDoc.codeforcesUsername;
+        const rawUsername = statsDoc.codeforcesUsername;
+        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
         if (!username) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
@@ -123,6 +236,9 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
 
         await statsDoc.save();
 
+        // Clear previous failure log for Codeforces if it existed
+        clearResolvedSyncFailure(statsDoc.userId, "codeforces").catch(() => {});
+
         return {
             userId: statsDoc.userId,
             username,
@@ -131,12 +247,15 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.codeforcesPoints
         };
     } catch (error) {
-        const username = statsDoc?.codeforcesUsername || "unknown";
+        const username = (statsDoc?.codeforcesUsername || "unknown").replace(/[@\s]/g, "").trim();
         console.error(`[Sync Failed] Codeforces for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
         }
+
+        // Record failure in AuditLog
+        recordSyncFailure(statsDoc, "codeforces", username, error.message, context).catch(() => {});
 
         return {
             userId: statsDoc?.userId,
@@ -151,10 +270,12 @@ const syncStudentCodeforcesStats = async (statsDoc, { force = false } = {}) => {
 /*
     Sync one student's HackerRank stats.
 */
-const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
+const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
+    const force = Boolean(context.force);
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
-        const username = statsDoc.hackerrankUsername;
+        const rawUsername = statsDoc.hackerrankUsername;
+        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
         if (!username) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
@@ -186,6 +307,9 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
 
         await statsDoc.save();
 
+        // Clear previous failure log for HackerRank if it existed
+        clearResolvedSyncFailure(statsDoc.userId, "hackerrank").catch(() => {});
+
         return {
             userId: statsDoc.userId,
             username,
@@ -194,12 +318,15 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.hackerrankPoints
         };
     } catch (error) {
-        const username = statsDoc?.hackerrankUsername || "unknown";
+        const username = (statsDoc?.hackerrankUsername || "unknown").replace(/[@\s]/g, "").trim();
         console.error(`[Sync Failed] HackerRank for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
         }
+
+        // Record failure in AuditLog
+        recordSyncFailure(statsDoc, "hackerrank", username, error.message, context).catch(() => {});
 
         return {
             userId: statsDoc?.userId,
@@ -214,10 +341,12 @@ const syncStudentHackerRankStats = async (statsDoc, { force = false } = {}) => {
 /*
     Sync one student's CodeChef stats.
 */
-const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
+const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
+    const force = Boolean(context.force);
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
-        const username = statsDoc.codechefUsername;
+        const rawUsername = statsDoc.codechefUsername;
+        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
         if (!username) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
@@ -252,6 +381,9 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
 
         await statsDoc.save();
 
+        // Clear previous failure log for CodeChef if it existed
+        clearResolvedSyncFailure(statsDoc.userId, "codechef").catch(() => {});
+
         return {
             userId: statsDoc.userId,
             username,
@@ -260,12 +392,15 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
             points: statsDoc.codechefPoints
         };
     } catch (error) {
-        const username = statsDoc?.codechefUsername || "unknown";
+        const username = (statsDoc?.codechefUsername || "unknown").replace(/[@\s]/g, "").trim();
         console.error(`[Sync Failed] CodeChef for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
         }
+
+        // Record failure in AuditLog
+        recordSyncFailure(statsDoc, "codechef", username, error.message, context).catch(() => {});
 
         return {
             userId: statsDoc?.userId,
@@ -280,10 +415,12 @@ const syncStudentCodeChefStats = async (statsDoc, { force = false } = {}) => {
 /*
     Sync one student's GeeksforGeeks stats.
 */
-const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) => {
+const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
+    const force = Boolean(context.force);
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
-        const username = statsDoc.geeksforgeeksUsername;
+        const rawUsername = statsDoc.geeksforgeeksUsername;
+        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
         if (!username) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
@@ -316,6 +453,9 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
 
         await statsDoc.save();
 
+        // Clear previous failure log for GeeksforGeeks if it existed
+        clearResolvedSyncFailure(statsDoc.userId, "geeksforgeeks").catch(() => {});
+
         return {
             userId: statsDoc.userId,
             username,
@@ -324,12 +464,15 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
             points: statsDoc.geeksforgeeksPoints
         };
     } catch (error) {
-        const username = statsDoc?.geeksforgeeksUsername || "unknown";
+        const username = (statsDoc?.geeksforgeeksUsername || "unknown").replace(/[@\s]/g, "").trim();
         console.error(`[Sync Failed] GeeksforGeeks for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
             statsDoc.lastUpdated = new Date();
             await statsDoc.save().catch(() => {});
         }
+
+        // Record failure in AuditLog
+        recordSyncFailure(statsDoc, "geeksforgeeks", username, error.message, context).catch(() => {});
 
         return {
             userId: statsDoc?.userId,
@@ -345,7 +488,7 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, { force = false } = {}) =
     Sync all connected platforms for a student with complete isolation.
     Failure of any single platform will NOT stop or affect other platforms.
 */
-const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
+const syncStudentAllPlatforms = async (userId, options = {}) => {
     const user = await User.findById(userId);
     if (!user) return [];
 
@@ -359,9 +502,10 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
                 if (!lc) {
                     lc = await LeetCodeStats.create({ userId, leetcodeUsername: user.leetcodeUsername });
                 }
-                return await syncStudentStats(lc, { force });
+                return await syncStudentStats(lc, options);
             } catch (err) {
                 console.error(`[Sync] LeetCode setup error for ${user.leetcodeUsername}:`, err.message);
+                recordSyncFailure({ userId }, "leetcode", user.leetcodeUsername, err.message, options).catch(() => {});
                 return { userId, username: user.leetcodeUsername, platform: "leetcode", status: "failed", error: err.message };
             }
         });
@@ -375,9 +519,10 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
                 if (!cf) {
                     cf = await CodeforcesStats.create({ userId, codeforcesUsername: user.codeforcesUsername });
                 }
-                return await syncStudentCodeforcesStats(cf, { force });
+                return await syncStudentCodeforcesStats(cf, options);
             } catch (err) {
                 console.error(`[Sync] Codeforces setup error for ${user.codeforcesUsername}:`, err.message);
+                recordSyncFailure({ userId }, "codeforces", user.codeforcesUsername, err.message, options).catch(() => {});
                 return { userId, username: user.codeforcesUsername, platform: "codeforces", status: "failed", error: err.message };
             }
         });
@@ -391,9 +536,10 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
                 if (!hr) {
                     hr = await HackerRankStats.create({ userId, hackerrankUsername: user.hackerrankUsername });
                 }
-                return await syncStudentHackerRankStats(hr, { force });
+                return await syncStudentHackerRankStats(hr, options);
             } catch (err) {
                 console.error(`[Sync] HackerRank setup error for ${user.hackerrankUsername}:`, err.message);
+                recordSyncFailure({ userId }, "hackerrank", user.hackerrankUsername, err.message, options).catch(() => {});
                 return { userId, username: user.hackerrankUsername, platform: "hackerrank", status: "failed", error: err.message };
             }
         });
@@ -407,9 +553,10 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
                 if (!cc) {
                     cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
                 }
-                return await syncStudentCodeChefStats(cc, { force });
+                return await syncStudentCodeChefStats(cc, options);
             } catch (err) {
                 console.error(`[Sync] CodeChef setup error for ${user.codechefUsername}:`, err.message);
+                recordSyncFailure({ userId }, "codechef", user.codechefUsername, err.message, options).catch(() => {});
                 return { userId, username: user.codechefUsername, platform: "codechef", status: "failed", error: err.message };
             }
         });
@@ -423,9 +570,10 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
                 if (!gfg) {
                     gfg = await GeeksforGeeksStats.create({ userId, geeksforgeeksUsername: user.geeksforgeeksUsername });
                 }
-                return await syncStudentGeeksforGeeksStats(gfg, { force });
+                return await syncStudentGeeksforGeeksStats(gfg, options);
             } catch (err) {
                 console.error(`[Sync] GeeksforGeeks setup error for ${user.geeksforgeeksUsername}:`, err.message);
+                recordSyncFailure({ userId }, "geeksforgeeks", user.geeksforgeeksUsername, err.message, options).catch(() => {});
                 return { userId, username: user.geeksforgeeksUsername, platform: "geeksforgeeks", status: "failed", error: err.message };
             }
         });
@@ -434,7 +582,7 @@ const syncStudentAllPlatforms = async (userId, { force = false } = {}) => {
     return await Promise.all(tasks.map((fn) => fn()));
 };
 
-const runInGroups = async (docs, syncFn, { force, concurrency, delayMs }) => {
+const runInGroups = async (docs, syncFn, { force, concurrency, delayMs, ...context }) => {
     const results = [];
 
     for (let i = 0; i < docs.length; i += concurrency) {
@@ -444,7 +592,7 @@ const runInGroups = async (docs, syncFn, { force, concurrency, delayMs }) => {
         const groupResults = await Promise.all(
             group.map((doc) =>
                 Promise.resolve()
-                    .then(() => syncFn(doc, { force }))
+                    .then(() => syncFn(doc, { force, ...context }))
                     .catch((err) => {
                         console.error(`[Sync Group] Uncaught error syncing doc:`, err?.message || err);
                         return {
@@ -564,7 +712,7 @@ const ensureStatsDocsExist = async () => {
     Sync every student across all platforms.
     All student account records and platforms are isolated.
 */
-const syncAllStudents = async ({ force = false } = {}) => {
+const syncAllStudents = async ({ force = false, ...context } = {}) => {
     await ensureStatsDocsExist();
 
     const students = await User.find({
@@ -578,23 +726,23 @@ const syncAllStudents = async ({ force = false } = {}) => {
     const gfgDocs = await GeeksforGeeksStats.find({});
 
     const [lcResults, cfResults, hrResults, ccResults, gfgResults] = await Promise.all([
-        runInGroups(lcDocs, syncStudentStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+        runInGroups(lcDocs, syncStudentStats, { force, concurrency: 2, delayMs: 800, ...context }).catch((e) => {
             console.error("[Sync All] LeetCode batch failed:", e.message);
             return [];
         }),
-        runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+        runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800, ...context }).catch((e) => {
             console.error("[Sync All] Codeforces batch failed:", e.message);
             return [];
         }),
-        runInGroups(hrDocs, syncStudentHackerRankStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+        runInGroups(hrDocs, syncStudentHackerRankStats, { force, concurrency: 2, delayMs: 800, ...context }).catch((e) => {
             console.error("[Sync All] HackerRank batch failed:", e.message);
             return [];
         }),
-        runInGroups(ccDocs, syncStudentCodeChefStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+        runInGroups(ccDocs, syncStudentCodeChefStats, { force, concurrency: 2, delayMs: 800, ...context }).catch((e) => {
             console.error("[Sync All] CodeChef batch failed:", e.message);
             return [];
         }),
-        runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force, concurrency: 2, delayMs: 800 }).catch((e) => {
+        runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force, concurrency: 2, delayMs: 800, ...context }).catch((e) => {
             console.error("[Sync All] GeeksforGeeks batch failed:", e.message);
             return [];
         })
@@ -633,7 +781,7 @@ const syncAllStudents = async ({ force = false } = {}) => {
 /*
     Syncs a bounded chunk of stale students across all platforms.
 */
-const syncStaleStudentsChunk = async () => {
+const syncStaleStudentsChunk = async (context = { actorType: "system", actorName: "Auto Sync", syncType: "auto" }) => {
     // 1. Ensure any newly registered or modified student has platform stats docs initialized
     await ensureStatsDocsExist();
 
@@ -664,23 +812,23 @@ const syncStaleStudentsChunk = async () => {
     ]);
 
     const [lcResults, cfResults, hrResults, ccResults, gfgResults] = await Promise.all([
-        runInGroups(lcDocs, syncStudentStats, { force: true, concurrency, delayMs }).catch((e) => {
+        runInGroups(lcDocs, syncStudentStats, { force: true, concurrency, delayMs, ...context }).catch((e) => {
             console.error("[Sync Auto] LeetCode batch failed:", e.message);
             return [];
         }),
-        runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs }).catch((e) => {
+        runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs, ...context }).catch((e) => {
             console.error("[Sync Auto] Codeforces batch failed:", e.message);
             return [];
         }),
-        runInGroups(hrDocs, syncStudentHackerRankStats, { force: true, concurrency, delayMs }).catch((e) => {
+        runInGroups(hrDocs, syncStudentHackerRankStats, { force: true, concurrency, delayMs, ...context }).catch((e) => {
             console.error("[Sync Auto] HackerRank batch failed:", e.message);
             return [];
         }),
-        runInGroups(ccDocs, syncStudentCodeChefStats, { force: true, concurrency, delayMs }).catch((e) => {
+        runInGroups(ccDocs, syncStudentCodeChefStats, { force: true, concurrency, delayMs, ...context }).catch((e) => {
             console.error("[Sync Auto] CodeChef batch failed:", e.message);
             return [];
         }),
-        runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force: true, concurrency, delayMs }).catch((e) => {
+        runInGroups(gfgDocs, syncStudentGeeksforGeeksStats, { force: true, concurrency, delayMs, ...context }).catch((e) => {
             console.error("[Sync Auto] GeeksforGeeks batch failed:", e.message);
             return [];
         })
@@ -706,5 +854,7 @@ module.exports = {
     syncStudentAllPlatforms,
     syncAllStudents,
     syncStaleStudentsChunk,
+    recordSyncFailure,
+    clearResolvedSyncFailure,
     CACHE_DURATION
 };

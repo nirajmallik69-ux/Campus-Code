@@ -32,6 +32,13 @@ const ALLOWED_BRANCHES = [
     "MCA"
 ];
 
+// Reusable handle sanitizer: automatically removes any '@' prefix/symbols and all spaces
+const cleanHandle = (val) => {
+    if (!val || typeof val !== "string") return undefined;
+    const cleaned = val.replace(/[@\s]/g, "").trim();
+    return cleaned.length > 0 ? cleaned : undefined;
+};
+
 const completeProfileSchema = z.object({
     name: z
         .string()
@@ -69,33 +76,28 @@ const completeProfileSchema = z.object({
 
     leetcodeUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     codeforcesUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     hackerrankUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     codechefUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     geeksforgeeksUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     termsAccepted: z
         .boolean()
@@ -144,33 +146,28 @@ const updateProfileSchema = z.object({
 
     leetcodeUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     codeforcesUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     hackerrankUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     codechefUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined)),
+        .transform(cleanHandle),
 
     geeksforgeeksUsername: z
         .string()
-        .trim()
         .optional()
-        .transform((val) => (val ? val.trim() : undefined))
+        .transform(cleanHandle)
 });
 
 module.exports = {

@@ -202,6 +202,21 @@ userSchema.index({ role: 1, totalPoints: -1 });
 userSchema.index({ year: 1, yearRank: 1 });
 userSchema.index({ role: 1, campusRank: 1 });
 
+// Ensure coding handles are always stripped of '@' symbols and whitespace before persisting
+userSchema.pre("save", function () {
+    const sanitizeHandle = (val) => {
+        if (!val || typeof val !== "string") return undefined;
+        const cleaned = val.replace(/[@\s]/g, "").trim();
+        return cleaned.length > 0 ? cleaned : undefined;
+    };
+
+    if (this.leetcodeUsername) this.leetcodeUsername = sanitizeHandle(this.leetcodeUsername);
+    if (this.codeforcesUsername) this.codeforcesUsername = sanitizeHandle(this.codeforcesUsername);
+    if (this.hackerrankUsername) this.hackerrankUsername = sanitizeHandle(this.hackerrankUsername);
+    if (this.codechefUsername) this.codechefUsername = sanitizeHandle(this.codechefUsername);
+    if (this.geeksforgeeksUsername) this.geeksforgeeksUsername = sanitizeHandle(this.geeksforgeeksUsername);
+});
+
 const User = mongoose.model("User", userSchema);
 
 module.exports = User;
