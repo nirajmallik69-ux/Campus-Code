@@ -229,7 +229,9 @@ export const studentApi = {
       method: "PATCH",
       formData
     });
-  }
+  },
+
+  getAdmins: () => request("/students/admins")
 };
 
 // ------------------------------------------------------------

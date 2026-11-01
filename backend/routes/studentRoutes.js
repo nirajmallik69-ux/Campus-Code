@@ -350,6 +350,36 @@ router.get(
 
 
 // ======================================================
+// GET CAMPUS CODE ADMINS (FOR LOGGED-IN USERS ONLY)
+// GET /api/students/admins
+// ======================================================
+router.get(
+    "/admins",
+    authenticateToken,
+    asyncHandler(async (req, res) => {
+        const admins = await User.find({ role: "admin" })
+            .select("name email whatsappNumber phone sicId branch profilePicture")
+            .sort({ createdAt: 1 })
+            .lean();
+
+        return res.json({
+            count: admins.length,
+            admins: admins.map((a) => ({
+                id: a._id,
+                name: a.name || "Campus Code Admin",
+                email: a.email,
+                whatsappNumber: a.whatsappNumber || a.phone || null,
+                phone: a.whatsappNumber || a.phone || null,
+                sicId: a.sicId || null,
+                branch: a.branch || null,
+                profilePicture: a.profilePicture || null
+            }))
+        });
+    })
+);
+
+
+// ======================================================
 // GET PUBLIC STUDENT PROFILE
 // GET /api/students/:sicId
 // ======================================================
