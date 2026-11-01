@@ -1062,86 +1062,103 @@ export default function Admin() {
                   key={admin._id}
                   style={{
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
+                    alignItems: "flex-start",
                     gap: 12,
-                    padding: "10px 14px",
+                    padding: "10px 12px",
                     background: "rgba(255, 255, 255, 0.03)",
                     border: "1px solid var(--border)",
                     borderRadius: "8px",
                     flexShrink: 0
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
-                    <Avatar src={admin.profilePicture} name={admin.name || admin.email} size={36} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 5, flexWrap: "wrap", minWidth: 0 }}>
-                        <span style={{ fontWeight: 600, fontSize: 13.5, whiteSpace: "nowrap" }}>
-                          {admin.name || "Administrator"}
+                  <Avatar src={admin.profilePicture} name={admin.name || admin.email} size={38} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", minWidth: 0 }}>
+                      <span style={{ fontWeight: 600, fontSize: 13.5, color: "var(--text-primary)" }}>
+                        {admin.name || "Administrator"}
+                      </span>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                        <span
+                          className="badge"
+                          style={{
+                            fontSize: 10,
+                            padding: "1px 5px",
+                            background: "rgba(59, 130, 246, 0.15)",
+                            color: "var(--primary)",
+                            fontWeight: 600,
+                            lineHeight: "14px",
+                            whiteSpace: "nowrap"
+                          }}
+                        >
+                          Admin
                         </span>
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                        {admin.year && (
                           <span
                             className="badge"
                             style={{
                               fontSize: 10,
                               padding: "1px 5px",
-                              background: "rgba(59, 130, 246, 0.15)",
-                              color: "var(--primary)",
+                              background: "rgba(168, 85, 247, 0.12)",
+                              color: "#c084fc",
+                              border: "1px solid rgba(168, 85, 247, 0.25)",
                               fontWeight: 600,
                               lineHeight: "14px",
                               whiteSpace: "nowrap"
                             }}
                           >
-                            Admin
+                            {Number(admin.year) === 5 ? "IMCA Final" : `Year ${admin.year}`}
                           </span>
-                          {admin.year && (
-                            <span
-                              className="badge"
-                              style={{
-                                fontSize: 10,
-                                padding: "1px 5px",
-                                background: "rgba(168, 85, 247, 0.12)",
-                                color: "#c084fc",
-                                border: "1px solid rgba(168, 85, 247, 0.25)",
-                                fontWeight: 600,
-                                lineHeight: "14px",
-                                whiteSpace: "nowrap"
-                              }}
-                            >
-                              {Number(admin.year) === 5 ? "IMCA Final" : `Year ${admin.year}`}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div
-                        className="text-secondary"
-                        style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginTop: 2 }}
-                        title={admin.email}
-                      >
-                        {admin.email}
+                        )}
                       </div>
                     </div>
-                  </div>
 
-                  <div style={{ textAlign: "right", flexShrink: 0, fontSize: 12 }}>
-                    {admin.sicId && (
-                      <div className="mono" style={{ fontWeight: 600, color: "var(--text-primary)" }}>
-                        {admin.sicId}
-                      </div>
-                    )}
-                    {admin.branch && (
+                    <a
+                      href={`mailto:${admin.email}`}
+                      className="text-secondary"
+                      style={{
+                        fontSize: 12,
+                        display: "block",
+                        marginTop: 2,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        textDecoration: "none"
+                      }}
+                      title={admin.email}
+                    >
+                      {admin.email}
+                    </a>
+
+                    {(admin.sicId || admin.branch) && (
                       <div
-                        className="text-secondary"
                         style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
                           fontSize: 11.5,
-                          maxWidth: 150,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap"
+                          marginTop: 3,
+                          color: "var(--text-muted)",
+                          flexWrap: "wrap"
                         }}
-                        title={admin.branch}
                       >
-                        {admin.branch}
+                        {admin.sicId && (
+                          <span className="mono" style={{ fontWeight: 600, color: "var(--text-secondary)" }}>
+                            {admin.sicId}
+                          </span>
+                        )}
+                        {admin.sicId && admin.branch && <span>•</span>}
+                        {admin.branch && (
+                          <span
+                            style={{
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap"
+                            }}
+                            title={admin.branch}
+                          >
+                            {admin.branch}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
