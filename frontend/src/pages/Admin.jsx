@@ -512,7 +512,7 @@ function AuditLogPanel() {
 
                       {entry.targetId && (
                         <Link
-                          to={`/admin/student/${entry.targetId}`}
+                          to={`/admin/students/${entry.targetId}`}
                           className="btn btn-sm btn-ghost"
                           style={{
                             fontSize: 12,

@@ -58,6 +58,7 @@ export default function App() {
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/students/:id" element={<AdminStudentDetail />} />
+            <Route path="/admin/student/:id" element={<AdminStudentDetail />} />
           </Route>
 
           <Route path="*" element={<ErrorPage404 />} />
