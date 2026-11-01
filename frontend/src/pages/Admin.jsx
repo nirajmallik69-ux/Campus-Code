@@ -16,9 +16,9 @@ import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGee
 const PAGE_SIZE = 10;
 
 const ACTION_LABELS = {
-  edit_student: "Edited a student",
-  delete_student: "Admin deleted student",
-  self_delete_account: "Student deleted account (Self)",
+  edit_student: "Edited student account",
+  delete_student: "Deleted student account",
+  self_delete_account: "Deleted account (Self)",
   sync_all: "Ran Sync All Students",
   manual_year_progression_trigger: "Manually ran year progression",
   year_promoted: "Auto-promoted to next year",
@@ -33,6 +33,25 @@ const getActorDisplayName = (entry) => {
   if (entry.actorType === "system") {
     return "System";
   }
+
+  const resolved =
+    entry.adminName ||
+    entry.actorId?.name ||
+    entry.details?.adminName ||
+    entry.details?.deletedBy ||
+    (entry.actorName && !entry.actorName.includes("@") && entry.actorName !== "Admin" ? entry.actorName : null);
+
+  if (resolved) {
+    if (resolved.includes("@")) {
+      const local = resolved.split("@")[0].replace(/[._-]/g, " ");
+      return local
+        .split(" ")
+        .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ""))
+        .join(" ");
+    }
+    return resolved;
+  }
+
   const raw = entry.actorName || "Admin";
   // If an email was previously recorded, format the local part as a human name
   if (raw.includes("@")) {
@@ -142,17 +161,18 @@ function AuditLogPanel() {
           }}
         >
           {entries.map((entry) => {
+            const actorName = getActorDisplayName(entry);
             const isDeletion =
               entry.action === "delete_student" ||
               entry.action === "self_delete_account" ||
               entry.action === "year_graduated_deleted" ||
               entry.action === "year_graduated";
-            const phone = entry.details?.phone || entry.details?.whatsappNumber;
-            const name = entry.details?.name;
-            const sicId = entry.details?.sicId;
-            const email = entry.details?.email;
-            const branch = entry.details?.branch || entry.details?.program;
-            const year = entry.details?.year || entry.details?.graduatedYear;
+            const studentName = entry.details?.studentName || entry.details?.name || (isDeletion ? "Student" : null);
+            const studentSic = entry.details?.studentSicId || entry.details?.sicId;
+            const phone = entry.details?.studentPhone || entry.details?.phone || entry.details?.whatsappNumber;
+            const email = entry.details?.studentEmail || entry.details?.email;
+            const branch = entry.details?.studentBranch || entry.details?.branch || entry.details?.program;
+            const year = entry.details?.studentYear || entry.details?.year || entry.details?.graduatedYear;
             const points = entry.details?.totalPoints;
             const rank = entry.details?.campusRank;
 
@@ -169,7 +189,7 @@ function AuditLogPanel() {
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                     <span
                       className="badge"
                       style={{
@@ -185,18 +205,20 @@ function AuditLogPanel() {
                             : entry.actorType === "system"
                             ? "var(--text-secondary)"
                             : "var(--primary)",
-                        fontWeight: 600
+                        fontWeight: 600,
+                        padding: "2px 8px"
                       }}
                     >
-                      {getActorDisplayName(entry)}
+                      {entry.actorType === "admin" ? `Admin: ${actorName}` : actorName}
                     </span>
                     <strong style={{ color: isDeletion ? "var(--danger)" : "inherit" }}>
                       {ACTION_LABELS[entry.action] || entry.action}
                     </strong>
-                    {(name || sicId) && (
-                      <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>
-                        : {name ? <span>{name}</span> : null}
-                        {sicId ? <span className="text-secondary mono" style={{ marginLeft: 6 }}>({sicId})</span> : null}
+                    {(studentName || studentSic) && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text-primary)" }}>
+                        —
+                        <span style={{ fontWeight: 600 }}>{studentName || "Student"}</span>
+                        {studentSic && <span className="text-secondary mono" style={{ fontSize: 12.5 }}>({studentSic})</span>}
                       </span>
                     )}
                   </div>
@@ -217,18 +239,18 @@ function AuditLogPanel() {
                       fontSize: 12.5,
                       display: "flex",
                       flexDirection: "column",
-                      gap: 4
+                      gap: 6
                     }}
                   >
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
-                      {name && (
+                      <span>
+                        <strong style={{ color: "var(--text-secondary)" }}>Deleted Student:</strong>{" "}
+                        <strong style={{ color: "var(--text-primary)" }}>{studentName || "Student"}</strong>
+                      </span>
+                      {studentSic && (
                         <span>
-                          <strong>Student:</strong> {name}
-                        </span>
-                      )}
-                      {sicId && (
-                        <span>
-                          <strong>SIC ID:</strong> <span className="mono">{sicId}</span>
+                          <strong style={{ color: "var(--text-secondary)" }}>Student SIC:</strong>{" "}
+                          <span className="mono">{studentSic}</span>
                         </span>
                       )}
                       {phone ? (
@@ -283,15 +305,25 @@ function AuditLogPanel() {
                       )}
                     </div>
 
-                    {(year || branch || points != null || rank != null || entry.details?.deletedBy) && (
-                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, color: "var(--text-secondary)", fontSize: 12 }}>
-                        {year && <span>Year {year}</span>}
-                        {branch && <span>{branch}</span>}
-                        {points != null && <span>Points: {points}</span>}
-                        {rank != null && <span>Rank #{rank}</span>}
-                        {entry.details?.deletedBy && <span>By Admin: {entry.details.deletedBy}</span>}
-                      </div>
-                    )}
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, color: "var(--text-secondary)", fontSize: 12 }}>
+                      {branch && (
+                        <span>
+                          <strong style={{ color: "var(--text-secondary)" }}>Branch:</strong> {branch}
+                        </span>
+                      )}
+                      {year && (
+                        <span>
+                          <strong style={{ color: "var(--text-secondary)" }}>Academic Year:</strong> Year {year}
+                        </span>
+                      )}
+                      {points != null && <span>Points: {points}</span>}
+                      {rank != null && <span>Rank #{rank}</span>}
+                      {entry.actorType === "admin" && (
+                        <span style={{ color: "var(--primary)", fontWeight: 500 }}>
+                          Deleted by Admin: {actorName}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

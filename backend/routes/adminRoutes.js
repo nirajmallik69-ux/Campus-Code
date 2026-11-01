@@ -616,13 +616,26 @@ router.delete(
             });
         }
 
+        let adminName = req.user.name;
+        if (!adminName || adminName === "Admin") {
+            const adminDoc = await User.findById(req.user.userId).select("name email").lean();
+            if (adminDoc?.name) adminName = adminDoc.name;
+        }
+        if (!adminName) adminName = "Admin";
+
         const snapshotDetails = {
+            studentName: user.name || "Unknown",
             name: user.name || "Unknown",
+            studentSicId: user.sicId,
+            sicId: user.sicId,
+            studentPhone: user.whatsappNumber || null,
             phone: user.whatsappNumber || null,
             whatsappNumber: user.whatsappNumber || null,
+            studentEmail: user.email,
             email: user.email,
-            sicId: user.sicId,
+            studentYear: user.year,
             year: user.year,
+            studentBranch: user.branch,
             branch: user.branch,
             totalPoints: user.totalPoints || 0,
             campusRank: user.campusRank || null,
@@ -634,7 +647,8 @@ router.delete(
                 geeksforgeeks: user.geeksforgeeksUsername || null
             },
             deletedAt: new Date(),
-            deletedBy: req.user.name || "Admin"
+            adminName: adminName,
+            deletedBy: adminName
         };
 
         await permanentlyDeleteStudent(user);
@@ -642,7 +656,7 @@ router.delete(
         await AuditLog.create({
             actorType: "admin",
             actorId: req.user.userId,
-            actorName: req.user.name || "Admin",
+            actorName: adminName,
             action: "delete_student",
             targetType: "User",
             targetId: user._id,
@@ -796,14 +810,49 @@ router.get(
 
         const skip = (page - 1) * limit;
 
-        const [entries, total] = await Promise.all([
+        const [rawEntries, total] = await Promise.all([
             AuditLog.find(query)
+                .populate("actorId", "name email")
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
                 .lean(),
             AuditLog.countDocuments(query)
         ]);
+
+        // Resolve admin users so even older/unpopulated logs display the actual admin's name
+        const adminUsers = await User.find({ role: "admin" }).select("_id name email").lean();
+        const adminMap = new Map();
+        adminUsers.forEach((a) => {
+            if (a._id) adminMap.set(String(a._id), a.name || a.email);
+            if (a.email) adminMap.set(a.email.toLowerCase(), a.name || a.email);
+        });
+
+        const entries = rawEntries.map((entry) => {
+            if (entry.actorType === "admin") {
+                let resolvedAdmin =
+                    entry.actorId?.name ||
+                    entry.details?.adminName ||
+                    entry.details?.deletedBy;
+
+                if (!resolvedAdmin || resolvedAdmin === "Admin" || (typeof resolvedAdmin === "string" && resolvedAdmin.includes("@"))) {
+                    const idKey = entry.actorId?._id ? String(entry.actorId._id) : String(entry.actorId || "");
+                    const emailKey = (entry.actorId?.email || entry.actorName || "").toLowerCase();
+                    resolvedAdmin = adminMap.get(idKey) || adminMap.get(emailKey) || (adminUsers.length > 0 ? adminUsers[0].name : null) || resolvedAdmin;
+                }
+
+                if (resolvedAdmin && typeof resolvedAdmin === "string" && resolvedAdmin.includes("@")) {
+                    const local = resolvedAdmin.split("@")[0].replace(/[._-]/g, " ");
+                    resolvedAdmin = local
+                        .split(" ")
+                        .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ""))
+                        .join(" ");
+                }
+
+                entry.adminName = resolvedAdmin || "Admin";
+            }
+            return entry;
+        });
 
         return res.json({
             page,
