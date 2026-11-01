@@ -61,39 +61,27 @@ const auditLogSchema = new mongoose.Schema(
     }
 );
 
-const CRITICAL_ACTIONS = [
-    "delete_student",
-    "self_delete_account",
-    "year_graduated_deleted",
-    "year_graduated"
-];
-
-// Deletion logs containing student contact information are NEVER pruned.
-// Only routine, high-frequency actions (syncs, minor edits, triggers) are capped.
-auditLogSchema.statics.pruneOldLogs = async function (maxRoutineLogs = 200) {
+// Hard limit: collection never exceeds 50 documents in MongoDB.
+// Permanently removes all records beyond the 50 newest entries to keep free-tier storage minimal.
+auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 50) {
     try {
-        const routineLogsToKeep = await this.find({
-            action: { $nin: CRITICAL_ACTIONS }
-        })
+        const logsToKeep = await this.find({})
             .sort({ createdAt: -1 })
-            .limit(maxRoutineLogs)
+            .limit(maxKeep)
             .select("_id");
 
-        if (routineLogsToKeep.length >= maxRoutineLogs) {
-            const keepIds = routineLogsToKeep.map((doc) => doc._id);
-            await this.deleteMany({
-                _id: { $nin: keepIds },
-                action: { $nin: CRITICAL_ACTIONS }
-            });
+        if (logsToKeep.length >= maxKeep) {
+            const keepIds = logsToKeep.map((doc) => doc._id);
+            await this.deleteMany({ _id: { $nin: keepIds } });
         }
     } catch (err) {
-        console.error("[AuditLog] Failed to prune routine audit logs:", err.message);
+        console.error("[AuditLog] Failed to prune audit logs:", err.message);
     }
 };
 
-// Prune routine logs on every new log creation
+// Automatically prune on every new log creation
 auditLogSchema.post("save", function () {
-    this.constructor.pruneOldLogs(200).catch(() => {});
+    this.constructor.pruneOldLogs(50).catch(() => {});
 });
 
 module.exports = mongoose.model("AuditLog", auditLogSchema);

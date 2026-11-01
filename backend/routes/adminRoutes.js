@@ -775,8 +775,8 @@ router.post(
 router.get(
     "/audit-log",
     asyncHandler(async (req, res) => {
-        // Prune routine logs to keep database lean, never pruning deletion logs
-        await AuditLog.pruneOldLogs(200);
+        // Strictly enforce 50-entry ceiling in MongoDB, deleting older records permanently
+        await AuditLog.pruneOldLogs(50);
 
         const page = Math.max(1, Number(req.query.page) || 1);
         const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 20));
