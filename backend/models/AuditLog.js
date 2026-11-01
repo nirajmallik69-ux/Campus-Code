@@ -14,7 +14,7 @@ const auditLogSchema = new mongoose.Schema(
     {
         actorType: {
             type: String,
-            enum: ["admin", "system"],
+            enum: ["admin", "system", "student"],
             required: true
         },
 
@@ -61,8 +61,8 @@ const auditLogSchema = new mongoose.Schema(
     }
 );
 
-// Automatically prune older audit logs to retain only the newest N (default: 10)
-auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 10) {
+// Automatically prune older audit logs to retain only the newest N (default: 50)
+auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 50) {
     try {
         const logsToKeep = await this.find({})
             .sort({ createdAt: -1 })
@@ -80,7 +80,7 @@ auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 10) {
 
 // Prune on every new log creation
 auditLogSchema.post("save", function () {
-    this.constructor.pruneOldLogs(10).catch(() => {});
+    this.constructor.pruneOldLogs(50).catch(() => {});
 });
 
 module.exports = mongoose.model("AuditLog", auditLogSchema);

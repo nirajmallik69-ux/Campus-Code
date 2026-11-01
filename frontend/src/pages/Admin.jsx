@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle } from "lucide-react";
+import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, Phone, Mail } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
@@ -17,11 +17,13 @@ const PAGE_SIZE = 10;
 
 const ACTION_LABELS = {
   edit_student: "Edited a student",
-  delete_student: "Deleted a student",
+  delete_student: "Admin deleted student",
+  self_delete_account: "Student deleted account (Self)",
   sync_all: "Ran Sync All Students",
   manual_year_progression_trigger: "Manually ran year progression",
   year_promoted: "Auto-promoted to next year",
-  year_graduated_deleted: "Auto-removed (graduated)"
+  year_graduated_deleted: "Auto-removed (graduated)",
+  year_graduated: "Auto-removed (graduated)"
 };
 
 function AuditLogPanel() {
@@ -31,7 +33,7 @@ function AuditLogPanel() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const data = await adminApi.auditLog({ page: 1, limit: 10 });
+      const data = await adminApi.auditLog({ page: 1, limit: 20 });
       setEntries(data.entries);
     } catch (err) {
       setError(friendlyErrorMessage(err, "Unable to load recent activity."));
@@ -60,36 +62,163 @@ function AuditLogPanel() {
       ) : entries.length === 0 ? (
         <p className="text-secondary" style={{ fontSize: 13.5 }}>No activity recorded yet.</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {entries.map((entry) => (
-            <div
-              key={entry._id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 12,
-                paddingBottom: 10,
-                borderBottom: "1px solid var(--border)",
-                fontSize: 13.5
-              }}
-            >
-              <div>
-                <span className="badge" style={{ marginRight: 8 }}>
-                  {entry.actorType === "system" ? "System" : entry.actorName || "Admin"}
-                </span>
-                {ACTION_LABELS[entry.action] || entry.action}
-                {entry.details?.sicId && (
-                  <span className="text-secondary"> · {entry.details.sicId}</span>
-                )}
-                {entry.details?.name && !entry.details?.sicId && (
-                  <span className="text-secondary"> · {entry.details.name}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {entries.map((entry) => {
+            const isDeletion =
+              entry.action === "delete_student" ||
+              entry.action === "self_delete_account" ||
+              entry.action === "year_graduated_deleted" ||
+              entry.action === "year_graduated";
+            const phone = entry.details?.phone || entry.details?.whatsappNumber;
+            const name = entry.details?.name;
+            const sicId = entry.details?.sicId;
+            const email = entry.details?.email;
+            const branch = entry.details?.branch || entry.details?.program;
+            const year = entry.details?.year || entry.details?.graduatedYear;
+            const points = entry.details?.totalPoints;
+            const rank = entry.details?.campusRank;
+
+            return (
+              <div
+                key={entry._id}
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                  paddingBottom: 12,
+                  borderBottom: "1px solid var(--border)",
+                  fontSize: 13.5
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
+                    <span
+                      className="badge"
+                      style={{
+                        backgroundColor:
+                          entry.actorType === "student" || entry.action === "self_delete_account"
+                            ? "rgba(239, 68, 68, 0.12)"
+                            : entry.actorType === "system"
+                            ? "var(--badge-bg)"
+                            : "rgba(59, 130, 246, 0.12)",
+                        color:
+                          entry.actorType === "student" || entry.action === "self_delete_account"
+                            ? "var(--danger)"
+                            : entry.actorType === "system"
+                            ? "var(--text-secondary)"
+                            : "var(--primary)",
+                        fontWeight: 600
+                      }}
+                    >
+                      {entry.actorType === "student" || entry.action === "self_delete_account"
+                        ? "Student"
+                        : entry.actorType === "system"
+                        ? "System"
+                        : entry.actorName || "Admin"}
+                    </span>
+                    <strong style={{ color: isDeletion ? "var(--danger)" : "inherit" }}>
+                      {ACTION_LABELS[entry.action] || entry.action}
+                    </strong>
+                    {sicId && <span className="text-secondary mono">· {sicId}</span>}
+                    {name && <span className="text-secondary">· {name}</span>}
+                  </div>
+                  <span className="text-secondary" style={{ whiteSpace: "nowrap", fontSize: 12.5 }}>
+                    {formatRelativeTime(entry.createdAt)}
+                  </span>
+                </div>
+
+                {/* Contact and academic details card for deletion events */}
+                {isDeletion && (
+                  <div
+                    style={{
+                      background: "rgba(255, 255, 255, 0.03)",
+                      border: "1px solid rgba(239, 68, 68, 0.2)",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      marginTop: 4,
+                      fontSize: 12.5,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4
+                    }}
+                  >
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
+                      {name && (
+                        <span>
+                          <strong>Name:</strong> {name}
+                        </span>
+                      )}
+                      {sicId && (
+                        <span>
+                          <strong>SIC:</strong> <span className="mono">{sicId}</span>
+                        </span>
+                      )}
+                      {phone ? (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <Phone size={13} style={{ color: "var(--emerald, #10b981)" }} />
+                          <strong>Phone:</strong>
+                          <a
+                            href={`tel:${phone}`}
+                            style={{ color: "var(--primary)", textDecoration: "underline" }}
+                            title="Call student"
+                          >
+                            {phone}
+                          </a>
+                          <a
+                            href={`https://wa.me/${phone.replace(/[^0-9]/g, "")}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              marginLeft: 4,
+                              color: "#25D366",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 2,
+                              fontSize: 11.5,
+                              textDecoration: "none",
+                              border: "1px solid rgba(37, 211, 102, 0.3)",
+                              padding: "1px 6px",
+                              borderRadius: 4
+                            }}
+                            title="Chat on WhatsApp"
+                          >
+                            WhatsApp
+                          </a>
+                        </span>
+                      ) : (
+                        <span className="text-secondary">
+                          <Phone size={13} style={{ verticalAlign: "middle", marginRight: 4 }} />
+                          Phone: Not provided
+                        </span>
+                      )}
+                      {email && (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                          <Mail size={13} />
+                          <strong>Email:</strong>
+                          <a
+                            href={`mailto:${email}`}
+                            style={{ color: "var(--primary)", textDecoration: "underline" }}
+                          >
+                            {email}
+                          </a>
+                        </span>
+                      )}
+                    </div>
+
+                    {(year || branch || points != null || rank != null || entry.details?.deletedBy) && (
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, color: "var(--text-secondary)", fontSize: 12 }}>
+                        {year && <span>Year {year}</span>}
+                        {branch && <span>{branch}</span>}
+                        {points != null && <span>Points: {points}</span>}
+                        {rank != null && <span>Rank #{rank}</span>}
+                        {entry.details?.deletedBy && <span>By: {entry.details.deletedBy}</span>}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-              <span className="text-secondary" style={{ whiteSpace: "nowrap" }}>
-                {formatRelativeTime(entry.createdAt)}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -665,9 +665,24 @@ router.delete(
         }
 
         const userDetails = {
-            name: user.name,
+            name: user.name || "Unknown",
+            phone: user.whatsappNumber || null,
+            whatsappNumber: user.whatsappNumber || null,
+            email: user.email,
             sicId: user.sicId,
-            email: user.email
+            year: user.year,
+            branch: user.branch,
+            totalPoints: user.totalPoints || 0,
+            campusRank: user.campusRank || null,
+            handles: {
+                leetcode: user.leetcodeUsername || null,
+                codeforces: user.codeforcesUsername || null,
+                hackerrank: user.hackerrankUsername || null,
+                codechef: user.codechefUsername || null,
+                geeksforgeeks: user.geeksforgeeksUsername || null
+            },
+            deletedAt: new Date(),
+            deletedBy: "Student (Self-deletion)"
         };
 
         await permanentlyDeleteStudent(user);
@@ -675,7 +690,8 @@ router.delete(
         // Record audit log for tracking
         try {
             await AuditLog.create({
-                actorType: "system",
+                actorType: "student",
+                actorId: user._id,
                 actorName: user.name || user.email,
                 action: "self_delete_account",
                 targetType: "User",

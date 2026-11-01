@@ -616,6 +616,27 @@ router.delete(
             });
         }
 
+        const snapshotDetails = {
+            name: user.name || "Unknown",
+            phone: user.whatsappNumber || null,
+            whatsappNumber: user.whatsappNumber || null,
+            email: user.email,
+            sicId: user.sicId,
+            year: user.year,
+            branch: user.branch,
+            totalPoints: user.totalPoints || 0,
+            campusRank: user.campusRank || null,
+            handles: {
+                leetcode: user.leetcodeUsername || null,
+                codeforces: user.codeforcesUsername || null,
+                hackerrank: user.hackerrankUsername || null,
+                codechef: user.codechefUsername || null,
+                geeksforgeeks: user.geeksforgeeksUsername || null
+            },
+            deletedAt: new Date(),
+            deletedBy: `Admin: ${req.user.name || req.user.email} (${req.user.userId})`
+        };
+
         await permanentlyDeleteStudent(user);
 
         await AuditLog.create({
@@ -625,7 +646,7 @@ router.delete(
             action: "delete_student",
             targetType: "User",
             targetId: user._id,
-            details: { name: user.name, sicId: user.sicId, email: user.email }
+            details: snapshotDetails
         });
 
         return res.json({
@@ -754,14 +775,15 @@ router.post(
 router.get(
     "/audit-log",
     asyncHandler(async (req, res) => {
-        // Automatically prune collection to retain only the latest 10 logs in database
-        await AuditLog.pruneOldLogs(10);
+        // Automatically prune collection to retain only the latest 50 logs in database
+        await AuditLog.pruneOldLogs(50);
 
-        const limit = 10;
+        const limit = Math.max(1, Math.min(50, Number(req.query.limit) || 20));
         const [entries, total] = await Promise.all([
             AuditLog.find({})
                 .sort({ createdAt: -1 })
-                .limit(limit),
+                .limit(limit)
+                .lean(),
             AuditLog.countDocuments({})
         ]);
 
@@ -769,7 +791,7 @@ router.get(
             page: 1,
             limit,
             total,
-            totalPages: 1,
+            totalPages: Math.ceil(total / limit),
             entries
         });
     })

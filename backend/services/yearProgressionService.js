@@ -173,15 +173,21 @@ const runYearProgression = async ({ force = false } = {}) => {
                 await AuditLog.create({
                     actorType: "system",
                     actorName: "System",
-                    action: "year_graduated",
+                    action: "year_graduated_deleted",
                     targetType: "User",
                     targetId: user._id,
                     details: {
                         name: user.name,
                         sicId: user.sicId,
                         email: user.email,
+                        phone: user.whatsappNumber || null,
+                        whatsappNumber: user.whatsappNumber || null,
+                        branch: user.branch,
                         program: progName,
-                        graduatedYear: user.year
+                        graduatedYear: user.year,
+                        totalPoints: user.totalPoints || 0,
+                        campusRank: user.campusRank || null,
+                        deletedAt: new Date()
                     }
                 });
             } catch (err) {
