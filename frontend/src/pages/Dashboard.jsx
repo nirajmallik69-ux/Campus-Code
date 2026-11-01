@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2, Trash2, AlertTriangle, HelpCircle, Shield, X, Mail } from "lucide-react";
+import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2, Trash2, AlertTriangle, HelpCircle, Shield, Mail } from "lucide-react";
 import { studentApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";
@@ -417,14 +417,6 @@ export default function Dashboard() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => setAdminsModalOpen(false)}
-              className="btn btn-ghost btn-sm"
-              style={{ padding: "4px 8px", height: "auto" }}
-              aria-label="Close"
-            >
-              <X size={16} />
-            </button>
           </div>
 
           {adminsLoading ? (
@@ -436,7 +428,7 @@ export default function Dashboard() {
           ) : (
             <div
               style={{
-                maxHeight: "min(360px, 55vh)",
+                maxHeight: "285px",
                 overflowY: "auto",
                 overscrollBehavior: "contain",
                 display: "flex",

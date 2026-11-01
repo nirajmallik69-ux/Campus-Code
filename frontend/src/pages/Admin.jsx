@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, Phone, Mail, Shield, X } from "lucide-react";
+import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, Phone, Mail, Shield } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
@@ -890,14 +890,6 @@ export default function Admin() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => setAdminsModalOpen(false)}
-              className="btn btn-ghost btn-sm"
-              style={{ padding: "4px 8px", height: "auto" }}
-              aria-label="Close"
-            >
-              <X size={16} />
-            </button>
           </div>
 
           {adminsLoading ? (
@@ -909,7 +901,7 @@ export default function Admin() {
           ) : (
             <div
               style={{
-                maxHeight: "min(360px, 55vh)",
+                maxHeight: "285px",
                 overflowY: "auto",
                 overscrollBehavior: "contain",
                 display: "flex",
