@@ -122,7 +122,13 @@ function AuditLogPanel() {
           <div style={{ display: "inline-flex", background: "var(--badge-bg)", borderRadius: 6, padding: 2, maxWidth: "100%" }}>
             <button
               className={`btn btn-sm ${filterType === "all" ? "btn-primary" : "btn-ghost"}`}
-              style={{ fontSize: 12, padding: "4px 10px", height: "auto" }}
+              style={{
+                fontSize: 12,
+                padding: "4px 12px",
+                height: "auto",
+                color: filterType === "all" ? "#ffffff" : "var(--text-secondary)",
+                fontWeight: filterType === "all" ? 600 : 500
+              }}
               onClick={() => handleFilterChange("all")}
             >
               All Activity
@@ -131,9 +137,10 @@ function AuditLogPanel() {
               className={`btn btn-sm ${filterType === "deletions" ? "btn-primary" : "btn-ghost"}`}
               style={{
                 fontSize: 12,
-                padding: "4px 10px",
+                padding: "4px 12px",
                 height: "auto",
-                color: filterType === "deletions" ? "inherit" : "var(--danger)"
+                color: filterType === "deletions" ? "#ffffff" : "var(--danger)",
+                fontWeight: filterType === "deletions" ? 600 : 500
               }}
               onClick={() => handleFilterChange("deletions")}
             >
