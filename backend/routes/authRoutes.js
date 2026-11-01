@@ -770,35 +770,35 @@ router.patch(
         if (user.leetcodeUsername && req.body?.leetcodeUsername !== undefined && req.body.leetcodeUsername !== user.leetcodeUsername) {
             return res.status(403).json({
                 message:
-                    "Your LeetCode username is locked. Please contact an admin via the About page to change it."
+                    "Your LeetCode username is locked. Please contact an admin via the Dashboard page to change it."
             });
         }
 
         if (user.codeforcesUsername && req.body?.codeforcesUsername !== undefined && req.body.codeforcesUsername !== user.codeforcesUsername) {
             return res.status(403).json({
                 message:
-                    "Your Codeforces username is locked. Please contact an admin via the About page to change it."
+                    "Your Codeforces username is locked. Please contact an admin via the Dashboard page to change it."
             });
         }
 
         if (user.hackerrankUsername && req.body?.hackerrankUsername !== undefined && req.body.hackerrankUsername !== user.hackerrankUsername) {
             return res.status(403).json({
                 message:
-                    "Your HackerRank username is locked. Please contact an admin via the About page to change it."
+                    "Your HackerRank username is locked. Please contact an admin via the Dashboard page to change it."
             });
         }
 
         if (user.codechefUsername && req.body?.codechefUsername !== undefined && req.body.codechefUsername !== user.codechefUsername) {
             return res.status(403).json({
                 message:
-                    "Your CodeChef username is locked. Please contact an admin via the About page to change it."
+                    "Your CodeChef username is locked. Please contact an admin via the Dashboard page to change it."
             });
         }
 
         if (user.geeksforgeeksUsername && req.body?.geeksforgeeksUsername !== undefined && req.body.geeksforgeeksUsername !== user.geeksforgeeksUsername) {
             return res.status(403).json({
                 message:
-                    "Your GeeksforGeeks username is locked. Please contact an admin via the About page to change it."
+                    "Your GeeksforGeeks username is locked. Please contact an admin via the Dashboard page to change it."
             });
         }
 

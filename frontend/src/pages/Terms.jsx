@@ -200,8 +200,8 @@ export default function Terms() {
       <Section title="11. Contact, corrections, and admin requests">
         <p>
           If you notice an error in your academic year, need to correct a locked username, or wish to request early account closure, please reach out to the development team or campus administrators via the details provided on the{" "}
-          <Link to="/about" style={{ color: "var(--accent)", fontWeight: 600 }}>
-            About page
+          <Link to="/dashboard" style={{ color: "var(--accent)", fontWeight: 600 }}>
+            Dashboard page
           </Link>
           .
         </p>

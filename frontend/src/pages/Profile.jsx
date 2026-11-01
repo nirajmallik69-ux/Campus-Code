@@ -13,7 +13,7 @@ import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 
 const CONTACT_ADMIN_MESSAGE =
-  "This can't be changed here. Please contact an admin via the About page to make this change.";
+  "This can't be changed here. Please contact an admin via the Dashboard page to make this change.";
 
 export default function Profile() {
   const { user, updateProfile, refreshUser } = useAuth();
