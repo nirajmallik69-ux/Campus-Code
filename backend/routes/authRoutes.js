@@ -456,7 +456,8 @@ router.post(
         const accessToken = jwt.sign(
             {
                 userId: user._id,
-                email: user.email
+                email: user.email,
+                name: user.name || "Admin"
             },
             process.env.JWT_SECRET,
             {
@@ -1050,18 +1051,15 @@ router.post(
 
 
         const accessToken = jwt.sign(
-
             {
                 userId: user._id,
-                email: user.email
+                email: user.email,
+                name: user.name || "Admin"
             },
-
             process.env.JWT_SECRET,
-
             {
                 expiresIn: "15m"
             }
-
         );
 
 

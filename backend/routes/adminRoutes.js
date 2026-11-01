@@ -572,11 +572,11 @@ router.patch(
         await AuditLog.create({
             actorType: "admin",
             actorId: req.user.userId,
-            actorName: req.user.name || req.user.email,
+            actorName: req.user.name || "Admin",
             action: "edit_student",
             targetType: "User",
             targetId: user._id,
-            details: { sicId: user.sicId, changes }
+            details: { name: user.name, sicId: user.sicId, changes }
         });
 
         return res.json({
@@ -634,7 +634,7 @@ router.delete(
                 geeksforgeeks: user.geeksforgeeksUsername || null
             },
             deletedAt: new Date(),
-            deletedBy: `Admin: ${req.user.name || req.user.email} (${req.user.userId})`
+            deletedBy: req.user.name || "Admin"
         };
 
         await permanentlyDeleteStudent(user);
@@ -642,7 +642,7 @@ router.delete(
         await AuditLog.create({
             actorType: "admin",
             actorId: req.user.userId,
-            actorName: req.user.name || req.user.email,
+            actorName: req.user.name || "Admin",
             action: "delete_student",
             targetType: "User",
             targetId: user._id,
@@ -749,7 +749,7 @@ router.post(
         await AuditLog.create({
             actorType: "admin",
             actorId: req.user.userId,
-            actorName: req.user.name || req.user.email,
+            actorName: req.user.name || "Admin",
             action: "manual_year_progression_trigger",
             details: { promoted, removed, skipped, reason, academicYear }
         });

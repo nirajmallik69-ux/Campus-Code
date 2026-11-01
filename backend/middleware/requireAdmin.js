@@ -23,7 +23,7 @@ const requireAdmin = asyncHandler(async (req, res, next) => {
         });
     }
 
-    const user = await User.findById(req.user.userId).select("role");
+    const user = await User.findById(req.user.userId).select("role name email");
 
     if (!user) {
         return res.status(401).json({
@@ -37,9 +37,9 @@ const requireAdmin = asyncHandler(async (req, res, next) => {
         });
     }
 
-    // Attach the trusted role so downstream handlers don't need
-    // to re-query if they want it.
+    // Attach the trusted role and admin name so downstream audit logs record the admin's name
     req.user.role = user.role;
+    req.user.name = user.name || "Admin";
 
     next();
 });

@@ -26,6 +26,25 @@ const ACTION_LABELS = {
   year_graduated: "Auto-removed (graduated)"
 };
 
+const getActorDisplayName = (entry) => {
+  if (entry.actorType === "student" || entry.action === "self_delete_account") {
+    return "Student";
+  }
+  if (entry.actorType === "system") {
+    return "System";
+  }
+  const raw = entry.actorName || "Admin";
+  // If an email was previously recorded, format the local part as a human name
+  if (raw.includes("@")) {
+    const local = raw.split("@")[0].replace(/[._-]/g, " ");
+    return local
+      .split(" ")
+      .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ""))
+      .join(" ");
+  }
+  return raw;
+};
+
 function AuditLogPanel() {
   const [entries, setEntries] = useState(null);
   const [total, setTotal] = useState(0);
@@ -112,7 +131,16 @@ function AuditLogPanel() {
           {filterType === "deletions" ? "No deleted student accounts recorded." : "No activity recorded yet."}
         </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+            maxHeight: 340,
+            overflowY: "auto",
+            paddingRight: 6
+          }}
+        >
           {entries.map((entry) => {
             const isDeletion =
               entry.action === "delete_student" ||
@@ -160,17 +188,17 @@ function AuditLogPanel() {
                         fontWeight: 600
                       }}
                     >
-                      {entry.actorType === "student" || entry.action === "self_delete_account"
-                        ? "Student"
-                        : entry.actorType === "system"
-                        ? "System"
-                        : entry.actorName || "Admin"}
+                      {getActorDisplayName(entry)}
                     </span>
                     <strong style={{ color: isDeletion ? "var(--danger)" : "inherit" }}>
                       {ACTION_LABELS[entry.action] || entry.action}
                     </strong>
-                    {sicId && <span className="text-secondary mono">· {sicId}</span>}
-                    {name && <span className="text-secondary">· {name}</span>}
+                    {(name || sicId) && (
+                      <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>
+                        : {name ? <span>{name}</span> : null}
+                        {sicId ? <span className="text-secondary mono" style={{ marginLeft: 6 }}>({sicId})</span> : null}
+                      </span>
+                    )}
                   </div>
                   <span className="text-secondary" style={{ whiteSpace: "nowrap", fontSize: 12.5 }}>
                     {formatRelativeTime(entry.createdAt)}
@@ -195,12 +223,12 @@ function AuditLogPanel() {
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
                       {name && (
                         <span>
-                          <strong>Name:</strong> {name}
+                          <strong>Student:</strong> {name}
                         </span>
                       )}
                       {sicId && (
                         <span>
-                          <strong>SIC:</strong> <span className="mono">{sicId}</span>
+                          <strong>SIC ID:</strong> <span className="mono">{sicId}</span>
                         </span>
                       )}
                       {phone ? (
@@ -261,7 +289,7 @@ function AuditLogPanel() {
                         {branch && <span>{branch}</span>}
                         {points != null && <span>Points: {points}</span>}
                         {rank != null && <span>Rank #{rank}</span>}
-                        {entry.details?.deletedBy && <span>By: {entry.details.deletedBy}</span>}
+                        {entry.details?.deletedBy && <span>By Admin: {entry.details.deletedBy}</span>}
                       </div>
                     )}
                   </div>
