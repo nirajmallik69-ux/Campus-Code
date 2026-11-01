@@ -146,6 +146,27 @@ router.get(
 
 
 // ======================================================
+// GET /api/admin/admins
+// Returns the list of all platform administrators.
+// Admin-only (protected by router-level requireAdmin).
+// ======================================================
+router.get(
+    "/admins",
+    asyncHandler(async (req, res) => {
+        const admins = await User.find({ role: "admin" })
+            .select("name email sicId branch year profilePicture createdAt")
+            .sort({ createdAt: 1 })
+            .lean();
+
+        return res.json({
+            count: admins.length,
+            admins
+        });
+    })
+);
+
+
+// ======================================================
 // GET /api/admin/students
 // Search / filter / paginate. Never loads the full
 // collection into memory - filtering happens in MongoDB.

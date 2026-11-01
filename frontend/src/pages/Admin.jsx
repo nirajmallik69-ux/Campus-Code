@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, Phone, Mail } from "lucide-react";
+import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, Phone, Mail, Shield, X } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
@@ -398,6 +398,24 @@ export default function Admin() {
   const [syncFailures, setSyncFailures] = useState([]);
   const [syncFailuresOpen, setSyncFailuresOpen] = useState(false);
 
+  const [adminsModalOpen, setAdminsModalOpen] = useState(false);
+  const [adminsList, setAdminsList] = useState(null);
+  const [adminsLoading, setAdminsLoading] = useState(false);
+  const [adminsError, setAdminsError] = useState(null);
+
+  const loadAdmins = useCallback(async () => {
+    setAdminsLoading(true);
+    setAdminsError(null);
+    try {
+      const data = await adminApi.listAdmins();
+      setAdminsList(data.admins || []);
+    } catch (err) {
+      setAdminsError(friendlyErrorMessage(err, "Unable to load administrators."));
+    } finally {
+      setAdminsLoading(false);
+    }
+  }, []);
+
   const loadStats = useCallback(async () => {
     setStatsLoading(true);
     setStatsError(null);
@@ -434,6 +452,10 @@ export default function Admin() {
   useEffect(() => {
     loadList();
   }, [loadList]);
+
+  useEffect(() => {
+    loadAdmins();
+  }, [loadAdmins]);
 
   // Debounce free-text search so we don't hit the API on every keystroke.
   useEffect(() => {
@@ -526,6 +548,12 @@ export default function Admin() {
               <AlertTriangle size={16} /> Failures ({syncFailures.length})
             </Button>
           )}
+          <Button
+            variant="secondary"
+            onClick={() => setAdminsModalOpen(true)}
+          >
+            <Shield size={16} /> Admins {adminsList ? `(${adminsList.length})` : ""}
+          </Button>
           <Button variant="primary" onClick={() => setSyncAllOpen(true)} disabled={syncAllRunning}>
             <RefreshCw size={16} /> Sync All Students
           </Button>
@@ -823,6 +851,136 @@ export default function Admin() {
 
           <div className="modal-actions" style={{ justifyContent: "flex-end" }}>
             <Button variant="secondary" onClick={() => setSyncFailuresOpen(false)}>
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={adminsModalOpen} onClose={() => setAdminsModalOpen(false)}>
+        <div className="confirm-dialog-content" style={{ maxWidth: 540, width: "100%", textAlign: "left" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: "50%",
+                  background: "rgba(59, 130, 246, 0.15)",
+                  color: "var(--primary)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0
+                }}
+              >
+                <Shield size={20} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 18 }}>Platform Administrators</h3>
+                <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
+                  Users with full platform administrative privileges.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setAdminsModalOpen(false)}
+              className="btn btn-ghost btn-sm"
+              style={{ padding: "4px 8px", height: "auto" }}
+              aria-label="Close"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          {adminsLoading ? (
+            <div style={{ padding: "32px 0", textAlign: "center" }}>
+              <span className="spinner" />
+            </div>
+          ) : adminsError ? (
+            <p style={{ color: "var(--danger)", fontSize: 13 }}>{adminsError}</p>
+          ) : (
+            <div
+              style={{
+                maxHeight: "360px",
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+                margin: "12px 0 16px",
+                paddingRight: 4
+              }}
+            >
+              {(adminsList || []).map((admin) => (
+                <div
+                  key={admin._id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "10px 14px",
+                    background: "rgba(255, 255, 255, 0.03)",
+                    border: "1px solid var(--border)",
+                    borderRadius: "8px"
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                    <Avatar src={admin.profilePicture} name={admin.name || admin.email} size={36} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <span style={{ fontWeight: 600, fontSize: 14 }}>{admin.name || "Administrator"}</span>
+                        <span
+                          className="badge"
+                          style={{
+                            fontSize: 10.5,
+                            padding: "1px 6px",
+                            background: "rgba(59, 130, 246, 0.15)",
+                            color: "var(--primary)",
+                            fontWeight: 600
+                          }}
+                        >
+                          Admin
+                        </span>
+                      </div>
+                      <div
+                        className="text-secondary"
+                        style={{ fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {admin.email}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: "right", flexShrink: 0, fontSize: 12 }}>
+                    {admin.sicId && (
+                      <div className="mono" style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                        {admin.sicId}
+                      </div>
+                    )}
+                    {admin.branch && (
+                      <div
+                        className="text-secondary"
+                        style={{
+                          fontSize: 11.5,
+                          maxWidth: 150,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap"
+                        }}
+                        title={admin.branch}
+                      >
+                        {admin.branch}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="modal-actions" style={{ justifyContent: "flex-end" }}>
+            <Button variant="secondary" onClick={() => setAdminsModalOpen(false)}>
               Close
             </Button>
           </div>

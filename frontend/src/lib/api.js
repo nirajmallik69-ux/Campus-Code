@@ -239,6 +239,8 @@ export const studentApi = {
 export const adminApi = {
   stats: () => request("/admin/stats"),
 
+  listAdmins: () => request("/admin/admins"),
+
   listStudents: ({ page = 1, limit = 10, search = "", year } = {}) => {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set("search", search);
