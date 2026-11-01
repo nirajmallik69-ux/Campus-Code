@@ -270,12 +270,25 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
         // Fast-path: Precomputed campusRank & yearRank are already indexed on User.
         // Paginate FIRST on User index before looking up platform stats.
         // Reduces MongoDB lookup work from 15,000 document scans down to exactly (limit * 5) = 50 scans!
-        const sortStage = year !== null
-            ? { yearRank: 1, name: 1, sicId: 1 }
-            : { campusRank: 1, name: 1, sicId: 1 };
+        const rankField = year !== null ? "yearRank" : "campusRank";
+        const sortStage = {
+            rankMissing: 1,
+            [rankField]: 1,
+            nameSort: 1,
+            sicIdSort: 1
+        };
 
         pipeline = [
             { $match: matchFilter },
+            {
+                $addFields: {
+                    rankMissing: {
+                        $cond: [{ $eq: [{ $type: `$${rankField}` }, "number"] }, 0, 1]
+                    },
+                    nameSort: { $toLower: { $ifNull: ["$name", ""] } },
+                    sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
+                }
+            },
             { $sort: sortStage },
             { $skip: skip },
             { $limit: limit },
@@ -379,14 +392,20 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                     as: cfg.active.as
                 }
             },
-            { $addFields: cfg.addFields },
+            {
+                $addFields: {
+                    ...cfg.addFields,
+                    nameSort: { $toLower: { $ifNull: ["$name", ""] } },
+                    sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
+                }
+            },
             {
                 $sort: {
                     [cfg.pointField]: -1,
                     [cfg.hardField]: -1,
                     [cfg.medField]: -1,
-                    name: 1,
-                    sicId: 1
+                    nameSort: 1,
+                    sicIdSort: 1
                 }
             },
             { $skip: skip },
