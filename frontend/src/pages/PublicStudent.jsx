@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap, ArrowLeft, Shield } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
 import StatCard from "../components/StatCard";
@@ -22,9 +23,21 @@ import {
 
 export default function PublicStudent() {
   const { sicId } = useParams();
+  const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else if (isAdmin) {
+      navigate("/admin");
+    } else {
+      navigate("/");
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +69,16 @@ export default function PublicStudent() {
 
   if (loading) {
     return (
-      <div className="page container" style={{ maxWidth: 840, margin: "0 auto" }}>
+      <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
+        <div style={{ marginBottom: 16 }}>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={handleBack}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <ArrowLeft size={15} /> Back
+          </button>
+        </div>
         <ProfileCardSkeleton />
       </div>
     );
@@ -64,7 +86,16 @@ export default function PublicStudent() {
 
   if (error || !data) {
     return (
-      <div className="page container">
+      <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
+        <div style={{ marginBottom: 16 }}>
+          <button
+            className="btn btn-ghost btn-sm"
+            onClick={handleBack}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            <ArrowLeft size={15} /> Back
+          </button>
+        </div>
         <ErrorState title="Profile not found" description={error} />
       </div>
     );
@@ -98,6 +129,41 @@ export default function PublicStudent() {
 
   return (
     <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 10,
+          marginBottom: 16,
+          flexWrap: "wrap"
+        }}
+      >
+        <button
+          className="btn btn-ghost btn-sm"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+          onClick={handleBack}
+        >
+          <ArrowLeft size={15} /> Back
+        </button>
+
+        {isAdmin && (
+          <button
+            className="btn btn-ghost btn-sm"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              color: "var(--primary)",
+              fontWeight: 600
+            }}
+            onClick={() => navigate("/admin")}
+          >
+            <Shield size={14} /> Back to Admin
+          </button>
+        )}
+      </div>
+
       <Reveal>
         <div className="card public-profile-hero">
           <Avatar src={profilePicture} name={name} size={72} />
