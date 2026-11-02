@@ -1,4 +1,0 @@
-fix(sync): prevent redundant sync retries on read-only GET requests and debounce attempt counter
-
-- Debounce recordSyncFailure within a 60-second window to prevent rapid consecutive calls from inflating attemptsCount
-- Skip re-syncing failed handles on read-only GET endpoints (admin student detail and student profiles) so viewing a profile does not trigger unwanted background sync runs
