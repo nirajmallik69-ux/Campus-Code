@@ -55,6 +55,13 @@ const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context
         });
 
         if (existingLog) {
+            const lastAttempt = existingLog.details?.lastAttemptAt
+                ? new Date(existingLog.details.lastAttemptAt).getTime()
+                : (existingLog.createdAt ? new Date(existingLog.createdAt).getTime() : 0);
+            const isQuickDuplicate = (Date.now() - lastAttempt) < 60 * 1000;
+            const currentCount = Number(existingLog.details?.attemptsCount) || 1;
+            const attemptsCount = isQuickDuplicate ? currentCount : currentCount + 1;
+
             existingLog.actorType = actorType;
             if (actorId) existingLog.actorId = actorId;
             if (actorName) existingLog.actorName = actorName;
@@ -69,7 +76,7 @@ const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context
                 username,
                 error: errorMsg || "Sync failed",
                 syncType,
-                attemptsCount: (existingLog.details?.attemptsCount || 1) + 1,
+                attemptsCount,
                 lastAttemptAt: new Date()
             };
             existingLog.createdAt = new Date();

@@ -274,7 +274,7 @@ router.get(
             syncType: "manual"
         };
 
-        if (user.leetcodeUsername && (!stats || !stats.lastUpdated)) {
+        if (user.leetcodeUsername && (!stats || (!stats.lastUpdated && stats.lastSyncStatus !== "failed"))) {
             if (!stats) {
                 stats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
             }
@@ -282,7 +282,7 @@ router.get(
             needsRefresh = true;
         }
 
-        if (user.codeforcesUsername && (!cfStats || !cfStats.lastUpdated)) {
+        if (user.codeforcesUsername && (!cfStats || (!cfStats.lastUpdated && cfStats.lastSyncStatus !== "failed"))) {
             if (!cfStats) {
                 cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
             }
@@ -290,7 +290,7 @@ router.get(
             needsRefresh = true;
         }
 
-        if (user.hackerrankUsername && (!hrStats || !hrStats.lastUpdated)) {
+        if (user.hackerrankUsername && (!hrStats || (!hrStats.lastUpdated && hrStats.lastSyncStatus !== "failed"))) {
             if (!hrStats) {
                 hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
             }
@@ -298,7 +298,7 @@ router.get(
             needsRefresh = true;
         }
 
-        if (user.codechefUsername && (!ccStats || !ccStats.lastUpdated)) {
+        if (user.codechefUsername && (!ccStats || (!ccStats.lastUpdated && ccStats.lastSyncStatus !== "failed"))) {
             if (!ccStats) {
                 ccStats = await CodeChefStats.create({ userId: user._id, codechefUsername: user.codechefUsername });
             }
@@ -306,7 +306,7 @@ router.get(
             needsRefresh = true;
         }
 
-        if (user.geeksforgeeksUsername && (!gfgStats || !gfgStats.lastUpdated)) {
+        if (user.geeksforgeeksUsername && (!gfgStats || (!gfgStats.lastUpdated && gfgStats.lastSyncStatus !== "failed"))) {
             if (!gfgStats) {
                 gfgStats = await GeeksforGeeksStats.create({ userId: user._id, geeksforgeeksUsername: user.geeksforgeeksUsername });
             }

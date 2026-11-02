@@ -217,39 +217,39 @@ router.get(
 
         const syncContext = { force: true, userId: user._id, actorType: "system", actorName: "Auto Sync", syncType: "auto" };
 
-        // If handles are set but stats doc does not exist yet or never synced, create and sync
+        // If handles are set but stats doc does not exist yet or never synced, create and sync (skip if already marked failed)
         if (user.leetcodeUsername && !lcStats) {
             lcStats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
             await syncStudentStats(lcStats, syncContext).catch(() => {});
-        } else if (lcStats && !lcStats.lastUpdated) {
+        } else if (lcStats && !lcStats.lastUpdated && lcStats.lastSyncStatus !== "failed") {
             await syncStudentStats(lcStats, syncContext).catch(() => {});
         }
 
         if (user.codeforcesUsername && !cfStats) {
             cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
             await syncStudentCodeforcesStats(cfStats, syncContext).catch(() => {});
-        } else if (cfStats && !cfStats.lastUpdated) {
+        } else if (cfStats && !cfStats.lastUpdated && cfStats.lastSyncStatus !== "failed") {
             await syncStudentCodeforcesStats(cfStats, syncContext).catch(() => {});
         }
 
         if (user.hackerrankUsername && !hrStats) {
             hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
             await syncStudentHackerRankStats(hrStats, syncContext).catch(() => {});
-        } else if (hrStats && !hrStats.lastUpdated) {
+        } else if (hrStats && !hrStats.lastUpdated && hrStats.lastSyncStatus !== "failed") {
             await syncStudentHackerRankStats(hrStats, syncContext).catch(() => {});
         }
 
         if (user.codechefUsername && !ccStats) {
             ccStats = await CodeChefStats.create({ userId: user._id, codechefUsername: user.codechefUsername });
             await syncStudentCodeChefStats(ccStats, syncContext).catch(() => {});
-        } else if (ccStats && !ccStats.lastUpdated) {
+        } else if (ccStats && !ccStats.lastUpdated && ccStats.lastSyncStatus !== "failed") {
             await syncStudentCodeChefStats(ccStats, syncContext).catch(() => {});
         }
 
         if (user.geeksforgeeksUsername && !gfgStats) {
             gfgStats = await GeeksforGeeksStats.create({ userId: user._id, geeksforgeeksUsername: user.geeksforgeeksUsername });
             await syncStudentGeeksforGeeksStats(gfgStats, syncContext).catch(() => {});
-        } else if (gfgStats && !gfgStats.lastUpdated) {
+        } else if (gfgStats && !gfgStats.lastUpdated && gfgStats.lastSyncStatus !== "failed") {
             await syncStudentGeeksforGeeksStats(gfgStats, syncContext).catch(() => {});
         }
 
@@ -427,39 +427,39 @@ router.get(
             GeeksforGeeksStats.findOne({ userId: user._id }).select("-__v")
         ]);
 
-        // If handles are set but stats doc does not exist yet or never synced, create and sync
+        // If handles are set but stats doc does not exist yet or never synced, create and sync (skip if already marked failed)
         if (user.leetcodeUsername && !lcStats) {
             lcStats = await LeetCodeStats.create({ userId: user._id, leetcodeUsername: user.leetcodeUsername });
             await syncStudentStats(lcStats, { force: true }).catch(() => {});
-        } else if (lcStats && !lcStats.lastUpdated) {
+        } else if (lcStats && !lcStats.lastUpdated && lcStats.lastSyncStatus !== "failed") {
             await syncStudentStats(lcStats, { force: true }).catch(() => {});
         }
 
         if (user.codeforcesUsername && !cfStats) {
             cfStats = await CodeforcesStats.create({ userId: user._id, codeforcesUsername: user.codeforcesUsername });
             await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
-        } else if (cfStats && !cfStats.lastUpdated) {
+        } else if (cfStats && !cfStats.lastUpdated && cfStats.lastSyncStatus !== "failed") {
             await syncStudentCodeforcesStats(cfStats, { force: true }).catch(() => {});
         }
 
         if (user.hackerrankUsername && !hrStats) {
             hrStats = await HackerRankStats.create({ userId: user._id, hackerrankUsername: user.hackerrankUsername });
             await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
-        } else if (hrStats && !hrStats.lastUpdated) {
+        } else if (hrStats && !hrStats.lastUpdated && hrStats.lastSyncStatus !== "failed") {
             await syncStudentHackerRankStats(hrStats, { force: true }).catch(() => {});
         }
 
         if (user.codechefUsername && !ccStats) {
             ccStats = await CodeChefStats.create({ userId: user._id, codechefUsername: user.codechefUsername });
             await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
-        } else if (ccStats && !ccStats.lastUpdated) {
+        } else if (ccStats && !ccStats.lastUpdated && ccStats.lastSyncStatus !== "failed") {
             await syncStudentCodeChefStats(ccStats, { force: true }).catch(() => {});
         }
 
         if (user.geeksforgeeksUsername && !gfgStats) {
             gfgStats = await GeeksforGeeksStats.create({ userId: user._id, geeksforgeeksUsername: user.geeksforgeeksUsername });
             await syncStudentGeeksforGeeksStats(gfgStats, { force: true }).catch(() => {});
-        } else if (gfgStats && !gfgStats.lastUpdated) {
+        } else if (gfgStats && !gfgStats.lastUpdated && gfgStats.lastSyncStatus !== "failed") {
             await syncStudentGeeksforGeeksStats(gfgStats, { force: true }).catch(() => {});
         }
 
