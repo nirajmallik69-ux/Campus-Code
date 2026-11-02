@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap, ArrowLeft, Shield } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap, ArrowLeft } from "lucide-react";
 import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
 import StatCard from "../components/StatCard";
@@ -24,7 +23,6 @@ import {
 export default function PublicStudent() {
   const { sicId } = useParams();
   const navigate = useNavigate();
-  const { isAdmin } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,8 +30,6 @@ export default function PublicStudent() {
   const handleBack = () => {
     if (window.history.length > 1) {
       navigate(-1);
-    } else if (isAdmin) {
-      navigate("/admin");
     } else {
       navigate("/");
     }
@@ -133,10 +129,7 @@ export default function PublicStudent() {
         style={{
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          marginBottom: 16,
-          flexWrap: "wrap"
+          marginBottom: 16
         }}
       >
         <button
@@ -146,22 +139,6 @@ export default function PublicStudent() {
         >
           <ArrowLeft size={15} /> Back
         </button>
-
-        {isAdmin && (
-          <button
-            className="btn btn-ghost btn-sm"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              color: "var(--primary)",
-              fontWeight: 600
-            }}
-            onClick={() => navigate("/admin")}
-          >
-            <Shield size={14} /> Back to Admin
-          </button>
-        )}
       </div>
 
       <Reveal>
