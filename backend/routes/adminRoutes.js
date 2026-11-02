@@ -45,8 +45,10 @@ const {
     syncStudentCodeChefStats,
     syncStudentGeeksforGeeksStats,
     syncStudentAllPlatforms,
-    syncAllStudents
+    syncAllStudents,
+    clearResolvedSyncFailure
 } = require("../services/syncService");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 // Every admin route requires a valid token AND the admin role.
 router.use(authenticateToken, requireAdmin);
@@ -82,11 +84,11 @@ router.get(
                     { $sort: { _id: 1 } }
                 ]),
 
-                LeetCodeStats.distinct("userId", { lastUpdated: { $ne: null } }),
-                CodeforcesStats.distinct("userId", { lastUpdated: { $ne: null } }),
-                HackerRankStats.distinct("userId", { lastUpdated: { $ne: null } }),
-                CodeChefStats.distinct("userId", { lastUpdated: { $ne: null } }),
-                GeeksforGeeksStats.distinct("userId", { lastUpdated: { $ne: null } }),
+                LeetCodeStats.distinct("userId", { lastUpdated: { $ne: null }, lastSyncStatus: { $ne: "failed" } }),
+                CodeforcesStats.distinct("userId", { lastUpdated: { $ne: null }, lastSyncStatus: { $ne: "failed" } }),
+                HackerRankStats.distinct("userId", { lastUpdated: { $ne: null }, lastSyncStatus: { $ne: "failed" } }),
+                CodeChefStats.distinct("userId", { lastUpdated: { $ne: null }, lastSyncStatus: { $ne: "failed" } }),
+                GeeksforGeeksStats.distinct("userId", { lastUpdated: { $ne: null }, lastSyncStatus: { $ne: "failed" } }),
 
                 LeetCodeStats.findOne({ lastUpdated: { $ne: null } })
                     .sort({ lastUpdated: -1 })
@@ -369,7 +371,7 @@ router.patch(
 
         // Update LeetCode username
         if (leetcodeUsername !== undefined && leetcodeUsername !== user.leetcodeUsername) {
-            const cleanLc = leetcodeUsername ? leetcodeUsername.replace(/[@\s]/g, "").trim() : null;
+            const cleanLc = extractCleanHandle(leetcodeUsername) || null;
             if (cleanLc) {
                 const existingLeetcode = await User.findOne({
                     leetcodeUsername: new RegExp("^" + escapeRegex(cleanLc) + "$", "i"),
@@ -398,7 +400,9 @@ router.patch(
                         leetcodePoints: 0,
                         contestRating: 0,
                         leetcodeRank: null,
-                        lastUpdated: null
+                        lastUpdated: null,
+                        lastSyncStatus: "pending",
+                        lastSyncError: null
                     },
                     { upsert: true, new: true }
                 );
@@ -412,12 +416,13 @@ router.patch(
                 }).catch(() => {});
             } else {
                 await LeetCodeStats.deleteOne({ userId: user._id });
+                clearResolvedSyncFailure(user._id, "leetcode").catch(() => {});
             }
         }
 
         // Update Codeforces username
         if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
-            const cleanCf = codeforcesUsername ? codeforcesUsername.replace(/[@\s]/g, "").trim() : null;
+            const cleanCf = extractCleanHandle(codeforcesUsername) || null;
             if (cleanCf) {
                 const existingCf = await User.findOne({
                     codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
@@ -447,7 +452,9 @@ router.patch(
                         hardSolved: 0,
                         totalSolved: 0,
                         codeforcesPoints: 0,
-                        lastUpdated: null
+                        lastUpdated: null,
+                        lastSyncStatus: "pending",
+                        lastSyncError: null
                     },
                     { upsert: true, new: true }
                 );
@@ -461,12 +468,13 @@ router.patch(
                 }).catch(() => {});
             } else {
                 await CodeforcesStats.deleteOne({ userId: user._id });
+                clearResolvedSyncFailure(user._id, "codeforces").catch(() => {});
             }
         }
 
         // Update HackerRank username
         if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
-            const cleanHr = hackerrankUsername ? hackerrankUsername.replace(/[@\s]/g, "").trim() : null;
+            const cleanHr = extractCleanHandle(hackerrankUsername) || null;
             if (cleanHr) {
                 const existingHr = await User.findOne({
                     hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
@@ -495,7 +503,9 @@ router.patch(
                         hardSolved: 0,
                         totalSolved: 0,
                         hackerrankPoints: 0,
-                        lastUpdated: null
+                        lastUpdated: null,
+                        lastSyncStatus: "pending",
+                        lastSyncError: null
                     },
                     { upsert: true, new: true }
                 );
@@ -509,12 +519,13 @@ router.patch(
                 }).catch(() => {});
             } else {
                 await HackerRankStats.deleteOne({ userId: user._id });
+                clearResolvedSyncFailure(user._id, "hackerrank").catch(() => {});
             }
         }
 
         // Update CodeChef username
         if (codechefUsername !== undefined && codechefUsername !== user.codechefUsername) {
-            const cleanCc = codechefUsername ? codechefUsername.replace(/[@\s]/g, "").trim() : null;
+            const cleanCc = extractCleanHandle(codechefUsername) || null;
             if (cleanCc) {
                 const existingCc = await User.findOne({
                     codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
@@ -545,7 +556,9 @@ router.patch(
                         hardSolved: 0,
                         totalSolved: 0,
                         codechefPoints: 0,
-                        lastUpdated: null
+                        lastUpdated: null,
+                        lastSyncStatus: "pending",
+                        lastSyncError: null
                     },
                     { upsert: true, new: true }
                 );
@@ -559,12 +572,13 @@ router.patch(
                 }).catch(() => {});
             } else {
                 await CodeChefStats.deleteOne({ userId: user._id });
+                clearResolvedSyncFailure(user._id, "codechef").catch(() => {});
             }
         }
 
         // Update GeeksforGeeks username
         if (geeksforgeeksUsername !== undefined && geeksforgeeksUsername !== user.geeksforgeeksUsername) {
-            const cleanGfg = geeksforgeeksUsername ? geeksforgeeksUsername.replace(/[@\s]/g, "").trim() : null;
+            const cleanGfg = extractCleanHandle(geeksforgeeksUsername) || null;
             if (cleanGfg) {
                 const existingGfg = await User.findOne({
                     geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
@@ -593,7 +607,9 @@ router.patch(
                         geeksforgeeksPoints: 0,
                         codingScore: 0,
                         instituteRank: null,
-                        lastUpdated: null
+                        lastUpdated: null,
+                        lastSyncStatus: "pending",
+                        lastSyncError: null
                     },
                     { upsert: true, new: true }
                 );
@@ -607,6 +623,7 @@ router.patch(
                 }).catch(() => {});
             } else {
                 await GeeksforGeeksStats.deleteOne({ userId: user._id });
+                clearResolvedSyncFailure(user._id, "geeksforgeeks").catch(() => {});
             }
         }
 

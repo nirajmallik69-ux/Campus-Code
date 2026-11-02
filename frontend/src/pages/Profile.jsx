@@ -11,6 +11,7 @@ import Modal from "../components/Modal";
 import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
+import { extractCleanHandle } from "../utils/handleUtils";
 
 const CONTACT_ADMIN_MESSAGE =
   "This can't be changed here. Please contact an admin via the Dashboard page to make this change.";
@@ -66,8 +67,9 @@ export default function Profile() {
 
   const handlePasteNoSpace = (field) => (e) => {
     e.preventDefault();
-    const pasted = (e.clipboardData.getData("text") || "").replace(/[@\s]/g, "");
-    setForm((f) => ({ ...f, [field]: pasted }));
+    const rawPasted = e.clipboardData.getData("text") || "";
+    const clean = extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
+    setForm((f) => ({ ...f, [field]: clean }));
   };
 
   const update = (field) => (e) => {
@@ -120,7 +122,7 @@ export default function Profile() {
         branch: form.branch || DEFAULT_BRANCH,
         whatsappNumber: form.whatsappNumber.trim()
       };
-      const cleanHandle = (str) => (str ? str.replace(/[@\s]/g, "").trim() : "");
+      const cleanHandle = (str) => extractCleanHandle(str) || "";
       if (!user?.leetcodeUsername && cleanHandle(form.leetcodeUsername)) {
         payload.leetcodeUsername = cleanHandle(form.leetcodeUsername);
       }

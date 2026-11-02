@@ -76,8 +76,20 @@ const codechefStatsSchema = new mongoose.Schema(
 
         lastUpdated: {
             type: Date,
-            default: Date.now,
+            default: null,
             index: true
+        },
+
+        lastSyncStatus: {
+            type: String,
+            enum: ["synced", "failed", "pending"],
+            default: "pending",
+            index: true
+        },
+
+        lastSyncError: {
+            type: String,
+            default: null
         }
     }
 );

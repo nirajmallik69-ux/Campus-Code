@@ -62,6 +62,18 @@ const hackerRankStatsSchema = new mongoose.Schema(
             type: Date,
             default: null,
             index: true
+        },
+
+        lastSyncStatus: {
+            type: String,
+            enum: ["synced", "failed", "pending"],
+            default: "pending",
+            index: true
+        },
+
+        lastSyncError: {
+            type: String,
+            default: null
         }
     }
 );

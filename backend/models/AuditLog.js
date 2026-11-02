@@ -61,18 +61,36 @@ const auditLogSchema = new mongoose.Schema(
     }
 );
 
-// Hard limit: collection never exceeds 50 documents in MongoDB.
-// Permanently removes all records beyond the 50 newest entries to keep free-tier storage minimal.
+// Hard limit: keeps general activity logs at max 50 entries, while preserving
+// active "sync_failed" logs so broken handles remain visible until explicitly resolved.
 auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 50) {
     try {
-        const logsToKeep = await this.find({})
+        // Prune general activity logs (everything except active sync failures)
+        const generalLogsToKeep = await this.find({ action: { $ne: "sync_failed" } })
             .sort({ createdAt: -1 })
             .limit(maxKeep)
             .select("_id");
 
-        if (logsToKeep.length >= maxKeep) {
-            const keepIds = logsToKeep.map((doc) => doc._id);
-            await this.deleteMany({ _id: { $nin: keepIds } });
+        if (generalLogsToKeep.length >= maxKeep) {
+            const keepIds = generalLogsToKeep.map((doc) => doc._id);
+            await this.deleteMany({
+                action: { $ne: "sync_failed" },
+                _id: { $nin: keepIds }
+            });
+        }
+
+        // Bounded ceiling for sync failures to prevent storage leakage
+        const syncFailuresToKeep = await this.find({ action: "sync_failed" })
+            .sort({ createdAt: -1 })
+            .limit(200)
+            .select("_id");
+
+        if (syncFailuresToKeep.length >= 200) {
+            const keepFailIds = syncFailuresToKeep.map((doc) => doc._id);
+            await this.deleteMany({
+                action: "sync_failed",
+                _id: { $nin: keepFailIds }
+            });
         }
     } catch (err) {
         console.error("[AuditLog] Failed to prune audit logs:", err.message);

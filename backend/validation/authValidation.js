@@ -1,4 +1,5 @@
 const z = require("zod");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 const sendOtpSchema = z.object({
     email: z
@@ -32,12 +33,8 @@ const ALLOWED_BRANCHES = [
     "MCA"
 ];
 
-// Reusable handle sanitizer: automatically removes any '@' prefix/symbols and all spaces
-const cleanHandle = (val) => {
-    if (!val || typeof val !== "string") return undefined;
-    const cleaned = val.replace(/[@\s]/g, "").trim();
-    return cleaned.length > 0 ? cleaned : undefined;
-};
+// Reusable handle sanitizer: extracts handle from URLs, drops placeholders, and strips spaces/@
+const cleanHandle = (val) => extractCleanHandle(val);
 
 const completeProfileSchema = z.object({
     name: z

@@ -13,6 +13,7 @@ import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl, codechefProfileUrl, geeksforgeeksProfileUrl } from "../lib/utils";
 import { BRANCHES } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
+import { extractCleanHandle } from "../utils/handleUtils";
 
 export default function AdminStudentDetail() {
   const { id } = useParams();
@@ -109,8 +110,9 @@ export default function AdminStudentDetail() {
 
   const handlePasteNoSpace = (field) => (e) => {
     e.preventDefault();
-    const pasted = (e.clipboardData.getData("text") || "").replace(/[@\s]/g, "");
-    setForm((f) => ({ ...f, [field]: pasted }));
+    const rawPasted = e.clipboardData.getData("text") || "";
+    const clean = extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
+    setForm((f) => ({ ...f, [field]: clean }));
   };
 
   const updateField = (field) => (e) => {
@@ -130,11 +132,7 @@ export default function AdminStudentDetail() {
     setForm((f) => ({ ...f, [field]: val }));
   };
 
-  const cleanHandle = (str) => {
-    if (!str || typeof str !== "string") return null;
-    const c = str.replace(/[@\s]/g, "").trim();
-    return c.length > 0 ? c : null;
-  };
+  const cleanHandle = (str) => extractCleanHandle(str) || null;
 
   const validate = () => {
     const next = {};

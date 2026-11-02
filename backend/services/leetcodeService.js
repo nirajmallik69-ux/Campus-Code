@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 /*
     Queries LeetCode's own GraphQL endpoint directly - no third-party
@@ -112,7 +113,10 @@ const runQuery = async (username) => {
     username doesn't exist or the request ultimately fails.
 */
 const getLeetCodeUserData = async (username) => {
-    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
+    const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
+    if (!cleanUsername) {
+        throw new Error("LeetCode username is required.");
+    }
 
     let payload;
 

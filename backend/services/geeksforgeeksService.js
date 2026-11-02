@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 const GFG_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -54,7 +55,10 @@ const validateGeeksforGeeksUser = async (username) => {
  *   (School / Basic questions are completely excluded)
  */
 const getGeeksforGeeksUserData = async (username) => {
-    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
+    const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
+    if (!cleanUsername) {
+        throw new Error("GeeksforGeeks username is required.");
+    }
 
     let easySolved = 0;
     let mediumSolved = 0;
@@ -72,23 +76,22 @@ const getGeeksforGeeksUserData = async (username) => {
             timeout: 9000,
             validateStatus: (status) => status < 500
         });
-
-        if (authRes.status === 400 || (authRes.data?.message && /user not found/i.test(authRes.data.message))) {
-            throw new Error(`GeeksforGeeks user "${cleanUsername}" was not found.`);
-        }
-
-        if (authRes.data && authRes.data.data) {
-            const d = authRes.data.data;
-            codingScore = Number(d.score) || 0;
-            if (d.institute_rank && String(d.institute_rank).trim() !== "") {
-                instituteRank = String(d.institute_rank).trim();
-            }
-        }
     } catch (authErr) {
-        if (authErr.message && authErr.message.includes("was not found")) {
-            throw authErr;
-        }
-        console.warn(`[gfgService] Failed fetching auth profile for ${cleanUsername}:`, authErr.message);
+        throw new Error(`Failed to contact GeeksforGeeks: ${authErr.message}`);
+    }
+
+    if (
+        authRes.status !== 200 ||
+        !authRes.data?.data ||
+        (authRes.data?.message && /user not found/i.test(authRes.data.message))
+    ) {
+        throw new Error(`GeeksforGeeks user "${cleanUsername}" was not found.`);
+    }
+
+    const d = authRes.data.data;
+    codingScore = Number(d.score) || 0;
+    if (d.institute_rank && String(d.institute_rank).trim() !== "") {
+        instituteRank = String(d.institute_rank).trim();
     }
 
     // 2. Fetch difficulty-wise solved problems (Easy, Medium, Hard only)

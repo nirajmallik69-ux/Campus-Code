@@ -11,6 +11,7 @@ const { getHackerRankUserData } = require("./hackerrankService");
 const { getCodeChefUserData } = require("./codechefService");
 const { getGeeksforGeeksUserData } = require("./geeksforgeeksService");
 const { refreshAllCampusRanks } = require("./rankService");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 // 2 hours freshness duration
 const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 1000;
@@ -19,7 +20,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Records or updates a sync failure in AuditLog so admins can immediately spot and fix
- * broken handles. Deduplicates multiple failures for the same student + platform within 24 hours.
+ * broken handles. Deduplicates multiple failures for the same student + platform.
  */
 const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context = {}) => {
     try {
@@ -46,13 +47,11 @@ const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context
         const actorName = context.actorName || (context.actor?.actorName) || (actorType === "system" ? "Auto Sync" : "Admin");
         const syncType = context.syncType || (actorType === "system" ? "auto" : "manual");
 
-        // Check if there is an existing sync_failed entry for this student + platform within 24 hours
-        const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        // Find existing sync_failed entry for this student + platform to keep exactly 1 active record
         const existingLog = await AuditLog.findOne({
             action: "sync_failed",
             targetId: userId,
-            "details.platform": platform,
-            createdAt: { $gte: twentyFourHoursAgo }
+            "details.platform": platform
         });
 
         if (existingLog) {
@@ -127,14 +126,21 @@ const syncStudentStats = async (statsDoc, context = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const rawUsername = statsDoc.leetcodeUsername;
-        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
+        const username = extractCleanHandle(rawUsername);
         if (!username) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
+            clearResolvedSyncFailure(statsDoc.userId, "leetcode").catch(() => {});
             return { status: "skipped-no-handle" };
         }
 
-        if (!force && statsDoc.lastUpdated) {
+        if (username !== rawUsername) {
+            statsDoc.leetcodeUsername = username;
+            await statsDoc.save().catch(() => {});
+            User.updateOne({ _id: statsDoc.userId }, { $set: { leetcodeUsername: username } }).catch(() => {});
+        }
+
+        if (!force && statsDoc.lastUpdated && statsDoc.lastSyncStatus === "synced") {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
             if (age < CACHE_DURATION) {
                 return {
@@ -159,6 +165,8 @@ const syncStudentStats = async (statsDoc, context = {}) => {
             (statsDoc.hardSolved * 3);
 
         statsDoc.leetcodeRank = data.ranking;
+        statsDoc.lastSyncStatus = "synced";
+        statsDoc.lastSyncError = null;
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
@@ -174,10 +182,11 @@ const syncStudentStats = async (statsDoc, context = {}) => {
             points: statsDoc.leetcodePoints
         };
     } catch (error) {
-        const username = (statsDoc?.leetcodeUsername || "unknown").replace(/[@\s]/g, "").trim();
+        const username = extractCleanHandle(statsDoc?.leetcodeUsername) || statsDoc?.leetcodeUsername || "unknown";
         console.error(`[Sync Failed] LeetCode for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "failed";
+            statsDoc.lastSyncError = error.message;
             await statsDoc.save().catch(() => {});
         }
 
@@ -202,14 +211,21 @@ const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const rawUsername = statsDoc.codeforcesUsername;
-        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
+        const username = extractCleanHandle(rawUsername);
         if (!username) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
+            clearResolvedSyncFailure(statsDoc.userId, "codeforces").catch(() => {});
             return { status: "skipped-no-handle" };
         }
 
-        if (!force && statsDoc.lastUpdated) {
+        if (username !== rawUsername) {
+            statsDoc.codeforcesUsername = username;
+            await statsDoc.save().catch(() => {});
+            User.updateOne({ _id: statsDoc.userId }, { $set: { codeforcesUsername: username } }).catch(() => {});
+        }
+
+        if (!force && statsDoc.lastUpdated && statsDoc.lastSyncStatus === "synced") {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
             if (age < CACHE_DURATION) {
                 return {
@@ -232,6 +248,8 @@ const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
         statsDoc.maxRating = data.maxRating;
         statsDoc.rank = data.rank;
         statsDoc.maxRank = data.maxRank;
+        statsDoc.lastSyncStatus = "synced";
+        statsDoc.lastSyncError = null;
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
@@ -247,10 +265,11 @@ const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
             points: statsDoc.codeforcesPoints
         };
     } catch (error) {
-        const username = (statsDoc?.codeforcesUsername || "unknown").replace(/[@\s]/g, "").trim();
+        const username = extractCleanHandle(statsDoc?.codeforcesUsername) || statsDoc?.codeforcesUsername || "unknown";
         console.error(`[Sync Failed] Codeforces for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "failed";
+            statsDoc.lastSyncError = error.message;
             await statsDoc.save().catch(() => {});
         }
 
@@ -275,14 +294,21 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const rawUsername = statsDoc.hackerrankUsername;
-        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
+        const username = extractCleanHandle(rawUsername);
         if (!username) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
+            clearResolvedSyncFailure(statsDoc.userId, "hackerrank").catch(() => {});
             return { status: "skipped-no-handle" };
         }
 
-        if (!force && statsDoc.lastUpdated) {
+        if (username !== rawUsername) {
+            statsDoc.hackerrankUsername = username;
+            await statsDoc.save().catch(() => {});
+            User.updateOne({ _id: statsDoc.userId }, { $set: { hackerrankUsername: username } }).catch(() => {});
+        }
+
+        if (!force && statsDoc.lastUpdated && statsDoc.lastSyncStatus === "synced") {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
             if (age < CACHE_DURATION) {
                 return {
@@ -303,6 +329,8 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
         statsDoc.hackerrankPoints = data.hackerrankPoints;
         statsDoc.badgesCount = data.badgesCount;
         statsDoc.ranking = data.ranking;
+        statsDoc.lastSyncStatus = "synced";
+        statsDoc.lastSyncError = null;
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
@@ -318,10 +346,11 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
             points: statsDoc.hackerrankPoints
         };
     } catch (error) {
-        const username = (statsDoc?.hackerrankUsername || "unknown").replace(/[@\s]/g, "").trim();
+        const username = extractCleanHandle(statsDoc?.hackerrankUsername) || statsDoc?.hackerrankUsername || "unknown";
         console.error(`[Sync Failed] HackerRank for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "failed";
+            statsDoc.lastSyncError = error.message;
             await statsDoc.save().catch(() => {});
         }
 
@@ -346,14 +375,21 @@ const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const rawUsername = statsDoc.codechefUsername;
-        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
+        const username = extractCleanHandle(rawUsername);
         if (!username) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
+            clearResolvedSyncFailure(statsDoc.userId, "codechef").catch(() => {});
             return { status: "skipped-no-handle" };
         }
 
-        if (!force && statsDoc.lastUpdated) {
+        if (username !== rawUsername) {
+            statsDoc.codechefUsername = username;
+            await statsDoc.save().catch(() => {});
+            User.updateOne({ _id: statsDoc.userId }, { $set: { codechefUsername: username } }).catch(() => {});
+        }
+
+        if (!force && statsDoc.lastUpdated && statsDoc.lastSyncStatus === "synced") {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
             if (age < CACHE_DURATION) {
                 return {
@@ -377,6 +413,8 @@ const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
         statsDoc.stars = data.stars;
         statsDoc.globalRank = data.globalRank;
         statsDoc.countryRank = data.countryRank;
+        statsDoc.lastSyncStatus = "synced";
+        statsDoc.lastSyncError = null;
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
@@ -392,10 +430,11 @@ const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
             points: statsDoc.codechefPoints
         };
     } catch (error) {
-        const username = (statsDoc?.codechefUsername || "unknown").replace(/[@\s]/g, "").trim();
+        const username = extractCleanHandle(statsDoc?.codechefUsername) || statsDoc?.codechefUsername || "unknown";
         console.error(`[Sync Failed] CodeChef for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "failed";
+            statsDoc.lastSyncError = error.message;
             await statsDoc.save().catch(() => {});
         }
 
@@ -420,14 +459,21 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
     try {
         if (!statsDoc) return { status: "skipped-no-handle" };
         const rawUsername = statsDoc.geeksforgeeksUsername;
-        const username = rawUsername ? rawUsername.replace(/[@\s]/g, "").trim() : "";
+        const username = extractCleanHandle(rawUsername);
         if (!username) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
+            clearResolvedSyncFailure(statsDoc.userId, "geeksforgeeks").catch(() => {});
             return { status: "skipped-no-handle" };
         }
 
-        if (!force && statsDoc.lastUpdated) {
+        if (username !== rawUsername) {
+            statsDoc.geeksforgeeksUsername = username;
+            await statsDoc.save().catch(() => {});
+            User.updateOne({ _id: statsDoc.userId }, { $set: { geeksforgeeksUsername: username } }).catch(() => {});
+        }
+
+        if (!force && statsDoc.lastUpdated && statsDoc.lastSyncStatus === "synced") {
             const age = Date.now() - new Date(statsDoc.lastUpdated).getTime();
             if (age < CACHE_DURATION) {
                 return {
@@ -449,6 +495,8 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
         statsDoc.geeksforgeeksPoints = data.geeksforgeeksPoints;
         statsDoc.codingScore = data.codingScore;
         statsDoc.instituteRank = data.instituteRank;
+        statsDoc.lastSyncStatus = "synced";
+        statsDoc.lastSyncError = null;
         statsDoc.lastUpdated = new Date();
 
         await statsDoc.save();
@@ -464,10 +512,11 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
             points: statsDoc.geeksforgeeksPoints
         };
     } catch (error) {
-        const username = (statsDoc?.geeksforgeeksUsername || "unknown").replace(/[@\s]/g, "").trim();
+        const username = extractCleanHandle(statsDoc?.geeksforgeeksUsername) || statsDoc?.geeksforgeeksUsername || "unknown";
         console.error(`[Sync Failed] GeeksforGeeks for "${username}" (userId: ${statsDoc?.userId}):`, error.message);
         if (statsDoc) {
-            statsDoc.lastUpdated = new Date();
+            statsDoc.lastSyncStatus = "failed";
+            statsDoc.lastSyncError = error.message;
             await statsDoc.save().catch(() => {});
         }
 
@@ -799,6 +848,7 @@ const syncStaleStudentsChunk = async (context = { actorType: "system", actorName
         $or: [
             { lastUpdated: null },
             { lastUpdated: { $exists: false } },
+            { lastSyncStatus: "failed" },
             { lastUpdated: { $lt: cutoff } }
         ]
     });

@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 const HR_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
@@ -28,7 +29,7 @@ const validateHackerRankUser = async (username) => {
  * Points formula: Easy 1, Medium 2, Hard 3. Badges are excluded.
  */
 const getHackerRankUserData = async (username) => {
-    const cleanUsername = String(username || "").replace(/[@\s]/g, "").trim();
+    const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
     if (!cleanUsername) {
         throw new Error("HackerRank username is required.");
     }
@@ -39,16 +40,17 @@ const getHackerRankUserData = async (username) => {
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}`,
             { headers: HR_HEADERS, timeout: 8000, validateStatus: (status) => status < 500 }
         );
-        if (verifyRes.status === 404 || !verifyRes.data?.model?.username) {
+        if (verifyRes.status !== 200 || !verifyRes.data?.model?.username) {
             throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
         }
     } catch (err) {
         if (err.message && err.message.includes("was not found")) {
             throw err;
         }
-        if (err.response?.status === 404) {
+        if (err.response?.status === 404 || err.response?.status === 400) {
             throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
         }
+        throw new Error(`Failed to contact HackerRank for "${cleanUsername}": ${err.message}`);
     }
 
     let totalSolved = 0;

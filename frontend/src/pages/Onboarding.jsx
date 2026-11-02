@@ -10,6 +10,7 @@ import Modal from "../components/Modal";
 import { friendlyErrorMessage } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
+import { extractCleanHandle } from "../utils/handleUtils";
 
 const STEPS = ["Your Identity", "Your Coding Profile", "Finish"];
 
@@ -70,11 +71,7 @@ export default function Onboarding() {
     return calcYear;
   };
 
-  const cleanHandle = (val) => {
-    if (!val || typeof val !== "string") return undefined;
-    const cleaned = val.replace(/[@\s]/g, "").trim();
-    return cleaned.length > 0 ? cleaned : undefined;
-  };
+  const cleanHandle = (val) => extractCleanHandle(val);
 
   const blockSpaceKey = (e) => {
     if (e.key === " " || e.key === "@") {
@@ -84,8 +81,9 @@ export default function Onboarding() {
 
   const handlePasteNoSpace = (field) => (e) => {
     e.preventDefault();
-    const pasted = (e.clipboardData.getData("text") || "").replace(/[@\s]/g, "");
-    setForm((f) => ({ ...f, [field]: pasted }));
+    const rawPasted = e.clipboardData.getData("text") || "";
+    const clean = extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
+    setForm((f) => ({ ...f, [field]: clean }));
   };
 
   const update = (field) => (e) => {

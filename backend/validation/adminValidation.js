@@ -1,4 +1,5 @@
 const z = require("zod");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 // Coerce because query params always arrive as strings.
 const listStudentsQuerySchema = z.object({
@@ -8,11 +9,7 @@ const listStudentsQuerySchema = z.object({
     year: z.coerce.number().int().min(1).max(5).optional()
 });
 
-const cleanHandle = (val) => {
-    if (!val || typeof val !== "string") return undefined;
-    const cleaned = val.replace(/[@\s]/g, "").trim();
-    return cleaned.length > 0 ? cleaned : undefined;
-};
+const cleanHandle = (val) => extractCleanHandle(val);
 
 // Fields an admin is allowed to edit on a student's behalf.
 // Email and SIC ID are deliberately excluded even here - both are
