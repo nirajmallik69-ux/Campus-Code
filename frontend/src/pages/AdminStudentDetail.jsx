@@ -139,6 +139,15 @@ export default function AdminStudentDetail() {
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!["1", "2", "3", "4", "5"].includes(String(form.year))) next.year = "Choose a year between 1 and 5.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
+    if (form.hackerrankUsername && form.hackerrankUsername.trim().length > 0) {
+      const cleanHr = cleanHandle(form.hackerrankUsername);
+      if (!cleanHr) {
+        next.hackerrankUsername = `"${form.hackerrankUsername}" is a placeholder or invalid URL. Leave blank if the student has no account.`;
+      } else if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
+        next.hackerrankUsername = "HackerRank handle can only contain letters, numbers, hyphens, and underscores.";
+      }
+    }
+
     const hasPlatform =
       cleanHandle(form.leetcodeUsername) ||
       cleanHandle(form.codeforcesUsername) ||

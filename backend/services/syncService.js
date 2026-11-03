@@ -826,20 +826,13 @@ const ensureStatsDocsExist = async () => {
                 });
             }
             if (u.hackerrankUsername) {
-                const cleanHr = extractCleanHandle(u.hackerrankUsername);
-                if (cleanHr) {
-                    hrOps.push({
-                        updateOne: {
-                            filter: { userId: u._id },
-                            update: { $setOnInsert: { userId: u._id }, $set: { hackerrankUsername: cleanHr } },
-                            upsert: true
-                        }
-                    });
-                } else {
-                    // It was a placeholder handle (e.g. "-", "none", "dash") - clean it up from User and stats
-                    User.updateOne({ _id: u._id }, { $unset: { hackerrankUsername: "" } }).catch(() => {});
-                    HackerRankStats.deleteOne({ userId: u._id }).catch(() => {});
-                }
+                hrOps.push({
+                    updateOne: {
+                        filter: { userId: u._id },
+                        update: { $setOnInsert: { userId: u._id }, $set: { hackerrankUsername: u.hackerrankUsername } },
+                        upsert: true
+                    }
+                });
             }
             if (u.codechefUsername) {
                 ccOps.push({

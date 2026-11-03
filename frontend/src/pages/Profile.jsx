@@ -116,6 +116,14 @@ export default function Profile() {
     if (!Number.isInteger(y) || y < 1 || y > maxYear) next.year = "Choose your year.";
     if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
+    if (!user?.hackerrankUsername && form.hackerrankUsername && form.hackerrankUsername.trim().length > 0) {
+      const cleanHr = extractCleanHandle(form.hackerrankUsername);
+      if (!cleanHr) {
+        next.hackerrankUsername = `"${form.hackerrankUsername}" is a placeholder or invalid URL.`;
+      } else if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
+        next.hackerrankUsername = "HackerRank handle can only contain letters, numbers, hyphens, and underscores.";
+      }
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };

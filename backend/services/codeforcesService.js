@@ -1,18 +1,13 @@
+const dns = require("dns");
+// Force Node.js to resolve IPv4 first to prevent Cloudflare IPv6 stalls
+if (typeof dns.setDefaultResultOrder === "function") {
+    dns.setDefaultResultOrder("ipv4first");
+}
+
 const axios = require("axios");
-const https = require("https");
 const { extractCleanHandle } = require("../utils/handleUtils");
 
-const CF_HOSTS = [
-    "https://codeforces.com/api",
-    "https://mirror.codeforces.com/api"
-];
-
-// Force IPv4 to prevent Node.js IPv6 stalling on Cloudflare routes
-const httpsAgent = new https.Agent({
-    keepAlive: true,
-    family: 4,
-    timeout: 35000
-});
+const CF_API_BASE = "https://codeforces.com/api";
 
 const CF_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -23,24 +18,20 @@ const CF_HEADERS = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const MAX_ATTEMPTS = 3;
-const RETRY_BASE_DELAY_MS = 2500;
+const MAX_ATTEMPTS = 2;
+const RETRY_BASE_DELAY_MS = 2000;
 
 /**
- * Executes a Codeforces API call with IPv4 agent, browser headers, mirror failover, and retry backoff.
+ * Executes a Codeforces API call with browser headers, IPv4 preference, and rate-limit backoff.
  */
-const callCodeforcesApi = async (endpoint, params = {}, timeout = 25000) => {
+const callCodeforcesApi = async (endpoint, params = {}, timeout = 15000) => {
     let lastError = null;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        // Fall back to mirror host on retry if primary failed with network/timeout error
-        const baseUrl = attempt > 1 ? CF_HOSTS[(attempt - 1) % CF_HOSTS.length] : CF_HOSTS[0];
-
         try {
-            const response = await axios.get(`${baseUrl}${endpoint}`, {
+            const response = await axios.get(`${CF_API_BASE}${endpoint}`, {
                 params,
                 timeout,
-                httpsAgent,
                 headers: CF_HEADERS,
                 validateStatus: (status) => status < 500
             });
@@ -55,7 +46,6 @@ const callCodeforcesApi = async (endpoint, params = {}, timeout = 25000) => {
             const isNotFound = comment.toLowerCase().includes("not found");
 
             if (isNotFound) {
-                // Not found is an authoritative business error - fail immediately without retry
                 const err = new Error(comment || "User not found");
                 err.isNotFound = true;
                 throw err;
@@ -73,7 +63,6 @@ const callCodeforcesApi = async (endpoint, params = {}, timeout = 25000) => {
                 throw err;
             }
 
-            // Other non-OK response (e.g. 400 Bad Request)
             throw new Error(comment || `Codeforces returned status: ${data?.status || response.status}`);
 
         } catch (error) {
@@ -110,7 +99,7 @@ const validateCodeforcesUser = async (username) => {
     const cleanUsername = extractCleanHandle(username) || username.replace(/[@\s]/g, "").trim();
     if (!cleanUsername) return false;
     try {
-        const response = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 15000);
+        const response = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 12000);
         return Boolean(response && response.status === "OK" && Array.isArray(response.result) && response.result.length > 0);
     } catch (error) {
         return false;
@@ -130,7 +119,7 @@ const getCodeforcesUserData = async (username) => {
     // 1. Fetch user profile / rating info
     let infoData;
     try {
-        infoData = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 25000);
+        infoData = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 15000);
     } catch (cfErr) {
         if (cfErr.isNotFound) {
             throw new Error(`Codeforces user "${cleanUsername}" was not found.`);
@@ -154,8 +143,8 @@ const getCodeforcesUserData = async (username) => {
     const solvedSet = new Set();
 
     try {
-        // Polite 1000 submissions limit for university student portfolios prevents 20s+ timeout
-        const statusData = await callCodeforcesApi("/user.status", { handle: cleanUsername, from: 1, count: 1000 }, 30000);
+        // Fetch up to 200 submissions - fast and well within student activity range
+        const statusData = await callCodeforcesApi("/user.status", { handle: cleanUsername, from: 1, count: 200 }, 15000);
 
         if (statusData && statusData.status === "OK" && Array.isArray(statusData.result)) {
             for (const sub of statusData.result) {
