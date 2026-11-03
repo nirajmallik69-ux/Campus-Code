@@ -4,6 +4,8 @@ if (typeof dns.setDefaultResultOrder === "function") {
     dns.setDefaultResultOrder("ipv4first");
 }
 
+const https = require("https");
+const axios = require("axios");
 const { extractCleanHandle } = require("../utils/handleUtils");
 
 const CF_API_BASE = "https://codeforces.com/api";
@@ -15,27 +17,36 @@ const CF_HEADERS = {
     "Referer": "https://codeforces.com/"
 };
 
+// Keep-alive agent preserves TLS session tickets, preventing connection renegotiation hangs
+const httpsAgent = new https.Agent({
+    keepAlive: true,
+    maxSockets: 10,
+    maxFreeSockets: 5,
+    timeout: 65000
+});
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const MAX_ATTEMPTS = 2;
-const RETRY_BASE_DELAY_MS = 1500;
+const RETRY_BASE_DELAY_MS = 2000;
 
 /**
- * Executes a Codeforces API call using native fetch with IPv4 preference and retry backoff.
+ * Executes a Codeforces API call using Axios with keepAlive, IPv4 preference, and retry backoff.
  */
-const callCodeforcesApi = async (endpoint, params = {}, timeout = 12000) => {
+const callCodeforcesApi = async (endpoint, params = {}, timeout = 30000) => {
     let lastError = null;
-    const query = new URLSearchParams(params).toString();
-    const url = `${CF_API_BASE}${endpoint}${query ? `?${query}` : ""}`;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         try {
-            const response = await fetch(url, {
+            const response = await axios.get(`${CF_API_BASE}${endpoint}`, {
+                params,
+                timeout,
+                httpsAgent,
                 headers: CF_HEADERS,
-                signal: AbortSignal.timeout(timeout)
+                validateStatus: (status) => status < 500
             });
 
-            const data = await response.json().catch(() => null);
+            const data = response.data;
             if (data && data.status === "OK") {
                 return data;
             }
@@ -95,7 +106,7 @@ const validateCodeforcesUser = async (username) => {
     const cleanUsername = extractCleanHandle(username) || username.replace(/[@\s]/g, "").trim();
     if (!cleanUsername) return false;
     try {
-        const response = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 12000);
+        const response = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 20000);
         return Boolean(response && response.status === "OK" && Array.isArray(response.result) && response.result.length > 0);
     } catch (error) {
         return false;
@@ -115,7 +126,7 @@ const getCodeforcesUserData = async (username) => {
     // 1. Fetch user profile / rating info
     let infoData;
     try {
-        infoData = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 15000);
+        infoData = await callCodeforcesApi("/user.info", { handles: cleanUsername }, 20000);
     } catch (cfErr) {
         if (cfErr.isNotFound) {
             throw new Error(`Codeforces user "${cleanUsername}" was not found.`);
@@ -132,52 +143,56 @@ const getCodeforcesUserData = async (username) => {
 
     const userInfo = infoData.result[0];
 
+    // Respect Codeforces 1-request-per-2-seconds rule before calling user.status
+    await sleep(1500);
+
     // 2. Fetch submissions to calculate unique solved problems
     let easySolved = 0;
     let mediumSolved = 0;
     let hardSolved = 0;
     const solvedSet = new Set();
 
+    let statusData;
     try {
-        // Fetch up to 200 submissions - fast and well within student activity range
-        const statusData = await callCodeforcesApi("/user.status", { handle: cleanUsername, from: 1, count: 200 }, 15000);
+        // Fetch up to 500 submissions with 50s timeout so heavy Codeforces DB queries complete reliably
+        statusData = await callCodeforcesApi("/user.status", { handle: cleanUsername, from: 1, count: 500 }, 50000);
+    } catch (subErr) {
+        throw new Error(`Failed to fetch Codeforces submissions for "${cleanUsername}": ${subErr.message}`);
+    }
 
-        if (statusData && statusData.status === "OK" && Array.isArray(statusData.result)) {
-            for (const sub of statusData.result) {
-                if (sub.verdict !== "OK" || !sub.problem) continue;
+    if (statusData && statusData.status === "OK" && Array.isArray(statusData.result)) {
+        for (const sub of statusData.result) {
+            if (sub.verdict !== "OK" || !sub.problem) continue;
 
-                // Problem identifier
-                const pId = sub.problem.contestId
-                    ? `${sub.problem.contestId}-${sub.problem.index}`
-                    : sub.problem.name;
+            // Problem identifier
+            const pId = sub.problem.contestId
+                ? `${sub.problem.contestId}-${sub.problem.index}`
+                : sub.problem.name;
 
-                if (solvedSet.has(pId)) continue;
-                solvedSet.add(pId);
+            if (solvedSet.has(pId)) continue;
+            solvedSet.add(pId);
 
-                const rating = sub.problem.rating;
-                if (typeof rating === "number") {
-                    if (rating <= 1200) {
-                        easySolved++;
-                    } else if (rating < 1700) {
-                        mediumSolved++;
-                    } else {
-                        hardSolved++;
-                    }
+            const rating = sub.problem.rating;
+            if (typeof rating === "number") {
+                if (rating <= 1200) {
+                    easySolved++;
+                } else if (rating < 1700) {
+                    mediumSolved++;
                 } else {
-                    // Fallback based on problem index (Div 2 A/B are easy, C medium, D+ hard)
-                    const idx = (sub.problem.index || "A").toUpperCase();
-                    if (idx.startsWith("A") || idx.startsWith("B")) {
-                        easySolved++;
-                    } else if (idx.startsWith("C")) {
-                        mediumSolved++;
-                    } else {
-                        hardSolved++;
-                    }
+                    hardSolved++;
+                }
+            } else {
+                // Fallback based on problem index (Div 2 A/B are easy, C medium, D+ hard)
+                const idx = (sub.problem.index || "A").toUpperCase();
+                if (idx.startsWith("A") || idx.startsWith("B")) {
+                    easySolved++;
+                } else if (idx.startsWith("C")) {
+                    mediumSolved++;
+                } else {
+                    hardSolved++;
                 }
             }
         }
-    } catch (subErr) {
-        console.warn(`[codeforcesService] Failed fetching submissions for ${cleanUsername}:`, subErr.message);
     }
 
     const totalSolved = solvedSet.size;
