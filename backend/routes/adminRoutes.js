@@ -699,6 +699,74 @@ router.patch(
 
 
 // ======================================================
+// PATCH /api/admin/students/:id/platform-stats
+// Allows admin to manually correct or set stats for a platform
+// (useful when a student solved problems in private university groups or offline)
+// ======================================================
+router.patch(
+    "/students/:id/platform-stats",
+    requireValidObjectId,
+    asyncHandler(async (req, res) => {
+        const { platform, totalSolved, easySolved, mediumSolved, hardSolved, points, rating } = req.body;
+        if (!platform) {
+            return res.status(400).json({ message: "Platform is required." });
+        }
+
+        const user = await User.findById(req.params.id);
+        if (!user) {
+            return res.status(404).json({ message: "Student not found." });
+        }
+
+        let updatedDoc = null;
+        const p = String(platform).toLowerCase();
+
+        if (p === "codeforces") {
+            const updateFields = { lastSyncStatus: "synced", lastSyncError: null, lastUpdated: new Date() };
+            if (typeof totalSolved === "number") updateFields.totalSolved = totalSolved;
+            if (typeof easySolved === "number") updateFields.easySolved = easySolved;
+            if (typeof mediumSolved === "number") updateFields.mediumSolved = mediumSolved;
+            if (typeof hardSolved === "number") updateFields.hardSolved = hardSolved;
+            if (typeof rating === "number") updateFields.rating = rating;
+            if (typeof points === "number") {
+                updateFields.codeforcesPoints = points;
+            } else if (typeof totalSolved === "number") {
+                const easy = typeof easySolved === "number" ? easySolved : totalSolved;
+                const med = typeof mediumSolved === "number" ? mediumSolved : 0;
+                const hard = typeof hardSolved === "number" ? hardSolved : 0;
+                updateFields.codeforcesPoints = (easy * 1) + (med * 2) + (hard * 3);
+            }
+            updatedDoc = await CodeforcesStats.findOneAndUpdate(
+                { userId: user._id },
+                { $set: updateFields },
+                { upsert: true, new: true }
+            );
+            clearResolvedSyncFailure(user._id, "codeforces").catch(() => {});
+        } else if (p === "hackerrank") {
+            const updateFields = { lastSyncStatus: "synced", lastSyncError: null, lastUpdated: new Date() };
+            if (typeof totalSolved === "number") updateFields.totalSolved = totalSolved;
+            if (typeof easySolved === "number") updateFields.easySolved = easySolved;
+            if (typeof mediumSolved === "number") updateFields.mediumSolved = mediumSolved;
+            if (typeof hardSolved === "number") updateFields.hardSolved = hardSolved;
+            if (typeof points === "number") updateFields.hackerrankPoints = points;
+            updatedDoc = await HackerRankStats.findOneAndUpdate(
+                { userId: user._id },
+                { $set: updateFields },
+                { upsert: true, new: true }
+            );
+            clearResolvedSyncFailure(user._id, "hackerrank").catch(() => {});
+        }
+
+        await refreshAllCampusRanks().catch((e) => console.error("[Admin Platform Stats] Rank refresh error:", e.message));
+
+        return res.json({
+            message: `Platform stats for ${platform} updated successfully.`,
+            stats: updatedDoc
+        });
+    })
+);
+
+
+// ======================================================
 // DELETE /api/admin/students/:id
 // Permanently removes a student account: the user document,
 // their cached LeetCode stats, their active sessions, and

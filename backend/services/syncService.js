@@ -274,15 +274,35 @@ const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
 
         const data = await getCodeforcesUserData(username);
 
-        statsDoc.totalSolved = data.totalSolved;
-        statsDoc.easySolved = data.easySolved;
-        statsDoc.mediumSolved = data.mediumSolved;
-        statsDoc.hardSolved = data.hardSolved;
-        statsDoc.codeforcesPoints = data.codeforcesPoints;
+        // Always update verified profile information
         statsDoc.rating = data.rating;
         statsDoc.maxRating = data.maxRating;
         statsDoc.rank = data.rank;
         statsDoc.maxRank = data.maxRank;
+
+        // Smart problem count retention:
+        // 1. If /user.status succeeded with solved problems, update them.
+        // 2. If /user.status returned 0 (e.g. user solved problems in private university groups/mashups),
+        //    PRESERVE any existing statsDoc.totalSolved > 0 so group submissions are not wiped out.
+        // 3. If /user.status timed out on Codeforces' side (statusAvailable === false), PRESERVE existing stats!
+        if (data.statusAvailable !== false) {
+            if (data.totalSolved > 0) {
+                statsDoc.totalSolved = data.totalSolved;
+                statsDoc.easySolved = data.easySolved;
+                statsDoc.mediumSolved = data.mediumSolved;
+                statsDoc.hardSolved = data.hardSolved;
+                statsDoc.codeforcesPoints = data.codeforcesPoints;
+            } else if (!statsDoc.totalSolved || statsDoc.totalSolved === 0) {
+                statsDoc.totalSolved = 0;
+                statsDoc.easySolved = 0;
+                statsDoc.mediumSolved = 0;
+                statsDoc.hardSolved = 0;
+                statsDoc.codeforcesPoints = 0;
+            }
+        } else {
+            console.warn(`[Sync Codeforces] Preserved existing solved stats (${statsDoc.totalSolved || 0}) for "${username}" because Codeforces /user.status timed out.`);
+        }
+
         statsDoc.lastSyncStatus = "synced";
         statsDoc.lastSyncError = null;
         statsDoc.lastUpdated = new Date();
