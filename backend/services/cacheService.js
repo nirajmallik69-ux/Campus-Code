@@ -4,6 +4,9 @@ const { getRedisClient } = require("../config/redis");
 // Prevents cache stampede / thundering herd by coalescing concurrent misses.
 const inflightQueries = new Map();
 
+// Incremented on cache invalidation to prevent in-flight queries from writing stale data
+let cacheGeneration = 0;
+
 /**
  * Safely fetch a cached JSON value from Redis.
  * Returns null if Redis is not configured, down, or on key miss.
@@ -71,16 +74,21 @@ const fetchWithCoalescing = async (cacheKey, fetchFn, ttlSeconds = 60) => {
         return await inflightQueries.get(cacheKey);
     }
 
-    // 3. Initiate single in-flight query
+    // 3. Initiate single in-flight query with generation tracking
+    const generation = cacheGeneration;
     const promise = (async () => {
         try {
             const data = await fetchFn();
-            if (data != null) {
+            // Only populate Redis if cache was NOT invalidated while query was executing
+            if (data != null && generation === cacheGeneration) {
                 await setCache(cacheKey, data, ttlSeconds);
             }
             return data;
         } finally {
-            inflightQueries.delete(cacheKey);
+            // Safely delete only if the in-flight reference is still this exact promise
+            if (inflightQueries.get(cacheKey) === promise) {
+                inflightQueries.delete(cacheKey);
+            }
         }
     })();
 
@@ -93,6 +101,7 @@ const fetchWithCoalescing = async (cacheKey, fetchFn, ttlSeconds = 60) => {
  * Called immediately whenever user ranks or stats are updated.
  */
 const clearLeaderboardCache = async () => {
+    cacheGeneration++;
     inflightQueries.clear();
     try {
         const client = getRedisClient();
