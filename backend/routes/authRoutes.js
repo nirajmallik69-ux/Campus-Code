@@ -3,7 +3,7 @@ const router = express.Router();
 const transporter = require("../config/email");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const rateLimit = require("express-rate-limit");
+const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const crypto = require("crypto");
 
 const authenticateToken = require("../middleware/authMiddleware");
@@ -70,10 +70,11 @@ const otpEmailLimiter = rateLimit({
     legacyHeaders: false,
     keyGenerator: (req) => {
         const email = req.body?.email;
+        const ipKey = typeof ipKeyGenerator === "function" ? ipKeyGenerator(req.ip) : req.ip;
         if (typeof email === "string" && email.trim()) {
-            return `email_${email.trim().toLowerCase()}`;
+            return `email_${email.trim().toLowerCase()}|${ipKey}`;
         }
-        return req.ip;
+        return ipKey;
     },
     message: {
         message: "Too many OTP requests for this email. Please wait 15 minutes before requesting another code."
@@ -661,16 +662,15 @@ router.post(
 
         await user.save();
 
-        // Initialize and sync stats documents across platforms idempotently with failure tracking
-        await syncStudentAllPlatforms(user._id, {
+        // Initialize and sync stats documents across platforms asynchronously in background
+        syncStudentAllPlatforms(user._id, {
             force: true,
             actorType: "system",
             actorName: "Registration Sync",
             syncType: "auto"
-        }).catch((e) => console.error("[Registration] Platform sync error:", e.message));
-
-        // Recalculate campus and year ranks across database so new student is instantly positioned with zero clash
-        await refreshAllCampusRanks().catch((e) => console.error("[Registration] Ranking refresh error:", e.message));
+        })
+            .then(() => refreshAllCampusRanks())
+            .catch((e) => console.error("[Registration] Platform sync error:", e.message));
 
         return res.status(201).json({
             message: "Profile created successfully.",
@@ -861,17 +861,18 @@ router.patch(
         await user.save();
 
         if (handlesChanged) {
-            await syncStudentAllPlatforms(user._id, {
+            syncStudentAllPlatforms(user._id, {
                 force: true,
                 actorType: user.role === "admin" ? "admin" : "student",
                 actorId: user._id,
                 actorName: user.name || "Student",
                 syncType: "manual"
-            }).catch((e) => console.error("[Update Profile] Sync error:", e.message));
+            })
+                .then(() => refreshAllCampusRanks())
+                .catch((e) => console.error("[Update Profile] Sync error:", e.message));
+        } else {
+            refreshAllCampusRanks().catch((e) => console.error("[Update Profile] Ranking refresh error:", e.message));
         }
-
-        // Recalculate campus and year ranks across database
-        await refreshAllCampusRanks().catch((e) => console.error("[Update Profile] Ranking refresh error:", e.message));
 
         return res.json({
             message: "Profile updated successfully.",

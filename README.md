@@ -32,7 +32,7 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 - **Passwordless OTP Login**: 6-digit cryptographic OTP generated and delivered via email (Nodemailer / Brevo API), hashed with `bcrypt` in MongoDB with a 5-minute expiration.
 - **Dedicated Rate Limiting**: Max 4 OTP requests per 15 minutes per email and 120 per 15 minutes per IP, with a 60-second cooldown per individual email.
 - **Onboarding Workflow**: First-time users register their Full Name, SIC ID, Academic Year (1 to 4), WhatsApp Number, and at least one coding handle (LeetCode, Codeforces, HackerRank, CodeChef, or GeeksforGeeks), with explicit Terms & Conditions acceptance.
-- **Dual JWT Token Architecture**: Short-lived access tokens (~15 mins) paired with rotating refresh tokens (~30 days) stored securely in MongoDB, supporting silent token refresh on 401 responses.
+- **Dual JWT Token Architecture**: Short-lived access tokens (~15 mins) paired with long-lived refresh tokens (~30 days) stored securely in MongoDB, supporting silent token refresh on 401 responses.
 - **Handle Locking & Integrity**: Once a student links a platform username, it is locked against self-modification to preserve leaderboard fairness; only administrators can change or unlock handles.
 
 ---
@@ -73,9 +73,11 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 - **Platform Badge Indicators**: Row badges display the student's active platforms with direct links to their external coding profiles.
 - **Top 3 Podium**: Visual podium showcase featuring custom avatars, podium ranks, and real-time point badges for the top 3 coders.
 - **Strict Tiebreaker Algorithm**:
-  1. Higher **Points**
-  2. Case-insensitive Alphabetical **Name** (A–Z via MongoDB English collation)
-  3. Alphanumeric **SIC ID** (A–Z)
+  1. Higher **Total Points**
+  2. Higher **Hard Problems Solved**
+  3. Higher **Medium Problems Solved**
+  4. Case-insensitive Alphabetical **Name** (A–Z)
+  5. Alphanumeric **SIC ID** (A–Z)
 - **Rank Ahead Calculations**: Shared rank calculation service powering public profiles, the student dashboard, and leaderboard `/me` endpoints identically.
 
 ---
@@ -90,9 +92,13 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 ---
 
 ### 🎓 5. Automated Year Progression & Graduation
-- **Daily Progression Job**: Runs once daily at `03:15` (`yearProgressionService.js`).
-- **Automatic Year Promotion**: Promotes Year 1, 2, and 3 students to the next year once 365 days have passed since their `yearUpdatedAt` timestamp.
-- **Graduation Cleanup**: When Year 4 students complete their final year (365 days as Year 4), they are graduated and permanently removed:
+- **Annual Progression Trigger**: Runs on **August 10th** (the start of Silicon University's odd semester) via `yearProgressionService.js`.
+- **SIC-Driven Academic Promotion**: Determines standing dynamically using student SIC admission batch:
+  - **Regular B.Tech**: Years 1 → 4 (graduates after Year 4)
+  - **Lateral Entry B.Tech**: Enters Year 2 → 4 (graduates after Year 4)
+  - **MCA**: Years 1 → 2 (graduates after Year 2)
+  - **IMCA**: Years 1 → 5 (graduates after Year 5)
+- **Graduation Cleanup**: When students surpass their degree's maximum year on the August 10 session boundary, they are graduated and permanently removed:
   - Deletes student user record
   - Deletes cached stats across all platforms (`LeetCodeStats`, `CodeforcesStats`, `HackerRankStats`, `CodeChefStats`, `GeeksforGeeksStats`)
   - Deletes all active sessions & `RefreshToken`s

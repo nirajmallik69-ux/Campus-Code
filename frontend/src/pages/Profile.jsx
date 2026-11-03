@@ -38,9 +38,11 @@ export default function Profile() {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingHandles, setPendingHandles] = useState([]);
+  const syncedUserId = useRef(null);
 
   useEffect(() => {
-    if (user) {
+    if (user && syncedUserId.current !== (user.id || user._id || user.sicId)) {
+      syncedUserId.current = user.id || user._id || user.sicId;
       setForm({
         name: user.name || "",
         year: user.year ? String(user.year) : "",

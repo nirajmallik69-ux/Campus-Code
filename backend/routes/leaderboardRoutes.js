@@ -425,6 +425,58 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
     const leaderboard = await User.aggregate(pipeline);
 
     if (search && search.trim()) {
+        if (platform !== "all") {
+            const platformMap = {
+                leetcode: { active: { from: "leetcodestats", as: "lc" }, pointField: "leetcodePoints", hardField: "lcHard", medField: "lcMed", addFields: { leetcodePoints: { $ifNull: [{ $arrayElemAt: ["$lc.leetcodePoints", 0] }, 0] }, lcHard: { $ifNull: [{ $arrayElemAt: ["$lc.hardSolved", 0] }, 0] }, lcMed: { $ifNull: [{ $arrayElemAt: ["$lc.mediumSolved", 0] }, 0] } } },
+                codeforces: { active: { from: "codeforcesstats", as: "cf" }, pointField: "codeforcesPoints", hardField: "cfHard", medField: "cfMed", addFields: { codeforcesPoints: { $ifNull: [{ $arrayElemAt: ["$cf.codeforcesPoints", 0] }, 0] }, cfHard: { $ifNull: [{ $arrayElemAt: ["$cf.hardSolved", 0] }, 0] }, cfMed: { $ifNull: [{ $arrayElemAt: ["$cf.mediumSolved", 0] }, 0] } } },
+                hackerrank: { active: { from: "hackerrankstats", as: "hr" }, pointField: "hackerrankPoints", hardField: "hrHard", medField: "hrMed", addFields: { hackerrankPoints: { $ifNull: [{ $arrayElemAt: ["$hr.hackerrankPoints", 0] }, 0] }, hrHard: { $ifNull: [{ $arrayElemAt: ["$hr.hardSolved", 0] }, 0] }, hrMed: { $ifNull: [{ $arrayElemAt: ["$hr.mediumSolved", 0] }, 0] } } },
+                codechef: { active: { from: "codechefstats", as: "cc" }, pointField: "codechefPoints", hardField: "ccHard", medField: "ccMed", addFields: { codechefPoints: { $ifNull: [{ $arrayElemAt: ["$cc.codechefPoints", 0] }, 0] }, ccHard: { $ifNull: [{ $arrayElemAt: ["$cc.hardSolved", 0] }, 0] }, ccMed: { $ifNull: [{ $arrayElemAt: ["$cc.mediumSolved", 0] }, 0] } } },
+                geeksforgeeks: { active: { from: "geeksforgeeksstats", as: "gfg" }, pointField: "geeksforgeeksPoints", hardField: "gfgHard", medField: "gfgMed", addFields: { geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] }, gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] }, gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] } } },
+                gfg: { active: { from: "geeksforgeeksstats", as: "gfg" }, pointField: "geeksforgeeksPoints", hardField: "gfgHard", medField: "gfgMed", addFields: { geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] }, gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] }, gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] } } }
+            };
+            const cfg = platformMap[platform] || platformMap.leetcode;
+            const baseMatch = buildMatchFilter(year, "", platform);
+
+            return Promise.all(
+                leaderboard.map(async (student) => {
+                    const studentPoints = student[cfg.pointField] || 0;
+                    const studentHard = student[cfg.hardField] || 0;
+                    const studentMed = student[cfg.medField] || 0;
+                    const studentName = (student.name || "").toLowerCase();
+                    const studentSic = (student.sicId || "").toLowerCase();
+
+                    const aheadRes = await User.aggregate([
+                        { $match: baseMatch },
+                        { $lookup: { from: cfg.active.from, localField: "_id", foreignField: "userId", as: cfg.active.as } },
+                        {
+                            $addFields: {
+                                ...cfg.addFields,
+                                nameSort: { $toLower: { $ifNull: ["$name", ""] } },
+                                sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
+                            }
+                        },
+                        {
+                            $match: {
+                                $or: [
+                                    { [cfg.pointField]: { $gt: studentPoints } },
+                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: { $gt: studentHard } },
+                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: studentHard, [cfg.medField]: { $gt: studentMed } },
+                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: studentHard, [cfg.medField]: studentMed, nameSort: { $lt: studentName } },
+                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: studentHard, [cfg.medField]: studentMed, nameSort: studentName, sicIdSort: { $lt: studentSic } }
+                                ]
+                            }
+                        },
+                        { $count: "count" }
+                    ]);
+
+                    return {
+                        rank: (aheadRes[0]?.count || 0) + 1,
+                        ...student
+                    };
+                })
+            );
+        }
+
         return Promise.all(
             leaderboard.map(async (student) => {
                 const rank = year !== null

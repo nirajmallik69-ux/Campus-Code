@@ -369,25 +369,132 @@ router.patch(
 
         const changes = {};
 
-        // Update LeetCode username
+        // 1. Prepare and validate all platform handles before any side-effects
+        let cleanLc;
+        let updateLc = false;
         if (leetcodeUsername !== undefined && leetcodeUsername !== user.leetcodeUsername) {
-            const cleanLc = extractCleanHandle(leetcodeUsername) || null;
+            cleanLc = extractCleanHandle(leetcodeUsername) || null;
             if (cleanLc) {
-                const existingLeetcode = await User.findOne({
+                const existing = await User.findOne({
                     leetcodeUsername: new RegExp("^" + escapeRegex(cleanLc) + "$", "i"),
                     _id: { $ne: user._id }
                 });
-
-                if (existingLeetcode) {
-                    return res.status(409).json({
-                        message: "LeetCode username is already registered."
-                    });
+                if (existing) {
+                    return res.status(409).json({ message: "LeetCode username is already registered." });
                 }
             }
+            updateLc = true;
+        }
 
+        let cleanCf;
+        let updateCf = false;
+        if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
+            cleanCf = extractCleanHandle(codeforcesUsername) || null;
+            if (cleanCf) {
+                const existing = await User.findOne({
+                    codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existing) {
+                    return res.status(409).json({ message: "Codeforces username is already registered." });
+                }
+            }
+            updateCf = true;
+        }
+
+        let cleanHr;
+        let updateHr = false;
+        if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
+            cleanHr = extractCleanHandle(hackerrankUsername) || null;
+            if (cleanHr) {
+                const existing = await User.findOne({
+                    hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existing) {
+                    return res.status(409).json({ message: "HackerRank username is already registered." });
+                }
+            }
+            updateHr = true;
+        }
+
+        let cleanCc;
+        let updateCc = false;
+        if (codechefUsername !== undefined && codechefUsername !== user.codechefUsername) {
+            cleanCc = extractCleanHandle(codechefUsername) || null;
+            if (cleanCc) {
+                const existing = await User.findOne({
+                    codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existing) {
+                    return res.status(409).json({ message: "CodeChef username is already registered." });
+                }
+            }
+            updateCc = true;
+        }
+
+        let cleanGfg;
+        let updateGfg = false;
+        if (geeksforgeeksUsername !== undefined && geeksforgeeksUsername !== user.geeksforgeeksUsername) {
+            cleanGfg = extractCleanHandle(geeksforgeeksUsername) || null;
+            if (cleanGfg) {
+                const existing = await User.findOne({
+                    geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existing) {
+                    return res.status(409).json({ message: "GeeksforGeeks username is already registered." });
+                }
+            }
+            updateGfg = true;
+        }
+
+        // 2. Stage changes onto user document
+        if (updateLc) {
             changes.leetcodeUsername = { from: user.leetcodeUsername, to: cleanLc };
             user.leetcodeUsername = cleanLc || undefined;
+        }
+        if (updateCf) {
+            changes.codeforcesUsername = { from: user.codeforcesUsername, to: cleanCf };
+            user.codeforcesUsername = cleanCf || undefined;
+        }
+        if (updateHr) {
+            changes.hackerrankUsername = { from: user.hackerrankUsername, to: cleanHr };
+            user.hackerrankUsername = cleanHr || undefined;
+        }
+        if (updateCc) {
+            changes.codechefUsername = { from: user.codechefUsername, to: cleanCc };
+            user.codechefUsername = cleanCc || undefined;
+        }
+        if (updateGfg) {
+            changes.geeksforgeeksUsername = { from: user.geeksforgeeksUsername, to: cleanGfg };
+            user.geeksforgeeksUsername = cleanGfg || undefined;
+        }
 
+        if (name !== undefined && name !== user.name) {
+            changes.name = { from: user.name, to: name };
+            user.name = name;
+        }
+        if (year !== undefined && year !== user.year) {
+            changes.year = { from: user.year, to: year };
+            user.year = year;
+            user.yearUpdatedAt = new Date();
+        }
+        if (branch !== undefined && branch !== user.branch) {
+            changes.branch = { from: user.branch, to: branch };
+            user.branch = branch;
+        }
+        if (whatsappNumber !== undefined && whatsappNumber !== user.whatsappNumber) {
+            changes.whatsappNumber = { from: user.whatsappNumber, to: whatsappNumber };
+            user.whatsappNumber = whatsappNumber;
+        }
+
+        // 3. Save user document first
+        await user.save();
+
+        // 4. Perform platform stats updates or deletions after successful user save
+        if (updateLc) {
             if (cleanLc) {
                 const newStats = await LeetCodeStats.findOneAndUpdate(
                     { userId: user._id },
@@ -420,24 +527,7 @@ router.patch(
             }
         }
 
-        // Update Codeforces username
-        if (codeforcesUsername !== undefined && codeforcesUsername !== user.codeforcesUsername) {
-            const cleanCf = extractCleanHandle(codeforcesUsername) || null;
-            if (cleanCf) {
-                const existingCf = await User.findOne({
-                    codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
-                    _id: { $ne: user._id }
-                });
-                if (existingCf) {
-                    return res.status(409).json({
-                        message: "Codeforces username is already registered."
-                    });
-                }
-            }
-
-            changes.codeforcesUsername = { from: user.codeforcesUsername, to: cleanCf };
-            user.codeforcesUsername = cleanCf || undefined;
-
+        if (updateCf) {
             if (cleanCf) {
                 const cfDoc = await CodeforcesStats.findOneAndUpdate(
                     { userId: user._id },
@@ -472,24 +562,7 @@ router.patch(
             }
         }
 
-        // Update HackerRank username
-        if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
-            const cleanHr = extractCleanHandle(hackerrankUsername) || null;
-            if (cleanHr) {
-                const existingHr = await User.findOne({
-                    hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
-                    _id: { $ne: user._id }
-                });
-                if (existingHr) {
-                    return res.status(409).json({
-                        message: "HackerRank username is already registered."
-                    });
-                }
-            }
-
-            changes.hackerrankUsername = { from: user.hackerrankUsername, to: cleanHr };
-            user.hackerrankUsername = cleanHr || undefined;
-
+        if (updateHr) {
             if (cleanHr) {
                 const hrDoc = await HackerRankStats.findOneAndUpdate(
                     { userId: user._id },
@@ -523,24 +596,7 @@ router.patch(
             }
         }
 
-        // Update CodeChef username
-        if (codechefUsername !== undefined && codechefUsername !== user.codechefUsername) {
-            const cleanCc = extractCleanHandle(codechefUsername) || null;
-            if (cleanCc) {
-                const existingCc = await User.findOne({
-                    codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
-                    _id: { $ne: user._id }
-                });
-                if (existingCc) {
-                    return res.status(409).json({
-                        message: "CodeChef username is already registered."
-                    });
-                }
-            }
-
-            changes.codechefUsername = { from: user.codechefUsername, to: cleanCc };
-            user.codechefUsername = cleanCc || undefined;
-
+        if (updateCc) {
             if (cleanCc) {
                 const ccDoc = await CodeChefStats.findOneAndUpdate(
                     { userId: user._id },
@@ -576,24 +632,7 @@ router.patch(
             }
         }
 
-        // Update GeeksforGeeks username
-        if (geeksforgeeksUsername !== undefined && geeksforgeeksUsername !== user.geeksforgeeksUsername) {
-            const cleanGfg = extractCleanHandle(geeksforgeeksUsername) || null;
-            if (cleanGfg) {
-                const existingGfg = await User.findOne({
-                    geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
-                    _id: { $ne: user._id }
-                });
-                if (existingGfg) {
-                    return res.status(409).json({
-                        message: "GeeksforGeeks username is already registered."
-                    });
-                }
-            }
-
-            changes.geeksforgeeksUsername = { from: user.geeksforgeeksUsername, to: cleanGfg };
-            user.geeksforgeeksUsername = cleanGfg || undefined;
-
+        if (updateGfg) {
             if (cleanGfg) {
                 const gfgDoc = await GeeksforGeeksStats.findOneAndUpdate(
                     { userId: user._id },
@@ -627,25 +666,6 @@ router.patch(
             }
         }
 
-        if (name !== undefined && name !== user.name) {
-            changes.name = { from: user.name, to: name };
-            user.name = name;
-        }
-        if (year !== undefined && year !== user.year) {
-            changes.year = { from: user.year, to: year };
-            user.year = year;
-            user.yearUpdatedAt = new Date();
-        }
-        if (branch !== undefined && branch !== user.branch) {
-            changes.branch = { from: user.branch, to: branch };
-            user.branch = branch;
-        }
-        if (whatsappNumber !== undefined && whatsappNumber !== user.whatsappNumber) {
-            changes.whatsappNumber = { from: user.whatsappNumber, to: whatsappNumber };
-            user.whatsappNumber = whatsappNumber;
-        }
-
-        await user.save();
 
         // Refresh ranks across database if handles or name or year changed
         await refreshAllCampusRanks().catch((e) => console.error("[Admin Edit] Ranking refresh error:", e.message));

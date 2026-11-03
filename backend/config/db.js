@@ -167,20 +167,7 @@ const connectDB = async () => {
                 { $set: { branch: "Computer Science and Engineering" } }
             );
 
-            const studentsWithoutTerms = await User.find({
-                sicId: { $exists: true, $ne: null },
-                $or: [{ termsAcceptedAt: { $exists: false } }, { termsAcceptedAt: null }]
-            }).select("_id createdAt");
-
-            if (studentsWithoutTerms.length > 0) {
-                const bulkOps = studentsWithoutTerms.map((s) => ({
-                    updateOne: {
-                        filter: { _id: s._id },
-                        update: { $set: { termsAcceptedAt: s.createdAt || new Date() } }
-                    }
-                }));
-                await User.bulkWrite(bulkOps);
-            }
+            // Do not fabricate consent timestamps for legacy accounts that have not explicitly accepted terms
         } catch (migrationErr) {
             console.warn("[db] Startup migration notice:", migrationErr.message);
         }

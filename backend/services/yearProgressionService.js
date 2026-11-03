@@ -32,8 +32,9 @@ const parseSicDetails = (sicId, branch) => {
     const admissionYear = 2000 + parseInt(match[1], 10);
     const letters = match[2];
 
-    const isImca = letters.includes("MIM") || branch === "IMCA";
-    const isMca = !isImca && (letters.includes("MMA") || branch === "MCA");
+    // Program type is authoritatively determined by immutable SIC letters
+    const isImca = letters.includes("MIM");
+    const isMca = !isImca && letters.includes("MMA");
     const isLateralEntry = !isImca && !isMca && letters.endsWith("L");
 
     let entryYear = 1;

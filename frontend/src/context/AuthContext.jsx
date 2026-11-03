@@ -8,7 +8,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const toast = useToast();
 
-  const cachedUser = getCachedUser();
+  const [cachedUser] = useState(() => getCachedUser());
 
   // "checking" | "guest" | "authenticated"
   const [status, setStatus] = useState(() => {
@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
         setStatus("guest");
       } else {
         // Network drop / offline / cold start: do NOT clear tokens!
-        if (cachedUser) {
+        if (getCachedUser()) {
           setStatus("authenticated");
         } else {
           setStatus("guest");
@@ -43,7 +43,7 @@ export function AuthProvider({ children }) {
       }
       throw err;
     }
-  }, [cachedUser]);
+  }, []);
 
   useEffect(() => {
     if (hasSession()) {

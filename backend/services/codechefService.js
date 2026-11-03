@@ -187,7 +187,11 @@ const getCodeChefUserData = async (username) => {
         if (fallbackData.stars) stars = `${fallbackData.stars}★`;
         if (fallbackData.globalRank) globalRank = parseInt(fallbackData.globalRank, 10) || null;
         if (fallbackData.countryRank) countryRank = parseInt(fallbackData.countryRank, 10) || null;
-        totalSolved = parseInt(fallbackData.participation, 10) || 0;
+        if (fallbackData.problemsSolved != null) {
+            totalSolved = parseInt(fallbackData.problemsSolved, 10) || 0;
+        } else if (fallbackData.participation != null) {
+            totalSolved = parseInt(fallbackData.participation, 10) || 0;
+        }
     }
 
     const { easySolved, mediumSolved, hardSolved, codechefPoints } =
