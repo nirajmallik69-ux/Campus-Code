@@ -7,7 +7,7 @@ import Avatar from "../components/Avatar";
 import Button from "../components/Button";
 import Input from "../components/Input";
 import StatCard from "../components/StatCard";
-import { ConfirmDialog } from "../components/Modal";
+import Modal, { ConfirmDialog } from "../components/Modal";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl, codechefProfileUrl, geeksforgeeksProfileUrl } from "../lib/utils";
@@ -32,6 +32,51 @@ export default function AdminStudentDetail() {
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const [statsModalOpen, setStatsModalOpen] = useState(false);
+  const [statsModalData, setStatsModalData] = useState({
+    platform: "codeforces",
+    totalSolved: 0,
+    easySolved: 0,
+    mediumSolved: 0,
+    hardSolved: 0,
+    rating: 0
+  });
+  const [statsSaving, setStatsSaving] = useState(false);
+
+  const openEditStats = (platform, currentStats) => {
+    setStatsModalData({
+      platform,
+      totalSolved: currentStats?.totalSolved ?? 0,
+      easySolved: currentStats?.easySolved ?? 0,
+      mediumSolved: currentStats?.mediumSolved ?? 0,
+      hardSolved: currentStats?.hardSolved ?? 0,
+      rating: currentStats?.rating ?? 0
+    });
+    setStatsModalOpen(true);
+  };
+
+  const handleSaveStats = async (e) => {
+    e?.preventDefault();
+    setStatsSaving(true);
+    try {
+      await adminApi.updatePlatformStats(id, {
+        platform: statsModalData.platform,
+        totalSolved: Number(statsModalData.totalSolved) || 0,
+        easySolved: Number(statsModalData.easySolved) || 0,
+        mediumSolved: Number(statsModalData.mediumSolved) || 0,
+        hardSolved: Number(statsModalData.hardSolved) || 0,
+        rating: Number(statsModalData.rating) || 0
+      });
+      toast.success(`${statsModalData.platform.toUpperCase()} stats updated and campus rankings recalculated!`);
+      setStatsModalOpen(false);
+      load();
+    } catch (err) {
+      toast.error(friendlyErrorMessage(err, "Failed to update platform stats."));
+    } finally {
+      setStatsSaving(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -650,16 +695,28 @@ export default function AdminStudentDetail() {
                 )}
               </div>
             </div>
-            {user.codeforcesUsername && codeforcesProfileUrl(user.codeforcesUsername) && (
-              <a
-                href={codeforcesProfileUrl(user.codeforcesUsername)}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-ghost btn-sm"
-              >
-                Profile <ExternalLink size={13} />
-              </a>
-            )}
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              {user.codeforcesUsername && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => openEditStats("codeforces", cfStats)}
+                  style={{ fontSize: 12, padding: "4px 8px" }}
+                >
+                  <Pencil size={12} /> Edit Stats
+                </button>
+              )}
+              {user.codeforcesUsername && codeforcesProfileUrl(user.codeforcesUsername) && (
+                <a
+                  href={codeforcesProfileUrl(user.codeforcesUsername)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-ghost btn-sm"
+                >
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
           </div>
 
           {user.codeforcesUsername ? (
@@ -735,16 +792,28 @@ export default function AdminStudentDetail() {
                 )}
               </div>
             </div>
-            {user.hackerrankUsername && hackerrankProfileUrl(user.hackerrankUsername) && (
-              <a
-                href={hackerrankProfileUrl(user.hackerrankUsername)}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-ghost btn-sm"
-              >
-                Profile <ExternalLink size={13} />
-              </a>
-            )}
+            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              {user.hackerrankUsername && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => openEditStats("hackerrank", hrStats)}
+                  style={{ fontSize: 12, padding: "4px 8px" }}
+                >
+                  <Pencil size={12} /> Edit Stats
+                </button>
+              )}
+              {user.hackerrankUsername && hackerrankProfileUrl(user.hackerrankUsername) && (
+                <a
+                  href={hackerrankProfileUrl(user.hackerrankUsername)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-ghost btn-sm"
+                >
+                  Profile <ExternalLink size={13} />
+                </a>
+              )}
+            </div>
           </div>
 
           {user.hackerrankUsername ? (
@@ -996,6 +1065,69 @@ export default function AdminStudentDetail() {
         onConfirm={handleDelete}
         onCancel={() => !deleting && setDeleteOpen(false)}
       />
+
+      <Modal open={statsModalOpen} onClose={() => !statsSaving && setStatsModalOpen(false)}>
+        <form onSubmit={handleSaveStats} style={{ maxWidth: 460, width: "100%", padding: "4px" }}>
+          <h3 style={{ margin: "0 0 10px 0", fontSize: 18, textTransform: "capitalize" }}>
+            Edit {statsModalData.platform} Stats
+          </h3>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 16px 0" }}>
+            Adjust verified stats for students whose submissions were completed in university group mashups, private contests, or offline.
+          </p>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <Input
+              label="Total Solved Problems"
+              type="number"
+              min="0"
+              value={statsModalData.totalSolved}
+              onChange={(e) => setStatsModalData({ ...statsModalData, totalSolved: e.target.value })}
+              required
+            />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+              <Input
+                label="Easy"
+                type="number"
+                min="0"
+                value={statsModalData.easySolved}
+                onChange={(e) => setStatsModalData({ ...statsModalData, easySolved: e.target.value })}
+              />
+              <Input
+                label="Medium"
+                type="number"
+                min="0"
+                value={statsModalData.mediumSolved}
+                onChange={(e) => setStatsModalData({ ...statsModalData, mediumSolved: e.target.value })}
+              />
+              <Input
+                label="Hard"
+                type="number"
+                min="0"
+                value={statsModalData.hardSolved}
+                onChange={(e) => setStatsModalData({ ...statsModalData, hardSolved: e.target.value })}
+              />
+            </div>
+            {statsModalData.platform === "codeforces" && (
+              <Input
+                label="Contest Rating"
+                type="number"
+                min="0"
+                value={statsModalData.rating}
+                onChange={(e) => setStatsModalData({ ...statsModalData, rating: e.target.value })}
+              />
+            )}
+          </div>
+
+          <div className="modal-actions" style={{ marginTop: 22, display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <Button variant="secondary" type="button" onClick={() => setStatsModalOpen(false)} disabled={statsSaving}>
+              Cancel
+            </Button>
+            <Button variant="primary" type="submit" loading={statsSaving}>
+              Save Stats
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

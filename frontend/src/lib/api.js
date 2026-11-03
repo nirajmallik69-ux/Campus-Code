@@ -255,6 +255,9 @@ export const adminApi = {
   updateStudent: (id, payload) =>
     request(`/admin/students/${id}`, { method: "PATCH", body: payload }),
 
+  updatePlatformStats: (id, payload) =>
+    request(`/admin/students/${id}/platform-stats`, { method: "PATCH", body: payload }),
+
   deleteStudent: (id) => request(`/admin/students/${id}`, { method: "DELETE" }),
 
   syncStudent: (id) => request(`/admin/sync/student/${id}`, { method: "POST" }),
