@@ -13,14 +13,72 @@ const PLACEHOLDERS = new Set([
     "empty",
     "nothing",
     "not set",
-    "not available"
+    "not available",
+    "not applicable",
+    "no account",
+    "dont have",
+    "don't have",
+    "n.a.",
+    "na.",
+    "none.",
+    "no id",
+    "noid",
+    "none yet",
+    "not yet"
+]);
+
+const RESERVED_URL_SEGMENTS = new Set([
+    "profile",
+    "profiles",
+    "u",
+    "user",
+    "users",
+    "certificates",
+    "certificate",
+    "challenges",
+    "challenge",
+    "domains",
+    "domain",
+    "contests",
+    "contest",
+    "skills-verification",
+    "dashboard",
+    "leaderboard",
+    "leaderboards",
+    "administration",
+    "settings",
+    "inbox",
+    "notifications",
+    "work",
+    "auth",
+    "login",
+    "signup",
+    "register",
+    "rest",
+    "community",
+    "scoring",
+    "about-us",
+    "privacy",
+    "terms-of-service",
+    "problems",
+    "problem",
+    "discuss",
+    "explore",
+    "practice",
+    "jobs",
+    "courses",
+    "hackerrank",
+    "leetcode",
+    "codeforces",
+    "codechef",
+    "geeksforgeeks"
 ]);
 
 /**
  * Robust platform handle cleaner:
  * 1. Checks if input is a dummy placeholder ("none", "n/a", "null", etc.) -> returns undefined.
- * 2. If user pasted a full URL (e.g. https://leetcode.com/u/aarav_hero/ or codeforces.com/profile/tourist),
- *    extracts the actual handle username.
+ * 2. If user pasted a full URL (e.g. https://leetcode.com/u/aarav_hero/ or hackerrank.com/profile/tourist),
+ *    extracts the actual handle username and ignores non-profile sections.
  * 3. Strips spaces, '@', quotes, and trailing slashes.
  */
 const extractCleanHandle = (val) => {
@@ -52,7 +110,12 @@ const extractCleanHandle = (val) => {
     // Strip @, spaces, quotes
     str = str.replace(/[@\s"']/g, "").trim();
 
-    if (!str || PLACEHOLDERS.has(str.toLowerCase())) {
+    if (!str || PLACEHOLDERS.has(str.toLowerCase()) || RESERVED_URL_SEGMENTS.has(str.toLowerCase())) {
+        return undefined;
+    }
+
+    // Reject raw hostnames or URL protocols
+    if (/\.(com|org|net|in|io|co|edu)$/i.test(str) || /^(https?:|www\.)/i.test(str)) {
         return undefined;
     }
 
@@ -61,5 +124,6 @@ const extractCleanHandle = (val) => {
 
 module.exports = {
     extractCleanHandle,
-    PLACEHOLDERS
+    PLACEHOLDERS,
+    RESERVED_URL_SEGMENTS
 };

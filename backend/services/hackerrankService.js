@@ -1,5 +1,5 @@
 const axios = require("axios");
-const { extractCleanHandle } = require("../utils/handleUtils");
+const { extractCleanHandle, PLACEHOLDERS, RESERVED_URL_SEGMENTS } = require("../utils/handleUtils");
 
 const HR_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
@@ -11,14 +11,22 @@ const HR_HEADERS = {
  */
 const validateHackerRankUser = async (username) => {
     if (!username || typeof username !== "string") return false;
-    const cleanUsername = username.replace(/[@\s]/g, "").trim();
+    const cleanUsername = extractCleanHandle(username) || username.replace(/[@\s]/g, "").trim();
     if (!cleanUsername) return false;
+    if (PLACEHOLDERS.has(cleanUsername.toLowerCase())) return false;
+    if (RESERVED_URL_SEGMENTS.has(cleanUsername.toLowerCase())) return false;
+    if (!/^[a-zA-Z0-9_-]+$/.test(cleanUsername)) return false;
     try {
         const response = await axios.get(
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}`,
             { headers: HR_HEADERS, timeout: 8000, validateStatus: (status) => status < 500 }
         );
-        return response.status === 200 && Boolean(response.data?.model?.username);
+        return (
+            response.status === 200 &&
+            Boolean(response.data?.model?.username) &&
+            !response.data?.model?.deleted &&
+            response.data.model.username.toLowerCase() === cleanUsername.toLowerCase()
+        );
     } catch {
         return false;
     }
@@ -29,9 +37,21 @@ const validateHackerRankUser = async (username) => {
  * Points formula: Easy 1, Medium 2, Hard 3. Badges are excluded.
  */
 const getHackerRankUserData = async (username) => {
-    const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
+    const cleanUsername = extractCleanHandle(username);
     if (!cleanUsername) {
-        throw new Error("HackerRank username is required.");
+        throw new Error(`HackerRank user "${username || ""}" is invalid or a placeholder.`);
+    }
+
+    if (PLACEHOLDERS.has(cleanUsername.toLowerCase())) {
+        throw new Error(`HackerRank user "${cleanUsername}" is invalid or a placeholder.`);
+    }
+
+    if (RESERVED_URL_SEGMENTS.has(cleanUsername.toLowerCase())) {
+        throw new Error(`HackerRank user "${cleanUsername}" is a reserved site path, not a valid user profile.`);
+    }
+
+    if (!/^[a-zA-Z0-9_-]+$/.test(cleanUsername)) {
+        throw new Error(`HackerRank user "${cleanUsername}" has an invalid handle format.`);
     }
 
     // 0. Verify that the HackerRank profile actually exists
@@ -40,15 +60,28 @@ const getHackerRankUserData = async (username) => {
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}`,
             { headers: HR_HEADERS, timeout: 8000, validateStatus: (status) => status < 500 }
         );
-        if (verifyRes.status !== 200 || !verifyRes.data?.model?.username) {
+        if (verifyRes.status === 404 || verifyRes.status === 400 || !verifyRes.data?.model?.username) {
             throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
         }
+        if (verifyRes.data?.model?.deleted) {
+            throw new Error(`HackerRank user "${cleanUsername}" has been deleted or deactivated.`);
+        }
     } catch (err) {
-        if (err.message && err.message.includes("was not found")) {
+        if (
+            err.message &&
+            (err.message.includes("was not found") ||
+             err.message.includes("is invalid") ||
+             err.message.includes("deleted") ||
+             err.message.includes("reserved") ||
+             err.message.includes("invalid handle format"))
+        ) {
             throw err;
         }
         if (err.response?.status === 404 || err.response?.status === 400) {
             throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
+        }
+        if (err.response?.status === 500) {
+            throw new Error(`HackerRank user "${cleanUsername}" was not found or has invalid syntax.`);
         }
         throw new Error(`Failed to contact HackerRank for "${cleanUsername}": ${err.message}`);
     }
@@ -67,11 +100,13 @@ const getHackerRankUserData = async (username) => {
         );
         if (statsRes.data && statsRes.data.status === "success") {
             const d = statsRes.data;
-            totalSolved = d.totalSolved || d.data?.totalSolved || 0;
-            easySolved = d.easySolved || 0;
-            mediumSolved = d.mediumSolved || 0;
-            hardSolved = d.hardSolved || 0;
-            if (d.ranking > 0) ranking = d.ranking;
+            if (d.totalSolved !== undefined) {
+                totalSolved = d.totalSolved || 0;
+                easySolved = d.easySolved || 0;
+                mediumSolved = d.mediumSolved || 0;
+                hardSolved = d.hardSolved || 0;
+                if (d.ranking > 0) ranking = d.ranking;
+            }
         }
     } catch {}
 

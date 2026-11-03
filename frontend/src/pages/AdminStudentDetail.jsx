@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck, ExternalLink, Zap, ListChecks, Layers, Globe2 } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck, ExternalLink, Zap, ListChecks, Layers, Globe2, AlertTriangle } from "lucide-react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import Avatar from "../components/Avatar";
@@ -570,28 +570,49 @@ export default function AdminStudentDetail() {
 
           {user.leetcodeUsername ? (
             lcStats ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
-                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(lcStats.totalSolved)}</strong>
+              <>
+                {lcStats.lastSyncStatus === "failed" && (
+                  <div
+                    style={{
+                      background: "rgba(239, 68, 68, 0.08)",
+                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      marginBottom: 12,
+                      fontSize: 12.5,
+                      color: "var(--danger)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8
+                    }}
+                  >
+                    <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                    <span>Sync failed: {lcStats.lastSyncError || "Profile does not exist or handle is invalid."}</span>
+                  </div>
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                    <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(lcStats.totalSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
+                    <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(lcStats.easySolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
+                    <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(lcStats.mediumSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
+                    <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(lcStats.hardSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                    <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(lcStats.leetcodePoints)}</strong>
+                  </div>
                 </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
-                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(lcStats.easySolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
-                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(lcStats.mediumSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
-                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(lcStats.hardSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
-                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(lcStats.leetcodePoints)}</strong>
-                </div>
-              </div>
+              </>
             ) : (
               <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
                 Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
@@ -634,28 +655,49 @@ export default function AdminStudentDetail() {
 
           {user.codeforcesUsername ? (
             cfStats ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
-                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(cfStats.totalSolved)}</strong>
+              <>
+                {cfStats.lastSyncStatus === "failed" && (
+                  <div
+                    style={{
+                      background: "rgba(239, 68, 68, 0.08)",
+                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      marginBottom: 12,
+                      fontSize: 12.5,
+                      color: "var(--danger)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8
+                    }}
+                  >
+                    <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                    <span>Sync failed: {cfStats.lastSyncError || "Profile does not exist or handle is invalid."}</span>
+                  </div>
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                    <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(cfStats.totalSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (≤ 1200)</div>
+                    <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(cfStats.easySolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (1201–1699)</div>
+                    <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(cfStats.mediumSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (≥ 1700)</div>
+                    <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(cfStats.hardSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                    <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(cfStats.codeforcesPoints)}</strong>
+                  </div>
                 </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (≤ 1200)</div>
-                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(cfStats.easySolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (1201–1699)</div>
-                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(cfStats.mediumSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (≥ 1700)</div>
-                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(cfStats.hardSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
-                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(cfStats.codeforcesPoints)}</strong>
-                </div>
-              </div>
+              </>
             ) : (
               <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
                 Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
@@ -698,28 +740,49 @@ export default function AdminStudentDetail() {
 
           {user.hackerrankUsername ? (
             hrStats ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
-                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(hrStats.totalSolved)}</strong>
+              <>
+                {hrStats.lastSyncStatus === "failed" && (
+                  <div
+                    style={{
+                      background: "rgba(239, 68, 68, 0.08)",
+                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      marginBottom: 12,
+                      fontSize: 12.5,
+                      color: "var(--danger)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8
+                    }}
+                  >
+                    <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                    <span>Sync failed: {hrStats.lastSyncError || "Profile does not exist or handle is invalid."}</span>
+                  </div>
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                    <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(hrStats.totalSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
+                    <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(hrStats.easySolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
+                    <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(hrStats.mediumSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
+                    <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(hrStats.hardSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                    <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(hrStats.hackerrankPoints)}</strong>
+                  </div>
                 </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
-                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(hrStats.easySolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
-                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(hrStats.mediumSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (3 pts)</div>
-                  <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(hrStats.hardSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
-                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(hrStats.hackerrankPoints)}</strong>
-                </div>
-              </div>
+              </>
             ) : (
               <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
                 Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
@@ -762,24 +825,45 @@ export default function AdminStudentDetail() {
 
           {user.codechefUsername ? (
             ccStats ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
-                  <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(ccStats.totalSolved)}</strong>
+              <>
+                {ccStats.lastSyncStatus === "failed" && (
+                  <div
+                    style={{
+                      background: "rgba(239, 68, 68, 0.08)",
+                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      marginBottom: 12,
+                      fontSize: 12.5,
+                      color: "var(--danger)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8
+                    }}
+                  >
+                    <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                    <span>Sync failed: {ccStats.lastSyncError || "Profile does not exist or handle is invalid."}</span>
+                  </div>
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>
+                    <strong style={{ fontSize: 16, color: "var(--text-primary)" }}>{formatNumber(ccStats.totalSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
+                    <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(ccStats.easySolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
+                    <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(ccStats.mediumSolved)}</strong>
+                  </div>
+                  <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
+                    <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
+                    <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(ccStats.codechefPoints)}</strong>
+                  </div>
                 </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Easy (1 pt)</div>
-                  <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(ccStats.easySolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (2 pts)</div>
-                  <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(ccStats.mediumSolved)}</strong>
-                </div>
-                <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Points</div>
-                  <strong style={{ fontSize: 16, color: "var(--gold)" }}>{formatNumber(ccStats.codechefPoints)}</strong>
-                </div>
-              </div>
+              </>
             ) : (
               <p className="text-secondary" style={{ fontSize: 13, margin: 0 }}>
                 Profile linked but waiting for first sync. Click "Sync Now" to fetch stats.
@@ -823,6 +907,25 @@ export default function AdminStudentDetail() {
           {user.geeksforgeeksUsername ? (
             gfgStats ? (
               <>
+                {gfgStats.lastSyncStatus === "failed" && (
+                  <div
+                    style={{
+                      background: "rgba(239, 68, 68, 0.08)",
+                      border: "1px solid rgba(239, 68, 68, 0.25)",
+                      borderRadius: 8,
+                      padding: "8px 12px",
+                      marginBottom: 12,
+                      fontSize: 12.5,
+                      color: "var(--danger)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8
+                    }}
+                  >
+                    <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                    <span>Sync failed: {gfgStats.lastSyncError || "Profile does not exist or handle is invalid."}</span>
+                  </div>
+                )}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 10 }}>
                   <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
                     <div className="text-secondary" style={{ fontSize: 11.5 }}>Total Solved</div>

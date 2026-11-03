@@ -135,6 +135,20 @@ const syncStudentStats = async (statsDoc, context = {}) => {
         const rawUsername = statsDoc.leetcodeUsername;
         const username = extractCleanHandle(rawUsername);
         if (!username) {
+            if (rawUsername && String(rawUsername).trim().length > 0) {
+                const errMessage = `LeetCode username "${rawUsername}" is invalid or a placeholder.`;
+                statsDoc.lastSyncStatus = "failed";
+                statsDoc.lastSyncError = errMessage;
+                await statsDoc.save().catch(() => {});
+                recordSyncFailure(statsDoc, "leetcode", rawUsername, errMessage, context).catch(() => {});
+                return {
+                    userId: statsDoc.userId,
+                    username: rawUsername,
+                    platform: "leetcode",
+                    status: "failed",
+                    error: errMessage
+                };
+            }
             statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
             clearResolvedSyncFailure(statsDoc.userId, "leetcode").catch(() => {});
@@ -220,6 +234,20 @@ const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
         const rawUsername = statsDoc.codeforcesUsername;
         const username = extractCleanHandle(rawUsername);
         if (!username) {
+            if (rawUsername && String(rawUsername).trim().length > 0) {
+                const errMessage = `Codeforces username "${rawUsername}" is invalid or a placeholder.`;
+                statsDoc.lastSyncStatus = "failed";
+                statsDoc.lastSyncError = errMessage;
+                await statsDoc.save().catch(() => {});
+                recordSyncFailure(statsDoc, "codeforces", rawUsername, errMessage, context).catch(() => {});
+                return {
+                    userId: statsDoc.userId,
+                    username: rawUsername,
+                    platform: "codeforces",
+                    status: "failed",
+                    error: errMessage
+                };
+            }
             statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
             clearResolvedSyncFailure(statsDoc.userId, "codeforces").catch(() => {});
@@ -303,6 +331,20 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
         const rawUsername = statsDoc.hackerrankUsername;
         const username = extractCleanHandle(rawUsername);
         if (!username) {
+            if (rawUsername && String(rawUsername).trim().length > 0) {
+                const errMessage = `HackerRank username "${rawUsername}" is invalid or a placeholder.`;
+                statsDoc.lastSyncStatus = "failed";
+                statsDoc.lastSyncError = errMessage;
+                await statsDoc.save().catch(() => {});
+                recordSyncFailure(statsDoc, "hackerrank", rawUsername, errMessage, context).catch(() => {});
+                return {
+                    userId: statsDoc.userId,
+                    username: rawUsername,
+                    platform: "hackerrank",
+                    status: "failed",
+                    error: errMessage
+                };
+            }
             statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
             clearResolvedSyncFailure(statsDoc.userId, "hackerrank").catch(() => {});
@@ -384,6 +426,20 @@ const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
         const rawUsername = statsDoc.codechefUsername;
         const username = extractCleanHandle(rawUsername);
         if (!username) {
+            if (rawUsername && String(rawUsername).trim().length > 0) {
+                const errMessage = `CodeChef username "${rawUsername}" is invalid or a placeholder.`;
+                statsDoc.lastSyncStatus = "failed";
+                statsDoc.lastSyncError = errMessage;
+                await statsDoc.save().catch(() => {});
+                recordSyncFailure(statsDoc, "codechef", rawUsername, errMessage, context).catch(() => {});
+                return {
+                    userId: statsDoc.userId,
+                    username: rawUsername,
+                    platform: "codechef",
+                    status: "failed",
+                    error: errMessage
+                };
+            }
             statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
             clearResolvedSyncFailure(statsDoc.userId, "codechef").catch(() => {});
@@ -468,6 +524,20 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
         const rawUsername = statsDoc.geeksforgeeksUsername;
         const username = extractCleanHandle(rawUsername);
         if (!username) {
+            if (rawUsername && String(rawUsername).trim().length > 0) {
+                const errMessage = `GeeksforGeeks username "${rawUsername}" is invalid or a placeholder.`;
+                statsDoc.lastSyncStatus = "failed";
+                statsDoc.lastSyncError = errMessage;
+                await statsDoc.save().catch(() => {});
+                recordSyncFailure(statsDoc, "geeksforgeeks", rawUsername, errMessage, context).catch(() => {});
+                return {
+                    userId: statsDoc.userId,
+                    username: rawUsername,
+                    platform: "geeksforgeeks",
+                    status: "failed",
+                    error: errMessage
+                };
+            }
             statsDoc.lastSyncStatus = "pending";
             await statsDoc.save().catch(() => {});
             clearResolvedSyncFailure(statsDoc.userId, "geeksforgeeks").catch(() => {});
@@ -557,6 +627,9 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 let lc = await LeetCodeStats.findOne({ userId });
                 if (!lc) {
                     lc = await LeetCodeStats.create({ userId, leetcodeUsername: user.leetcodeUsername });
+                } else if (lc.leetcodeUsername !== user.leetcodeUsername) {
+                    lc.leetcodeUsername = user.leetcodeUsername;
+                    await lc.save().catch(() => {});
                 }
                 return await syncStudentStats(lc, { ...options, userId });
             } catch (err) {
@@ -574,6 +647,9 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 let cf = await CodeforcesStats.findOne({ userId });
                 if (!cf) {
                     cf = await CodeforcesStats.create({ userId, codeforcesUsername: user.codeforcesUsername });
+                } else if (cf.codeforcesUsername !== user.codeforcesUsername) {
+                    cf.codeforcesUsername = user.codeforcesUsername;
+                    await cf.save().catch(() => {});
                 }
                 return await syncStudentCodeforcesStats(cf, { ...options, userId });
             } catch (err) {
@@ -591,6 +667,9 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 let hr = await HackerRankStats.findOne({ userId });
                 if (!hr) {
                     hr = await HackerRankStats.create({ userId, hackerrankUsername: user.hackerrankUsername });
+                } else if (hr.hackerrankUsername !== user.hackerrankUsername) {
+                    hr.hackerrankUsername = user.hackerrankUsername;
+                    await hr.save().catch(() => {});
                 }
                 return await syncStudentHackerRankStats(hr, { ...options, userId });
             } catch (err) {
@@ -608,6 +687,9 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 let cc = await CodeChefStats.findOne({ userId });
                 if (!cc) {
                     cc = await CodeChefStats.create({ userId, codechefUsername: user.codechefUsername });
+                } else if (cc.codechefUsername !== user.codechefUsername) {
+                    cc.codechefUsername = user.codechefUsername;
+                    await cc.save().catch(() => {});
                 }
                 return await syncStudentCodeChefStats(cc, { ...options, userId });
             } catch (err) {
@@ -625,6 +707,9 @@ const syncStudentAllPlatforms = async (userId, options = {}) => {
                 let gfg = await GeeksforGeeksStats.findOne({ userId });
                 if (!gfg) {
                     gfg = await GeeksforGeeksStats.create({ userId, geeksforgeeksUsername: user.geeksforgeeksUsername });
+                } else if (gfg.geeksforgeeksUsername !== user.geeksforgeeksUsername) {
+                    gfg.geeksforgeeksUsername = user.geeksforgeeksUsername;
+                    await gfg.save().catch(() => {});
                 }
                 return await syncStudentGeeksforGeeksStats(gfg, { ...options, userId });
             } catch (err) {
