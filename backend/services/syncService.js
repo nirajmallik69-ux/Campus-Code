@@ -335,7 +335,18 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
                 const errMessage = `HackerRank username "${rawUsername}" is invalid or a placeholder.`;
                 statsDoc.lastSyncStatus = "failed";
                 statsDoc.lastSyncError = errMessage;
+                statsDoc.totalSolved = 0;
+                statsDoc.easySolved = 0;
+                statsDoc.mediumSolved = 0;
+                statsDoc.hardSolved = 0;
+                statsDoc.hackerrankPoints = 0;
                 await statsDoc.save().catch(() => {});
+
+                // Clean up placeholder from User so it stops showing up as a linked handle on leaderboard & profiles
+                if (statsDoc.userId) {
+                    await User.updateOne({ _id: statsDoc.userId }, { $unset: { hackerrankUsername: "" } }).catch(() => {});
+                }
+
                 recordSyncFailure(statsDoc, "hackerrank", rawUsername, errMessage, context).catch(() => {});
                 return {
                     userId: statsDoc.userId,
@@ -400,6 +411,12 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
         if (statsDoc) {
             statsDoc.lastSyncStatus = "failed";
             statsDoc.lastSyncError = error.message;
+            // On hard failure (user not found or invalid format), reset stats so dummy or stale stats do not inflate campus ranks
+            statsDoc.totalSolved = 0;
+            statsDoc.easySolved = 0;
+            statsDoc.mediumSolved = 0;
+            statsDoc.hardSolved = 0;
+            statsDoc.hackerrankPoints = 0;
             await statsDoc.save().catch(() => {});
         }
 
@@ -809,13 +826,20 @@ const ensureStatsDocsExist = async () => {
                 });
             }
             if (u.hackerrankUsername) {
-                hrOps.push({
-                    updateOne: {
-                        filter: { userId: u._id },
-                        update: { $setOnInsert: { userId: u._id }, $set: { hackerrankUsername: u.hackerrankUsername } },
-                        upsert: true
-                    }
-                });
+                const cleanHr = extractCleanHandle(u.hackerrankUsername);
+                if (cleanHr) {
+                    hrOps.push({
+                        updateOne: {
+                            filter: { userId: u._id },
+                            update: { $setOnInsert: { userId: u._id }, $set: { hackerrankUsername: cleanHr } },
+                            upsert: true
+                        }
+                    });
+                } else {
+                    // It was a placeholder handle (e.g. "-", "none", "dash") - clean it up from User and stats
+                    User.updateOne({ _id: u._id }, { $unset: { hackerrankUsername: "" } }).catch(() => {});
+                    HackerRankStats.deleteOne({ userId: u._id }).catch(() => {});
+                }
             }
             if (u.codechefUsername) {
                 ccOps.push({
@@ -939,9 +963,8 @@ const syncStaleStudentsChunk = async (context = { actorType: "system", actorName
     const buildStaleQuery = (handleField) => ({
         [handleField]: { $exists: true, $nin: [null, ""] },
         $or: [
-            { lastUpdated: null },
-            { lastUpdated: { $exists: false } },
-            { lastSyncStatus: "failed" },
+            { lastUpdated: null, lastSyncStatus: { $ne: "failed" } },
+            { lastUpdated: { $exists: false }, lastSyncStatus: { $ne: "failed" } },
             { lastUpdated: { $lt: cutoff } }
         ]
     });

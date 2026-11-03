@@ -6,6 +6,11 @@ const PLACEHOLDERS = new Set([
     "undefined",
     "-",
     "--",
+    "---",
+    "----",
+    "_",
+    "__",
+    ".",
     "nil",
     "no",
     "0",
@@ -16,15 +21,51 @@ const PLACEHOLDERS = new Set([
     "not available",
     "not applicable",
     "no account",
+    "no_account",
+    "noaccount",
     "dont have",
     "don't have",
+    "dont_have",
     "n.a.",
     "na.",
+    "na_",
     "none.",
     "no id",
     "noid",
+    "no_id",
+    "my_id",
     "none yet",
-    "not yet"
+    "not yet",
+    "not_yet",
+    "notyet",
+    "not created",
+    "not_created",
+    "notcreated",
+    "not yet created",
+    "dash",
+    "hr",
+    "hackerrank",
+    "hacker",
+    "user",
+    "users",
+    "student",
+    "students",
+    "admin",
+    "guest",
+    "test",
+    "testuser",
+    "test_user",
+    "demo",
+    "sample",
+    "dummy",
+    "fake",
+    "invalid",
+    "unknown",
+    "developer",
+    "coder",
+    "hack",
+    "college",
+    "silicon"
 ]);
 
 const RESERVED_URL_SEGMENTS = new Set([
@@ -42,6 +83,7 @@ const RESERVED_URL_SEGMENTS = new Set([
     "contests",
     "contest",
     "skills-verification",
+    "skills",
     "dashboard",
     "leaderboard",
     "leaderboards",
@@ -76,7 +118,7 @@ const RESERVED_URL_SEGMENTS = new Set([
 
 /**
  * Robust platform handle cleaner:
- * 1. Checks if input is a dummy placeholder ("none", "n/a", "null", etc.) -> returns undefined.
+ * 1. Checks if input is a dummy placeholder ("none", "n/a", "null", "dash", etc.) -> returns undefined.
  * 2. If user pasted a full URL (e.g. https://leetcode.com/u/aarav_hero/ or hackerrank.com/profile/tourist),
  *    extracts the actual handle username and ignores non-profile sections.
  * 3. Strips spaces, '@', quotes, and trailing slashes.
@@ -95,7 +137,7 @@ const extractCleanHandle = (val) => {
     str = str.split("?")[0].split("#")[0];
 
     // Check platform specific URL patterns
-    const urlPattern = /(?:https?:\/\/)?(?:www\.)?(?:leetcode\.com\/(?:u\/)?|codeforces\.com\/(?:profile\/)?|hackerrank\.com\/(?:profile\/)?|codechef\.com\/(?:users\/)?|geeksforgeeks\.org\/(?:user\/)?)([^/?#]+)/i;
+    const urlPattern = /(?:https?:\/\/)?(?:www\.)?(?:leetcode\.com\/(?:u\/)?|codeforces\.com\/(?:profile\/)?|hackerrank\.com\/(?:profile\/|u\/)?|codechef\.com\/(?:users\/)?|geeksforgeeks\.org\/(?:user\/)?)([^/?#]+)/i;
     const match = str.match(urlPattern);
     if (match && match[1]) {
         str = match[1];

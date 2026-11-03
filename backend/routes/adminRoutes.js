@@ -48,6 +48,7 @@ const {
     syncAllStudents,
     clearResolvedSyncFailure
 } = require("../services/syncService");
+const { validateHackerRankUser } = require("../services/hackerrankService");
 const { extractCleanHandle } = require("../utils/handleUtils");
 
 // Every admin route requires a valid token AND the admin role.
@@ -407,12 +408,21 @@ router.patch(
         if (hackerrankUsername !== undefined && hackerrankUsername !== user.hackerrankUsername) {
             cleanHr = extractCleanHandle(hackerrankUsername) || null;
             if (cleanHr) {
+                if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
+                    return res.status(400).json({ message: `HackerRank username "${cleanHr}" has an invalid handle format.` });
+                }
                 const existing = await User.findOne({
                     hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
                     _id: { $ne: user._id }
                 });
                 if (existing) {
                     return res.status(409).json({ message: "HackerRank username is already registered." });
+                }
+                const isValid = await validateHackerRankUser(cleanHr);
+                if (!isValid) {
+                    return res.status(400).json({
+                        message: `HackerRank user "${cleanHr}" was not found on HackerRank. Please check the handle.`
+                    });
                 }
             }
             updateHr = true;

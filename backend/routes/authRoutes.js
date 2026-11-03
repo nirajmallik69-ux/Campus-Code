@@ -23,6 +23,7 @@ const {
     syncStudentGeeksforGeeksStats,
     syncStudentAllPlatforms
 } = require("../services/syncService");
+const { validateHackerRankUser } = require("../services/hackerrankService");
 const { refreshAllCampusRanks } = require("../services/rankService");
 const { calculateAcademicYearFromSic } = require("../services/yearProgressionService");
 
@@ -586,17 +587,26 @@ router.post(
             }
         }
 
-        // Check duplicate HackerRank username if provided
+        // Check and validate HackerRank username if provided
         if (hackerrankUsername) {
-            const existingHr = await User.findOne({
-                hackerrankUsername: new RegExp("^" + escapeRegex(hackerrankUsername) + "$", "i"),
-                _id: { $ne: user._id }
-            });
-
-            if (existingHr) {
-                return res.status(409).json({
-                    message: "HackerRank username is already registered."
+            const cleanHr = extractCleanHandle(hackerrankUsername);
+            if (cleanHr) {
+                if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
+                    return res.status(400).json({ message: `HackerRank username "${cleanHr}" has an invalid handle format.` });
+                }
+                const existingHr = await User.findOne({
+                    hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
+                    _id: { $ne: user._id }
                 });
+                if (existingHr) {
+                    return res.status(409).json({ message: "HackerRank username is already registered." });
+                }
+                const isValid = await validateHackerRankUser(cleanHr);
+                if (!isValid) {
+                    return res.status(400).json({
+                        message: `HackerRank user "${cleanHr}" was not found on HackerRank. Please enter a valid profile username.`
+                    });
+                }
             }
         }
 
@@ -821,15 +831,27 @@ router.patch(
 
         // If HackerRank username wasn't set yet, allow initial link
         if (!user.hackerrankUsername && hackerrankUsername) {
-            const existingHr = await User.findOne({
-                hackerrankUsername: new RegExp("^" + escapeRegex(hackerrankUsername) + "$", "i"),
-                _id: { $ne: user._id }
-            });
-            if (existingHr) {
-                return res.status(409).json({ message: "HackerRank username is already registered." });
+            const cleanHr = extractCleanHandle(hackerrankUsername);
+            if (cleanHr) {
+                if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
+                    return res.status(400).json({ message: `HackerRank username "${cleanHr}" has an invalid handle format.` });
+                }
+                const existingHr = await User.findOne({
+                    hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existingHr) {
+                    return res.status(409).json({ message: "HackerRank username is already registered." });
+                }
+                const isValid = await validateHackerRankUser(cleanHr);
+                if (!isValid) {
+                    return res.status(400).json({
+                        message: `HackerRank user "${cleanHr}" was not found on HackerRank. Please enter a valid profile username.`
+                    });
+                }
+                user.hackerrankUsername = cleanHr;
+                handlesChanged = true;
             }
-            user.hackerrankUsername = hackerrankUsername;
-            handlesChanged = true;
         }
 
         // If CodeChef username wasn't set yet, allow initial link

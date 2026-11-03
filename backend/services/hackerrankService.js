@@ -60,7 +60,12 @@ const getHackerRankUserData = async (username) => {
             `https://www.hackerrank.com/rest/hackers/${encodeURIComponent(cleanUsername)}`,
             { headers: HR_HEADERS, timeout: 8000, validateStatus: (status) => status < 500 }
         );
-        if (verifyRes.status === 404 || verifyRes.status === 400 || !verifyRes.data?.model?.username) {
+        if (
+            verifyRes.status === 404 ||
+            verifyRes.status === 400 ||
+            !verifyRes.data?.model?.username ||
+            verifyRes.data.model.username.toLowerCase() !== cleanUsername.toLowerCase()
+        ) {
             throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
         }
         if (verifyRes.data?.model?.deleted) {
