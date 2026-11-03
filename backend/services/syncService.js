@@ -871,7 +871,8 @@ const syncAllStudents = async ({ force = false, ...context } = {}) => {
             console.error("[Sync All] LeetCode batch failed:", e.message);
             return [];
         }),
-        runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 2, delayMs: 800, ...context }).catch((e) => {
+        // Codeforces strictly enforces at most 1 request per 2 seconds. Use concurrency: 1 with 2000ms delay.
+        runInGroups(cfDocs, syncStudentCodeforcesStats, { force, concurrency: 1, delayMs: 2000, ...context }).catch((e) => {
             console.error("[Sync All] Codeforces batch failed:", e.message);
             return [];
         }),
@@ -958,7 +959,8 @@ const syncStaleStudentsChunk = async (context = { actorType: "system", actorName
             console.error("[Sync Auto] LeetCode batch failed:", e.message);
             return [];
         }),
-        runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency, delayMs, ...context }).catch((e) => {
+        // Codeforces strictly enforces at most 1 request per 2 seconds. Use concurrency: 1 with 2000ms delay.
+        runInGroups(cfDocs, syncStudentCodeforcesStats, { force: true, concurrency: 1, delayMs: Math.max(delayMs, 2000), ...context }).catch((e) => {
             console.error("[Sync Auto] Codeforces batch failed:", e.message);
             return [];
         }),
