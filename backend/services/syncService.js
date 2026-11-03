@@ -411,12 +411,14 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
         if (statsDoc) {
             statsDoc.lastSyncStatus = "failed";
             statsDoc.lastSyncError = error.message;
-            // On hard failure (user not found or invalid format), reset stats so dummy or stale stats do not inflate campus ranks
+            // On hard failure (user not found, invalid format, or no activity), reset stats so dummy or stale stats do not inflate campus ranks
             statsDoc.totalSolved = 0;
             statsDoc.easySolved = 0;
             statsDoc.mediumSolved = 0;
             statsDoc.hardSolved = 0;
             statsDoc.hackerrankPoints = 0;
+            statsDoc.ranking = null;
+            statsDoc.badgesCount = 0;
             await statsDoc.save().catch(() => {});
         }
 

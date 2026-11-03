@@ -4,7 +4,6 @@ if (typeof dns.setDefaultResultOrder === "function") {
     dns.setDefaultResultOrder("ipv4first");
 }
 
-const axios = require("axios");
 const { extractCleanHandle } = require("../utils/handleUtils");
 
 const CF_API_BASE = "https://codeforces.com/api";
@@ -19,31 +18,31 @@ const CF_HEADERS = {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const MAX_ATTEMPTS = 2;
-const RETRY_BASE_DELAY_MS = 2000;
+const RETRY_BASE_DELAY_MS = 1500;
 
 /**
- * Executes a Codeforces API call with browser headers, IPv4 preference, and rate-limit backoff.
+ * Executes a Codeforces API call using native fetch with IPv4 preference and retry backoff.
  */
-const callCodeforcesApi = async (endpoint, params = {}, timeout = 15000) => {
+const callCodeforcesApi = async (endpoint, params = {}, timeout = 12000) => {
     let lastError = null;
+    const query = new URLSearchParams(params).toString();
+    const url = `${CF_API_BASE}${endpoint}${query ? `?${query}` : ""}`;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         try {
-            const response = await axios.get(`${CF_API_BASE}${endpoint}`, {
-                params,
-                timeout,
+            const response = await fetch(url, {
                 headers: CF_HEADERS,
-                validateStatus: (status) => status < 500
+                signal: AbortSignal.timeout(timeout)
             });
 
-            const data = response.data;
+            const data = await response.json().catch(() => null);
             if (data && data.status === "OK") {
                 return data;
             }
 
             const comment = String(data?.comment || "");
             const isRateLimit = response.status === 429 || comment.toLowerCase().includes("limit exceeded");
-            const isNotFound = comment.toLowerCase().includes("not found");
+            const isNotFound = response.status === 400 && comment.toLowerCase().includes("not found");
 
             if (isNotFound) {
                 const err = new Error(comment || "User not found");
@@ -72,10 +71,7 @@ const callCodeforcesApi = async (endpoint, params = {}, timeout = 15000) => {
                 throw error;
             }
 
-            const isTimeout = error.code === "ECONNABORTED" || error.message?.includes("timeout");
-            const isNetwork = error.code === "ECONNRESET" || error.code === "ENOTFOUND" || error.code === "ETIMEDOUT";
-
-            if ((isTimeout || isNetwork) && attempt < MAX_ATTEMPTS) {
+            if (attempt < MAX_ATTEMPTS) {
                 const delay = RETRY_BASE_DELAY_MS * attempt;
                 console.warn(`[codeforcesService] Network error (${error.message}). Retrying attempt ${attempt + 1}/${MAX_ATTEMPTS} in ${delay}ms...`);
                 await sleep(delay);
