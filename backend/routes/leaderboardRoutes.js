@@ -134,6 +134,7 @@ const buildStatsFieldStages = (platform = "all") => [
             profilePicture: 1,
             campusRank: 1,
             yearRank: 1,
+            rank: { $ifNull: ["$rank", null] },
             leetcodeUsername: 1,
             codeforcesUsername: 1,
             hackerrankUsername: 1,
@@ -303,7 +304,7 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
             ...buildStatsFieldStages(platform)
         ];
     } else {
-        // Platform-specific: Join ONLY the target platform for sorting, paginate, then join the rest for the 10 students.
+        // Platform-specific: Join target platform, rank in single-pass window function if searching
         const platformMap = {
             leetcode: {
                 active: { from: "leetcodestats", as: "lc" },
@@ -382,99 +383,121 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
         const cfg = platformMap[platform] || platformMap.leetcode;
         const otherLookups = STATS_COLLECTIONS.filter((c) => c.as !== cfg.active.as);
 
-        pipeline = [
-            { $match: matchFilter },
-            {
-                $lookup: {
-                    from: cfg.active.from,
-                    localField: "_id",
-                    foreignField: "userId",
-                    as: cfg.active.as
-                }
-            },
-            {
-                $addFields: {
-                    ...cfg.addFields,
-                    nameSort: { $toLower: { $ifNull: ["$name", ""] } },
-                    sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
-                }
-            },
-            {
-                $sort: {
-                    [cfg.pointField]: -1,
-                    [cfg.hardField]: -1,
-                    [cfg.medField]: -1,
-                    nameSort: 1,
-                    sicIdSort: 1
-                }
-            },
-            { $skip: skip },
-            { $limit: limit },
-            ...otherLookups.map((c) => ({
-                $lookup: {
-                    from: c.from,
-                    localField: "_id",
-                    foreignField: "userId",
-                    as: c.as
-                }
-            })),
-            ...buildStatsFieldStages(platform)
-        ];
+        if (search && search.trim()) {
+            const pattern = new RegExp(
+                "^" + search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                "i"
+            );
+            const searchMatch = {
+                $or: [
+                    { name: pattern },
+                    { sicId: pattern },
+                    { leetcodeUsername: pattern },
+                    { codeforcesUsername: pattern },
+                    { hackerrankUsername: pattern },
+                    { codechefUsername: pattern },
+                    { geeksforgeeksUsername: pattern }
+                ]
+            };
+            const baseMatch = buildMatchFilter(year, "", platform);
+
+            // Single-pass window aggregation: computes exact platform rank across all students
+            // then filters to matching students, eliminating N+1 queries completely.
+            pipeline = [
+                { $match: baseMatch },
+                {
+                    $lookup: {
+                        from: cfg.active.from,
+                        localField: "_id",
+                        foreignField: "userId",
+                        as: cfg.active.as
+                    }
+                },
+                {
+                    $addFields: {
+                        ...cfg.addFields,
+                        nameSort: { $toLower: { $ifNull: ["$name", ""] } },
+                        sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
+                    }
+                },
+                {
+                    $setWindowFields: {
+                        sortBy: {
+                            [cfg.pointField]: -1,
+                            [cfg.hardField]: -1,
+                            [cfg.medField]: -1,
+                            nameSort: 1,
+                            sicIdSort: 1
+                        },
+                        output: {
+                            rank: { $documentNumber: {} }
+                        }
+                    }
+                },
+                { $match: searchMatch },
+                { $skip: skip },
+                { $limit: limit },
+                ...otherLookups.map((c) => ({
+                    $lookup: {
+                        from: c.from,
+                        localField: "_id",
+                        foreignField: "userId",
+                        as: c.as
+                    }
+                })),
+                ...buildStatsFieldStages(platform)
+            ];
+        } else {
+            pipeline = [
+                { $match: matchFilter },
+                {
+                    $lookup: {
+                        from: cfg.active.from,
+                        localField: "_id",
+                        foreignField: "userId",
+                        as: cfg.active.as
+                    }
+                },
+                {
+                    $addFields: {
+                        ...cfg.addFields,
+                        nameSort: { $toLower: { $ifNull: ["$name", ""] } },
+                        sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
+                    }
+                },
+                {
+                    $sort: {
+                        [cfg.pointField]: -1,
+                        [cfg.hardField]: -1,
+                        [cfg.medField]: -1,
+                        nameSort: 1,
+                        sicIdSort: 1
+                    }
+                },
+                { $skip: skip },
+                { $limit: limit },
+                ...otherLookups.map((c) => ({
+                    $lookup: {
+                        from: c.from,
+                        localField: "_id",
+                        foreignField: "userId",
+                        as: c.as
+                    }
+                })),
+                ...buildStatsFieldStages(platform)
+            ];
+        }
     }
 
     const leaderboard = await User.aggregate(pipeline);
 
     if (search && search.trim()) {
         if (platform !== "all") {
-            const platformMap = {
-                leetcode: { active: { from: "leetcodestats", as: "lc" }, pointField: "leetcodePoints", hardField: "lcHard", medField: "lcMed", addFields: { leetcodePoints: { $ifNull: [{ $arrayElemAt: ["$lc.leetcodePoints", 0] }, 0] }, lcHard: { $ifNull: [{ $arrayElemAt: ["$lc.hardSolved", 0] }, 0] }, lcMed: { $ifNull: [{ $arrayElemAt: ["$lc.mediumSolved", 0] }, 0] } } },
-                codeforces: { active: { from: "codeforcesstats", as: "cf" }, pointField: "codeforcesPoints", hardField: "cfHard", medField: "cfMed", addFields: { codeforcesPoints: { $ifNull: [{ $arrayElemAt: ["$cf.codeforcesPoints", 0] }, 0] }, cfHard: { $ifNull: [{ $arrayElemAt: ["$cf.hardSolved", 0] }, 0] }, cfMed: { $ifNull: [{ $arrayElemAt: ["$cf.mediumSolved", 0] }, 0] } } },
-                hackerrank: { active: { from: "hackerrankstats", as: "hr" }, pointField: "hackerrankPoints", hardField: "hrHard", medField: "hrMed", addFields: { hackerrankPoints: { $ifNull: [{ $arrayElemAt: ["$hr.hackerrankPoints", 0] }, 0] }, hrHard: { $ifNull: [{ $arrayElemAt: ["$hr.hardSolved", 0] }, 0] }, hrMed: { $ifNull: [{ $arrayElemAt: ["$hr.mediumSolved", 0] }, 0] } } },
-                codechef: { active: { from: "codechefstats", as: "cc" }, pointField: "codechefPoints", hardField: "ccHard", medField: "ccMed", addFields: { codechefPoints: { $ifNull: [{ $arrayElemAt: ["$cc.codechefPoints", 0] }, 0] }, ccHard: { $ifNull: [{ $arrayElemAt: ["$cc.hardSolved", 0] }, 0] }, ccMed: { $ifNull: [{ $arrayElemAt: ["$cc.mediumSolved", 0] }, 0] } } },
-                geeksforgeeks: { active: { from: "geeksforgeeksstats", as: "gfg" }, pointField: "geeksforgeeksPoints", hardField: "gfgHard", medField: "gfgMed", addFields: { geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] }, gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] }, gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] } } },
-                gfg: { active: { from: "geeksforgeeksstats", as: "gfg" }, pointField: "geeksforgeeksPoints", hardField: "gfgHard", medField: "gfgMed", addFields: { geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] }, gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] }, gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] } } }
-            };
-            const cfg = platformMap[platform] || platformMap.leetcode;
-            const baseMatch = buildMatchFilter(year, "", platform);
-
-            return Promise.all(
-                leaderboard.map(async (student) => {
-                    const studentPoints = student[cfg.pointField] || 0;
-                    const studentHard = student[cfg.hardField] || 0;
-                    const studentMed = student[cfg.medField] || 0;
-                    const studentName = (student.name || "").toLowerCase();
-                    const studentSic = (student.sicId || "").toLowerCase();
-
-                    const aheadRes = await User.aggregate([
-                        { $match: baseMatch },
-                        { $lookup: { from: cfg.active.from, localField: "_id", foreignField: "userId", as: cfg.active.as } },
-                        {
-                            $addFields: {
-                                ...cfg.addFields,
-                                nameSort: { $toLower: { $ifNull: ["$name", ""] } },
-                                sicIdSort: { $toLower: { $ifNull: ["$sicId", ""] } }
-                            }
-                        },
-                        {
-                            $match: {
-                                $or: [
-                                    { [cfg.pointField]: { $gt: studentPoints } },
-                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: { $gt: studentHard } },
-                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: studentHard, [cfg.medField]: { $gt: studentMed } },
-                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: studentHard, [cfg.medField]: studentMed, nameSort: { $lt: studentName } },
-                                    { [cfg.pointField]: studentPoints, [cfg.hardField]: studentHard, [cfg.medField]: studentMed, nameSort: studentName, sicIdSort: { $lt: studentSic } }
-                                ]
-                            }
-                        },
-                        { $count: "count" }
-                    ]);
-
-                    return {
-                        rank: (aheadRes[0]?.count || 0) + 1,
-                        ...student
-                    };
-                })
-            );
+            // Rank already computed accurately in single-pass window aggregation pipeline
+            return leaderboard.map((student) => ({
+                rank: student.rank,
+                ...student
+            }));
         }
 
         return Promise.all(
