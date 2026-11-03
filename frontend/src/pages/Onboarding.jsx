@@ -82,8 +82,11 @@ export default function Onboarding() {
   const handlePasteNoSpace = (field) => (e) => {
     e.preventDefault();
     const rawPasted = e.clipboardData.getData("text") || "";
-    const clean = extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
-    setForm((f) => ({ ...f, [field]: clean }));
+    const clean =
+      field === "whatsappNumber" || field === "sicId"
+        ? rawPasted.replace(/[@\s]/g, "")
+        : extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
+    update(field)({ target: { value: clean } });
   };
 
   const update = (field) => (e) => {
@@ -116,6 +119,11 @@ export default function Onboarding() {
       const detected = deriveYearFromSic(form.sicId, value);
       if (detected) {
         setForm((f) => ({ ...f, branch: value, year: String(detected) }));
+        return;
+      }
+      const max = value === "IMCA" ? 5 : value === "MCA" ? 2 : 4;
+      if (Number(form.year) > max) {
+        setForm((f) => ({ ...f, branch: value, year: "" }));
         return;
       }
     }
@@ -373,23 +381,23 @@ export default function Onboarding() {
               </div>
               <div className="summary-row">
                 <span>LeetCode</span>
-                <span>{form.leetcodeUsername || "—"}</span>
+                <span>{cleanHandle(form.leetcodeUsername) || "—"}</span>
               </div>
               <div className="summary-row">
                 <span>Codeforces</span>
-                <span>{form.codeforcesUsername || "—"}</span>
+                <span>{cleanHandle(form.codeforcesUsername) || "—"}</span>
               </div>
               <div className="summary-row">
                 <span>HackerRank</span>
-                <span>{form.hackerrankUsername || "—"}</span>
+                <span>{cleanHandle(form.hackerrankUsername) || "—"}</span>
               </div>
               <div className="summary-row">
                 <span>CodeChef</span>
-                <span>{form.codechefUsername || "—"}</span>
+                <span>{cleanHandle(form.codechefUsername) || "—"}</span>
               </div>
               <div className="summary-row">
                 <span>GeeksforGeeks</span>
-                <span>{form.geeksforgeeksUsername || "—"}</span>
+                <span>{cleanHandle(form.geeksforgeeksUsername) || "—"}</span>
               </div>
 
               <label
@@ -498,40 +506,40 @@ export default function Onboarding() {
             <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
               <LeetCodeIcon size={16} /> LeetCode
             </span>
-            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.leetcodeUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
-              {form.leetcodeUsername.trim() || "(None)"}
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: cleanHandle(form.leetcodeUsername) ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {cleanHandle(form.leetcodeUsername) || "(None)"}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
             <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
               <CodeforcesIcon size={16} /> Codeforces
             </span>
-            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.codeforcesUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
-              {form.codeforcesUsername.trim() || "(None)"}
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: cleanHandle(form.codeforcesUsername) ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {cleanHandle(form.codeforcesUsername) || "(None)"}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
             <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
               <HackerRankIcon size={16} /> HackerRank
             </span>
-            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.hackerrankUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
-              {form.hackerrankUsername.trim() || "(None)"}
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: cleanHandle(form.hackerrankUsername) ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {cleanHandle(form.hackerrankUsername) || "(None)"}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5, borderBottom: "1px solid var(--border-subtle)" }}>
             <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
               <CodeChefIcon size={16} /> CodeChef
             </span>
-            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.codechefUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
-              {form.codechefUsername.trim() || "(None)"}
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: cleanHandle(form.codechefUsername) ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {cleanHandle(form.codechefUsername) || "(None)"}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", fontSize: 13.5 }}>
             <span style={{ color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
               <GeeksforGeeksIcon size={16} /> GeeksforGeeks
             </span>
-            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: form.geeksforgeeksUsername.trim() ? "var(--text-primary)" : "var(--text-muted)" }}>
-              {form.geeksforgeeksUsername.trim() || "(None)"}
+            <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)", color: cleanHandle(form.geeksforgeeksUsername) ? "var(--text-primary)" : "var(--text-muted)" }}>
+              {cleanHandle(form.geeksforgeeksUsername) || "(None)"}
             </span>
           </div>
         </div>

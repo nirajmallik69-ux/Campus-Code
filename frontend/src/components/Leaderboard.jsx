@@ -252,11 +252,8 @@ export default function Leaderboard({ year = null, showPodium = true }) {
           <EmptyState
             title="No matching students found"
             description={`No student rankings matched "${search}". Try searching by another name, SIC ID, or LeetCode username.`}
-            action={
-              <button type="button" className="btn btn-secondary btn-sm" onClick={clearSearch}>
-                Clear search
-              </button>
-            }
+            actionLabel="Clear search"
+            onAction={clearSearch}
           />
         ) : (
           <EmptyState

@@ -381,7 +381,7 @@ export default function Dashboard() {
               Having queries or issues?
             </strong>
             <p className="text-secondary" style={{ fontSize: 13.5, marginTop: 4, lineHeight: 1.5 }}>
-              Dont worry we've got your back, Contact an admin.
+              Don't worry, we've got your back. Contact an admin.
             </p>
           </div>
           <Button
@@ -443,7 +443,7 @@ export default function Dashboard() {
               <div>
                 <h3 style={{ margin: 0, fontSize: 18 }}>Campus Code Admins</h3>
                 <p style={{ margin: 0, fontSize: 13, color: "var(--text-muted)" }}>
-                  Having queries or issues? Dont worry we've got your back, Contact an admin.
+                  Having queries or issues? Don't worry, we've got your back. Contact an admin.
                 </p>
               </div>
             </div>

@@ -137,7 +137,7 @@ export default function AdminStudentDetail() {
   const validate = () => {
     const next = {};
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
-    if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose a year between 1 and 4.";
+    if (!["1", "2", "3", "4", "5"].includes(String(form.year))) next.year = "Choose a year between 1 and 5.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
     const hasPlatform =
       cleanHandle(form.leetcodeUsername) ||
@@ -644,11 +644,11 @@ export default function AdminStudentDetail() {
                   <strong style={{ fontSize: 16, color: "var(--success)" }}>{formatNumber(cfStats.easySolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (1300-1800)</div>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Med (1201–1699)</div>
                   <strong style={{ fontSize: 16, color: "var(--warning)" }}>{formatNumber(cfStats.mediumSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>
-                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (≥ 1900)</div>
+                  <div className="text-secondary" style={{ fontSize: 11.5 }}>Hard (≥ 1700)</div>
                   <strong style={{ fontSize: 16, color: "var(--danger, #ef4444)" }}>{formatNumber(cfStats.hardSolved)}</strong>
                 </div>
                 <div className="card" style={{ padding: "10px 12px", background: "var(--surface-muted)" }}>

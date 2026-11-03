@@ -159,7 +159,7 @@ export default function Terms() {
 
       <Section title="8. Synchronization frequency and accuracy">
         <p>
-          Student statistics sync automatically on a scheduled 2-hour rotation and can be refreshed on demand via the Dashboard.
+          Student statistics sync automatically on a scheduled 2-hour rotation.
           Because statistics are fetched from external APIs with rate limits and caching, stats may experience brief delays.
           Campus Code does not guarantee continuous uninterrupted real-time parity with third-party platform servers.
         </p>

@@ -166,7 +166,12 @@ const runYearProgression = async ({ force = false } = {}) => {
         const progName = sicResult ? sicResult.program : (user.branch || "B.Tech");
 
         // If the student has completed their final degree year, graduate and permanently remove account
-        if (user.year >= maxYear || (sicResult && sicResult.isGraduated)) {
+        const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+        const completedFinalYear = sicResult
+            ? sicResult.isGraduated
+            : (user.year >= maxYear && user.yearUpdatedAt && (Date.now() - new Date(user.yearUpdatedAt).getTime() >= ONE_YEAR_MS));
+
+        if (completedFinalYear) {
             try {
                 await permanentlyDeleteStudent(user);
                 removed += 1;
@@ -226,12 +231,14 @@ const runYearProgression = async ({ force = false } = {}) => {
         }
     }
 
-    // Record academic year completed in SystemSetting so it does not repeat
-    await SystemSetting.updateOne(
-        { key: "lastAcademicYearProgressed" },
-        { $set: { value: currentYear, updatedAt: new Date() } },
-        { upsert: true }
-    );
+    // Record academic year completed in SystemSetting so it does not repeat (only on automated scheduled runs)
+    if (!force) {
+        await SystemSetting.updateOne(
+            { key: "lastAcademicYearProgressed" },
+            { $set: { value: currentYear, updatedAt: new Date() } },
+            { upsert: true }
+        );
+    }
 
     // Update campus and year rankings after student year promotions
     await refreshAllCampusRanks().catch((e) => console.error("[Year Progression] Ranking refresh error:", e.message));

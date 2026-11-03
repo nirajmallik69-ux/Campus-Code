@@ -9,7 +9,8 @@ const listStudentsQuerySchema = z.object({
     year: z.coerce.number().int().min(1).max(5).optional()
 });
 
-const cleanHandle = (val) => extractCleanHandle(val);
+// undefined = field omitted (no change); null = explicitly clear the handle
+const cleanHandle = (val) => (val === undefined ? undefined : extractCleanHandle(val) ?? null);
 
 // Fields an admin is allowed to edit on a student's behalf.
 // Email and SIC ID are deliberately excluded even here - both are

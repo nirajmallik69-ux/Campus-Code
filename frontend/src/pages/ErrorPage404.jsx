@@ -154,7 +154,7 @@ function BearLogo({ className = "" }) {
 }
 
 export default function ErrorPage404({
-  homeHref = "https://campus-code-switch.vercel.app",
+  homeHref = "/",
   homeLabel = "Return to happiness",
 }) {
   useEffect(() => {

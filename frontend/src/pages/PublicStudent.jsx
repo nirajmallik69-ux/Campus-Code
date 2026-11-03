@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap, ArrowLeft } from "lucide-react";
 import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
@@ -27,8 +27,10 @@ export default function PublicStudent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const location = useLocation();
+
   const handleBack = () => {
-    if (window.history.length > 1) {
+    if (location.key !== "default") {
       navigate(-1);
     } else {
       navigate("/");

@@ -30,7 +30,7 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 ### 🔐 1. Institutional Authentication & Onboarding
 - **Silicon University Restricted**: Only verified `@silicon.ac.in` institutional email addresses are permitted.
 - **Passwordless OTP Login**: 6-digit cryptographic OTP generated and delivered via email (Nodemailer / Brevo API), hashed with `bcrypt` in MongoDB with a 5-minute expiration.
-- **Dedicated Rate Limiting**: Max 5 OTP requests per 15 minutes per IP, with a 60-second cooldown per individual email.
+- **Dedicated Rate Limiting**: Max 4 OTP requests per 15 minutes per email and 120 per 15 minutes per IP, with a 60-second cooldown per individual email.
 - **Onboarding Workflow**: First-time users register their Full Name, SIC ID, Academic Year (1 to 4), WhatsApp Number, and at least one coding handle (LeetCode, Codeforces, HackerRank, CodeChef, or GeeksforGeeks), with explicit Terms & Conditions acceptance.
 - **Dual JWT Token Architecture**: Short-lived access tokens (~15 mins) paired with rotating refresh tokens (~30 days) stored securely in MongoDB, supporting silent token refresh on 401 responses.
 - **Handle Locking & Integrity**: Once a student links a platform username, it is locked against self-modification to preserve leaderboard fairness; only administrators can change or unlock handles.
@@ -225,7 +225,7 @@ Campus-Code/
 ---
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (v18.0.0 or higher)
+- [Node.js](https://nodejs.org/) (v20.0.0 or higher)
 - [MongoDB](https://www.mongodb.com/) (Local instance or free MongoDB Atlas cluster)
 - Cloudinary Account (Free tier)
 - SMTP Provider (e.g. Brevo free tier for sending verification OTPs)

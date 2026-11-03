@@ -68,7 +68,10 @@ export default function Profile() {
   const handlePasteNoSpace = (field) => (e) => {
     e.preventDefault();
     const rawPasted = e.clipboardData.getData("text") || "";
-    const clean = extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
+    const clean =
+      field === "whatsappNumber"
+        ? rawPasted.replace(/[^0-9]/g, "")
+        : extractCleanHandle(rawPasted) || rawPasted.replace(/[@\s]/g, "");
     setForm((f) => ({ ...f, [field]: clean }));
   };
 
@@ -106,7 +109,9 @@ export default function Profile() {
   const validate = () => {
     const next = {};
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
-    if (!["1", "2", "3", "4"].includes(String(form.year))) next.year = "Choose your year.";
+    const maxYear = form.branch === "IMCA" || /MIM/.test(user?.sicId || "") ? 5 : form.branch === "MCA" ? 2 : 4;
+    const y = Number(form.year);
+    if (!Number.isInteger(y) || y < 1 || y > maxYear) next.year = "Choose your year.";
     if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
     if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
     setErrors(next);
@@ -155,20 +160,25 @@ export default function Profile() {
     if (!validate()) return;
 
     const newHandles = [];
-    if (!user?.leetcodeUsername && form.leetcodeUsername?.trim()) {
-      newHandles.push({ platform: "LeetCode", icon: <LeetCodeIcon size={16} />, username: form.leetcodeUsername.trim() });
+    const cleanLc = extractCleanHandle(form.leetcodeUsername);
+    if (!user?.leetcodeUsername && cleanLc) {
+      newHandles.push({ platform: "LeetCode", icon: <LeetCodeIcon size={16} />, username: cleanLc });
     }
-    if (!user?.codeforcesUsername && form.codeforcesUsername?.trim()) {
-      newHandles.push({ platform: "Codeforces", icon: <CodeforcesIcon size={16} />, username: form.codeforcesUsername.trim() });
+    const cleanCf = extractCleanHandle(form.codeforcesUsername);
+    if (!user?.codeforcesUsername && cleanCf) {
+      newHandles.push({ platform: "Codeforces", icon: <CodeforcesIcon size={16} />, username: cleanCf });
     }
-    if (!user?.hackerrankUsername && form.hackerrankUsername?.trim()) {
-      newHandles.push({ platform: "HackerRank", icon: <HackerRankIcon size={16} />, username: form.hackerrankUsername.trim() });
+    const cleanHr = extractCleanHandle(form.hackerrankUsername);
+    if (!user?.hackerrankUsername && cleanHr) {
+      newHandles.push({ platform: "HackerRank", icon: <HackerRankIcon size={16} />, username: cleanHr });
     }
-    if (!user?.codechefUsername && form.codechefUsername?.trim()) {
-      newHandles.push({ platform: "CodeChef", icon: <CodeChefIcon size={16} />, username: form.codechefUsername.trim() });
+    const cleanCc = extractCleanHandle(form.codechefUsername);
+    if (!user?.codechefUsername && cleanCc) {
+      newHandles.push({ platform: "CodeChef", icon: <CodeChefIcon size={16} />, username: cleanCc });
     }
-    if (!user?.geeksforgeeksUsername && form.geeksforgeeksUsername?.trim()) {
-      newHandles.push({ platform: "GeeksforGeeks", icon: <GeeksforGeeksIcon size={16} />, username: form.geeksforgeeksUsername.trim() });
+    const cleanGfg = extractCleanHandle(form.geeksforgeeksUsername);
+    if (!user?.geeksforgeeksUsername && cleanGfg) {
+      newHandles.push({ platform: "GeeksforGeeks", icon: <GeeksforGeeksIcon size={16} />, username: cleanGfg });
     }
 
     if (newHandles.length > 0) {

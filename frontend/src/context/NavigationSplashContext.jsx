@@ -5,6 +5,7 @@ const NavigationSplashContext = createContext(null);
 export function NavigationSplashProvider({ children }) {
   const [splashState, setSplashState] = useState(null); // { text, fading: boolean }
   const timersRef = useRef([]);
+  const savedOverflowRef = useRef(null);
 
   const clearTimers = () => {
     timersRef.current.forEach((t) => clearTimeout(t));
@@ -15,7 +16,9 @@ export function NavigationSplashProvider({ children }) {
     clearTimers();
 
     // Lock background scroll
-    const originalOverflow = document.body.style.overflow;
+    if (savedOverflowRef.current === null) {
+      savedOverflowRef.current = document.body.style.overflow;
+    }
     document.body.style.overflow = "hidden";
 
     setSplashState({ text, fading: false });
@@ -29,7 +32,8 @@ export function NavigationSplashProvider({ children }) {
     // Completely dismiss splash after duration (2s)
     const endTimer = setTimeout(() => {
       setSplashState(null);
-      document.body.style.overflow = originalOverflow;
+      document.body.style.overflow = savedOverflowRef.current ?? "";
+      savedOverflowRef.current = null;
     }, duration);
     timersRef.current.push(endTimer);
   }, []);

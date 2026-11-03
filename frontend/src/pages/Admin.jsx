@@ -787,7 +787,7 @@ export default function Admin() {
                 setPage(1);
               }}
             >
-              {y === null ? "All Years" : y === 5 ? "IMCA Final" : `Year ${y}`}
+              {y === "" ? "All Years" : y === 5 ? "IMCA Final" : `Year ${y}`}
             </button>
           ))}
         </div>
@@ -939,7 +939,7 @@ export default function Admin() {
       <ConfirmDialog
         open={syncAllOpen}
         title="Sync all students?"
-        description="This fetches fresh LeetCode stats for every registered student in small batches. Depending on the student count, this may take a moment."
+        description="This fetches fresh stats across all linked platforms for every registered student in small batches. Depending on the student count, this may take a moment."
         confirmLabel="Start Sync"
         loading={syncAllRunning}
         onConfirm={handleSyncAll}

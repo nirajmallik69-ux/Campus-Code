@@ -388,7 +388,7 @@ img {
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(193, 39, 45, 0.22) 0%, rgba(193, 39, 45, 0.12) 100%);
+  background: linear-gradient(180deg, #c1272d 0%, #9e1f24 100%);
   transform: translateY(-2px);
   border-color: #ef4444;
   box-shadow: 0 0 0 1.5px rgba(239, 68, 68, 0.6), 0 6px 24px rgba(193, 39, 45, 0.25);
@@ -666,7 +666,8 @@ img {
   max-width: 480px;
   padding: 30px 28px 24px;
   box-sizing: border-box;
-  overflow: hidden;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   position: relative;
 }
 
