@@ -4,6 +4,7 @@ import { leaderboardApi } from "../lib/api";
 import { friendlyErrorMessage } from "../lib/utils";
 import LeaderboardRow, { StudentCardRow } from "./LeaderboardRow";
 import { LeaderboardRowSkeleton } from "./LoadingSkeleton";
+import CampusLoader from "./CampusLoader";
 import EmptyState, { ErrorState } from "./EmptyState";
 import Podium from "./Podium";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "./PlatformIcons";
@@ -51,11 +52,12 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Reset page and search when year tab changes
+  // Reset page, search, and result when year tab changes so loader appears cleanly
   useEffect(() => {
     setPage(1);
     setSearchInput("");
     setSearch("");
+    setResult(null);
   }, [year]);
 
   // Fetch leaderboard data from API
@@ -146,29 +148,13 @@ export default function Leaderboard({ year = null, showPodium = true }) {
         <div className="leaderboard-toolbar">
           <div className="search-box">
             <Search size={16} />
-            <input className="input" placeholder="Search by name, SIC ID, or LeetCode username..." disabled />
+            <input className="input" placeholder="Search by name, SIC ID, or username..." disabled />
           </div>
         </div>
-        <div className="card card-padded desktop-only">
-          <table className="leaderboard-table">
-            <thead>
-              <tr>
-                <th>Rank</th>
-                <th>Student</th>
-                <th>Year</th>
-                <th>Easy</th>
-                <th>Medium</th>
-                <th>Hard</th>
-                <th>Points</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: 8 }).map((_, i) => (
-                <LeaderboardRowSkeleton key={i} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <CampusLoader
+          message={year ? `Loading Year ${year === 5 ? "IMCA Final" : year} Leaderboard...` : "Loading Campus Leaderboard..."}
+          minHeight={280}
+        />
       </div>
     );
   }
@@ -247,11 +233,16 @@ export default function Leaderboard({ year = null, showPodium = true }) {
         </span>
       </div>
 
-      {students.length === 0 ? (
+      {isUpdating ? (
+        <CampusLoader
+          message={search ? `Searching for "${search}"...` : "Updating leaderboard..."}
+          minHeight={260}
+        />
+      ) : students.length === 0 ? (
         search ? (
           <EmptyState
             title="No matching students found"
-            description={`No student rankings matched "${search}". Try searching by another name, SIC ID, or LeetCode username.`}
+            description={`No student rankings matched "${search}". Try searching by another name, SIC ID, or username.`}
             actionLabel="Clear search"
             onAction={clearSearch}
           />
@@ -259,11 +250,11 @@ export default function Leaderboard({ year = null, showPodium = true }) {
           <EmptyState
             icon={Trophy}
             title="No leaderboard data available yet"
-            description="Once students sync their LeetCode stats, rankings will appear here."
+            description="Once students sync their coding stats, rankings will appear here."
           />
         )
       ) : (
-        <div style={{ opacity: isUpdating ? 0.6 : 1, transition: "opacity 0.15s ease" }}>
+        <div>
           <div className="card card-padded desktop-only">
             <table className="leaderboard-table">
               <thead>

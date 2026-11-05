@@ -3401,6 +3401,32 @@ img {
   }
 }
 
+/* ==========================================================
+   Campus Loader Animation
+   ========================================================== */
+@keyframes campusPulse {
+  0%, 100% {
+    transform: scale(0.97);
+    opacity: 0.85;
+    filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.35));
+  }
+  50% {
+    transform: scale(1.02);
+    opacity: 1;
+    filter: drop-shadow(0 0 22px rgba(59, 130, 246, 0.7));
+  }
+}
+
+@keyframes campusLoadingBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+
 
 
 
