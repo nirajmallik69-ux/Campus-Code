@@ -19,16 +19,15 @@ export default function CampusLoader({ message = "Loading leaderboard...", minHe
     >
       <div style={{ position: "relative", display: "inline-block" }}>
         <img
-          src="/campus-loader.png"
+          src="/campus-loader.gif"
           alt="Campus Code Loading"
           className="campus-loader-img"
           style={{
-            maxWidth: 240,
+            maxWidth: 260,
             width: "100%",
             height: "auto",
             display: "block",
-            objectFit: "contain",
-            animation: "campusPulse 1.6s ease-in-out infinite"
+            objectFit: "contain"
           }}
         />
       </div>
