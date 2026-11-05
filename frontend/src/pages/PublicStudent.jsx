@@ -5,6 +5,7 @@ import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
 import StatCard from "../components/StatCard";
 import Reveal from "../components/Reveal";
+import CampusLoader from "../components/CampusLoader";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import Button from "../components/Button";
@@ -67,17 +68,8 @@ export default function PublicStudent() {
 
   if (loading) {
     return (
-      <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
-        <div style={{ marginBottom: 16 }}>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={handleBack}
-            style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            <ArrowLeft size={15} /> Back
-          </button>
-        </div>
-        <ProfileCardSkeleton />
+      <div className="page container" style={{ maxWidth: 860, margin: "0 auto", paddingTop: 40 }}>
+        <CampusLoader message="Loading student profile..." minHeight={340} />
       </div>
     );
   }

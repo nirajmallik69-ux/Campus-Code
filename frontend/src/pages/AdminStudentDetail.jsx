@@ -8,6 +8,7 @@ import Button from "../components/Button";
 import Input from "../components/Input";
 import StatCard from "../components/StatCard";
 import Modal, { ConfirmDialog } from "../components/Modal";
+import CampusLoader from "../components/CampusLoader";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl, codechefProfileUrl, geeksforgeeksProfileUrl } from "../lib/utils";
@@ -246,8 +247,8 @@ export default function AdminStudentDetail() {
 
   if (loading) {
     return (
-      <div className="page container" style={{ maxWidth: 760 }}>
-        <ProfileCardSkeleton />
+      <div className="page container" style={{ maxWidth: 760, paddingTop: 40 }}>
+        <CampusLoader message="Loading student details..." minHeight={340} />
       </div>
     );
   }

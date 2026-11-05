@@ -7,6 +7,7 @@ import Avatar from "../components/Avatar";
 import StatCard from "../components/StatCard";
 import AnimatedNumber from "../components/AnimatedNumber";
 import Reveal from "../components/Reveal";
+import CampusLoader from "../components/CampusLoader";
 import { StatCardSkeleton, SkeletonBlock } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
 import { formatNumber, formatOrdinalRank, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
@@ -111,13 +112,8 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="page container">
-        <SkeletonBlock width={260} height={30} style={{ marginBottom: 28 }} />
-        <div className="stat-grid">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <StatCardSkeleton key={i} />
-          ))}
-        </div>
+      <div className="page container" style={{ maxWidth: 860, margin: "0 auto", paddingTop: 40 }}>
+        <CampusLoader message="Loading your dashboard..." minHeight={340} />
       </div>
     );
   }

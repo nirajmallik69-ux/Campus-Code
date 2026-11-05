@@ -9,6 +9,7 @@ import Button from "../components/Button";
 import Modal, { ConfirmDialog } from "../components/Modal";
 import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
+import CampusLoader from "../components/CampusLoader";
 import { generatePagination } from "../components/Leaderboard";
 import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
@@ -807,8 +808,8 @@ export default function Admin() {
           <tbody>
             {listLoading ? (
               <tr>
-                <td colSpan={5} className="table-empty-cell">
-                  <span className="spinner" />
+                <td colSpan={5} style={{ padding: 0 }}>
+                  <CampusLoader message="Loading students..." minHeight={240} />
                 </td>
               </tr>
             ) : listError ? (
