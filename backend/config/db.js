@@ -154,10 +154,45 @@ const syncUserIndexes = async () => {
     }
 };
 
+const syncAuditLogIndexes = async () => {
+    try {
+        const db = mongoose.connection.db;
+        const collections = await db.listCollections({ name: "auditlogs" }).toArray();
+        if (collections.length === 0) return;
+
+        const auditLogs = db.collection("auditlogs");
+        const existingIndexes = await auditLogs.indexes();
+
+        // 30 days in seconds: 30 * 24 * 60 * 60 = 2,592,000s
+        const TTL_SECONDS = 30 * 24 * 60 * 60;
+
+        for (const idx of existingIndexes) {
+            // Drop existing createdAt index if it lacks TTL or has a different expiration
+            if (idx.name === "createdAt_1" && idx.expireAfterSeconds !== TTL_SECONDS) {
+                console.log(`[db] Dropping obsolete ${idx.name} index to apply 30-day TTL...`);
+                await auditLogs.dropIndex("createdAt_1");
+            }
+        }
+
+        // Create or ensure 30-day TTL index
+        await auditLogs.createIndex(
+            { createdAt: 1 },
+            {
+                expireAfterSeconds: TTL_SECONDS,
+                background: true
+            }
+        );
+        console.log("[db] AuditLog 30-day TTL index verified.");
+    } catch (error) {
+        console.error("[db] AuditLog index verification notice:", error.message);
+    }
+};
+
 const connectDB = async () => {
     try {
         await mongoose.connect(process.env.MONGO_URI);
         await syncUserIndexes();
+        await syncAuditLogIndexes();
 
         // Non-blocking safe backfill for existing registered students
         try {

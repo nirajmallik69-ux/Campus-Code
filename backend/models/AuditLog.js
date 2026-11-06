@@ -6,9 +6,10 @@ const mongoose = require("mongoose");
     yearly year-progression job). Read-only from the API's
     perspective - nothing ever updates or deletes an existing entry.
 
-    This exists for accountability at scale: once more than one
-    admin has access, "who changed this student's year, and when"
-    needs an answer that doesn't rely on someone remembering.
+    Retention Policy:
+    Preserves any 'n' number of records within a 30-day window.
+    Records older than 30 days are automatically deleted via MongoDB
+    TTL index and background pruning.
 */
 const auditLogSchema = new mongoose.Schema(
     {
@@ -56,50 +57,28 @@ const auditLogSchema = new mongoose.Schema(
         createdAt: {
             type: Date,
             default: Date.now,
-            index: true
+            // Native MongoDB TTL index: documents expire and auto-delete 30 days after creation
+            expires: 30 * 24 * 60 * 60 // 30 days in seconds (2,592,000s)
         }
     }
 );
 
-// Hard limit: keeps general activity logs at max 50 entries, while preserving
-// active "sync_failed" logs so broken handles remain visible until explicitly resolved.
-auditLogSchema.statics.pruneOldLogs = async function (maxKeep = 50) {
+// Prune audit logs older than retentionDays (defaults to 30 days).
+// Keeps any number of records ('n') within the 30-day window.
+auditLogSchema.statics.pruneOldLogs = async function (retentionDays = 30) {
     try {
-        // Prune general activity logs (everything except active sync failures)
-        const generalLogsToKeep = await this.find({ action: { $ne: "sync_failed" } })
-            .sort({ createdAt: -1 })
-            .limit(maxKeep)
-            .select("_id");
-
-        if (generalLogsToKeep.length >= maxKeep) {
-            const keepIds = generalLogsToKeep.map((doc) => doc._id);
-            await this.deleteMany({
-                action: { $ne: "sync_failed" },
-                _id: { $nin: keepIds }
-            });
-        }
-
-        // Bounded ceiling for sync failures to prevent storage leakage
-        const syncFailuresToKeep = await this.find({ action: "sync_failed" })
-            .sort({ createdAt: -1 })
-            .limit(200)
-            .select("_id");
-
-        if (syncFailuresToKeep.length >= 200) {
-            const keepFailIds = syncFailuresToKeep.map((doc) => doc._id);
-            await this.deleteMany({
-                action: "sync_failed",
-                _id: { $nin: keepFailIds }
-            });
-        }
+        const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+        await this.deleteMany({
+            createdAt: { $lt: cutoffDate }
+        });
     } catch (err) {
-        console.error("[AuditLog] Failed to prune audit logs:", err.message);
+        console.error("[AuditLog] Failed to prune audit logs older than 30 days:", err.message);
     }
 };
 
-// Automatically prune on every new log creation
+// Automatically prune logs older than 30 days on save
 auditLogSchema.post("save", function () {
-    this.constructor.pruneOldLogs(50).catch(() => {});
+    this.constructor.pruneOldLogs(30).catch(() => {});
 });
 
 module.exports = mongoose.model("AuditLog", auditLogSchema);
