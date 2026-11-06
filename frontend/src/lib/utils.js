@@ -46,6 +46,16 @@ export function formatRelativeTime(dateInput) {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+export function formatDateTime(dateInput) {
+  if (!dateInput) return "—";
+  const date = new Date(dateInput);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
+
 export function getInitials(name) {
   if (!name) return "?";
   const parts = name.trim().split(/\s+/);

@@ -11,7 +11,7 @@ import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
 import CampusLoader from "../components/CampusLoader";
 import { generatePagination } from "../components/Leaderboard";
-import { formatNumber, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
+import { formatNumber, formatDateTime, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 
 const PAGE_SIZE = 10;
@@ -305,7 +305,7 @@ function AuditLogPanel() {
                     )}
                   </div>
                   <span className="text-secondary" style={{ whiteSpace: "nowrap", fontSize: 12.5 }}>
-                    {formatRelativeTime(entry.createdAt)}
+                    {formatDateTime(entry.createdAt)}
                   </span>
                 </div>
 
