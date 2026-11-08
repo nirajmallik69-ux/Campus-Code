@@ -216,6 +216,20 @@ router.patch(
         announcement.isActive = !announcement.isActive;
         await announcement.save();
 
+        await AuditLog.create({
+            actorType: "admin",
+            actorId: req.user._id,
+            actorName: req.user.name || "Admin",
+            action: announcement.isActive ? "activate_announcement" : "deactivate_announcement",
+            targetType: "Announcement",
+            targetId: id,
+            details: {
+                title: announcement.title,
+                isActive: announcement.isActive,
+                adminName: req.user.name || "Admin"
+            }
+        }).catch(() => {});
+
         res.json({
             message: `Announcement ${announcement.isActive ? "activated" : "deactivated"}.`,
             isActive: announcement.isActive
@@ -246,7 +260,8 @@ router.delete(
             targetType: "Announcement",
             targetId: id,
             details: {
-                title: announcement.title
+                title: announcement.title,
+                adminName: req.user.name || "Admin"
             }
         }).catch(() => {});
 

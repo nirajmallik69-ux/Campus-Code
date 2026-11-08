@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, X, Megaphone, Trophy, AlertCircle, Sparkles, ExternalLink, Clock } from "lucide-react";
+import { Bell, X, Megaphone, Trophy, AlertCircle, Sparkles, ExternalLink, Clock, Trash2 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import { announcementApi } from "../lib/api";
 import { formatDateTime } from "../lib/utils";
 import { renderMessageWithLinks } from "../utils/linkUtils";
@@ -12,6 +13,7 @@ const CATEGORY_MAP = {
 };
 
 export default function AnnouncementBell() {
+  const { isAdmin } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -420,17 +422,52 @@ export default function AnnouncementBell() {
                       </a>
                     ) : <span />}
 
-                    {item.isExpired && (
-                      <span
-                        style={{
-                          fontSize: 10.5,
-                          color: "var(--text-muted, #8892a0)",
-                          fontStyle: "italic"
-                        }}
-                      >
-                        Archived notice
-                      </span>
-                    )}
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      {item.isExpired && (
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            color: "var(--text-muted, #8892a0)",
+                            fontStyle: "italic"
+                          }}
+                        >
+                          Archived notice
+                        </span>
+                      )}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            if (window.confirm(`Delete announcement "${item.title}" permanently?`)) {
+                              try {
+                                await announcementApi.deleteAnnouncement(item._id);
+                                fetchAnnouncements();
+                                window.dispatchEvent(new Event("campuscode:announcements-updated"));
+                              } catch {
+                                alert("Failed to delete announcement.");
+                              }
+                            }
+                          }}
+                          title="Delete Announcement (Admin)"
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: "var(--danger, #c1272d)",
+                            cursor: "pointer",
+                            padding: "3px 6px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                            fontSize: 11,
+                            borderRadius: 4
+                          }}
+                        >
+                          <Trash2 size={12} />
+                          Delete
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );

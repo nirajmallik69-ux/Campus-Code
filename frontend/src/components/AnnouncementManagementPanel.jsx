@@ -428,10 +428,10 @@ export default function AnnouncementManagementPanel() {
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
                 >
-                  <option value="contest">🏆 Contest / Hackathon</option>
-                  <option value="important">⚠️ Important / Deadline</option>
-                  <option value="general">📢 General Notice</option>
-                  <option value="celebration">🎉 Celebration / Winner</option>
+                  <option value="contest">Contest / Hackathon</option>
+                  <option value="important">Important / Deadline</option>
+                  <option value="general">General Notice</option>
+                  <option value="celebration">Celebration / Winner</option>
                 </select>
               </div>
 
@@ -514,7 +514,7 @@ export default function AnnouncementManagementPanel() {
                 lineHeight: 1.45
               }}
             >
-              🔒 <strong>30-Day Auto Purge:</strong> When the expiry time passes, the top banner vanishes immediately. The notice stays accessible in the student's alert bell for 30 days before being automatically hard-deleted by MongoDB to maintain your free tier.
+              <strong>30-Day Auto Purge:</strong> When the expiry time passes, the top banner vanishes immediately. The notice stays accessible in the student's alert bell for 30 days before being automatically hard-deleted by MongoDB to maintain your free tier.
             </div>
 
             {/* Action Buttons Responsive */}

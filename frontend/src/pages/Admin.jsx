@@ -26,7 +26,12 @@ const ACTION_LABELS = {
   manual_year_progression_trigger: "Manually ran year progression",
   year_promoted: "Auto-promoted to next year",
   year_graduated_deleted: "Auto-removed (graduated)",
-  year_graduated: "Auto-removed (graduated)"
+  year_graduated: "Auto-removed (graduated)",
+  create_announcement: "Published announcement",
+  edit_announcement: "Edited announcement",
+  activate_announcement: "Activated announcement",
+  deactivate_announcement: "Deactivated announcement",
+  delete_announcement: "Deleted announcement"
 };
 
 const getActorDisplayName = (entry) => {
@@ -228,13 +233,15 @@ function AuditLogPanel() {
         >
           {entries.map((entry) => {
             const actorName = getActorDisplayName(entry);
-            const isDeletion =
+            const isStudentDeletion =
               entry.action === "delete_student" ||
               entry.action === "self_delete_account" ||
               entry.action === "year_graduated_deleted" ||
               entry.action === "year_graduated";
+            const isDeletion = isStudentDeletion || entry.action === "delete_announcement";
             const isSyncFailure = entry.action === "sync_failed";
-            const studentName = entry.details?.studentName || entry.details?.name || (isDeletion ? "Student" : null);
+            const studentName = entry.details?.studentName || entry.details?.name || (isStudentDeletion ? "Student" : null);
+            const announcementTitle = entry.targetType === "Announcement" ? entry.details?.title : null;
             const studentSic = entry.details?.studentSicId || entry.details?.sicId;
             const phone = entry.details?.studentPhone || entry.details?.phone || entry.details?.whatsappNumber;
             const email = entry.details?.studentEmail || entry.details?.email;
@@ -304,6 +311,12 @@ function AuditLogPanel() {
                         {studentSic && <span className="text-secondary mono" style={{ fontSize: 12.5 }}>({studentSic})</span>}
                       </span>
                     )}
+                    {announcementTitle && !studentName && (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text-primary)" }}>
+                        —
+                        <span style={{ fontWeight: 600 }}>\"{announcementTitle}\"</span>
+                      </span>
+                    )}
                   </div>
                   <span className="text-secondary" style={{ whiteSpace: "nowrap", fontSize: 12.5 }}>
                     {formatDateTime(entry.createdAt)}
@@ -311,7 +324,7 @@ function AuditLogPanel() {
                 </div>
 
                 {/* Contact and academic details card for deletion events */}
-                {isDeletion && (
+                {isStudentDeletion && (
                   <div
                     style={{
                       background: "rgba(255, 255, 255, 0.03)",
