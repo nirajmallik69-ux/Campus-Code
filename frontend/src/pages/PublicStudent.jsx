@@ -409,7 +409,7 @@ export default function PublicStudent() {
                   <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                     <h3 style={{ fontSize: 17, margin: 0 }}>CodeChef</h3>
                     <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                      Contest Rating &lt; 700: 1 pt / 5 solved · 700–1599: 1 pt / 2 solved · ≥ 1600: 2 pts / question
+                      Contest Rating &lt; 700: 1 pt / 10 solved · 700–1599: 1 pt / 4 solved · ≥ 1600: 1 pt / question
                     </span>
                   </div>
                   {codechefUsername ? (

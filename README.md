@@ -49,9 +49,9 @@ Instead of unreliable manual updates, Campus Code queries platform APIs and back
 - **CodeChef Integration (Quantized Integer Ladder)**:
   - Scrapes contest rating, star tier, and verified total solved count.
   - Quantized points based on the student's verified **Profile Contest Rating** (strictly integer-quantized, 0 decimals):
-    - **Profile Contest Rating < 700 (Unrated Practice)**: $\lfloor \text{Solved} / 5 \rfloor$ (1 pt for every 5 solved problems)
-    - **Profile Contest Rating 700–1599**: $\lfloor \text{Solved} / 2 \rfloor$ (1 pt for every 2 solved problems)
-    - **Profile Contest Rating ≥ 1600**: $\text{Solved} \times 2$ (2 pts per question)
+    - **Profile Contest Rating < 700 (Unrated Practice)**: $\lfloor \text{Solved} / 10 \rfloor$ (1 pt for every 10 solved problems)
+    - **Profile Contest Rating 700–1599**: $\lfloor \text{Solved} / 4 \rfloor$ (1 pt for every 4 solved problems)
+    - **Profile Contest Rating ≥ 1600**: $\text{Solved} \times 1$ (1 pt for each question / 2 pts for every 2 questions)
 - **GeeksforGeeks Integration**:
   - Direct profile API querying solved counts across difficulty tiers.
   - Points:

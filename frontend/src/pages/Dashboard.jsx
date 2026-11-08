@@ -241,7 +241,7 @@ export default function Dashboard() {
               {activePlatform === "codechef" && (
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                   <span className="badge" style={{ fontSize: 11, background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
-                    Contest Rating &lt; 700: 1 pt / 5 solved · 700–1599: 1 pt / 2 solved · ≥ 1600: 2 pts / question
+                    Contest Rating &lt; 700: 1 pt / 10 solved · 700–1599: 1 pt / 4 solved · ≥ 1600: 1 pt / question
                   </span>
                   <span className="badge platform-rank-badge" style={{ fontWeight: 600 }}>
                     {codechef?.stars ? `${codechef.stars} · ` : ""}Profile Contest Rating: {codechef?.rating != null && Number(codechef.rating) > 0 ? formatNumber(codechef.rating) : "Unrated (< 700)"} {codechef?.globalRank ? `(Global #${formatNumber(codechef.globalRank)})` : ""}

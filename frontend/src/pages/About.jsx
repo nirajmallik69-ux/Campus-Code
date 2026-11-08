@@ -56,7 +56,7 @@ export default function About() {
               <li><strong>LeetCode:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
               <li><strong>Codeforces:</strong> Rating ≤ 1200 (1 pt), 1201–1699 (2 pts), ≥ 1700 (3 pts).</li>
               <li><strong>GeeksforGeeks:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts). Basic & School award 0 pts.</li>
-              <li><strong>CodeChef:</strong> Quantized integer scoring based on the student's public <strong>Profile Contest Rating</strong>: Profile Contest Rating &lt; 700 (or unrated practice) awards 1 pt for every 5 solved problems. Profile Contest Rating 700–1599 awards 2 pts for every 4 solved problems (1 pt per 2 solved). Profile Contest Rating ≥ 1600 awards 2 pts for each question (Medium). All scores are strictly integer-quantized with zero decimals.</li>
+              <li><strong>CodeChef:</strong> Quantized integer scoring based on the student's public <strong>Profile Contest Rating</strong>: Profile Contest Rating &lt; 700 (or unrated practice) awards 1 pt for every 10 solved problems. Profile Contest Rating 700–1599 awards 1 pt for every 4 solved problems. Profile Contest Rating ≥ 1600 awards 1 pt for each question (2 pts for every 2 questions). All scores are strictly integer-quantized with zero decimals.</li>
               <li><strong>HackerRank:</strong> Verified Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
             </ul>
           </div>
