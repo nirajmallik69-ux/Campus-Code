@@ -127,6 +127,7 @@ export default function AnnouncementBanner() {
 
   const theme = CATEGORY_THEMES[banner.category] || CATEGORY_THEMES.general;
   const Icon = theme.icon;
+  const isExpired = Boolean(banner.isExpired) || new Date(banner.expiresAt).getTime() <= Date.now();
 
   const handleDismiss = () => {
     setClosing(true);
@@ -170,7 +171,7 @@ export default function AnnouncementBanner() {
           flexDirection: "column",
           background: "#ffffff",
           borderRadius: 20,
-          border: `1px solid ${theme.borderColor}`,
+          border: isExpired ? "1px solid rgba(193, 39, 45, 0.35)" : `1px solid ${theme.borderColor}`,
           boxShadow: "0 24px 60px rgba(20, 70, 143, 0.20), 0 4px 16px rgba(0, 0, 0, 0.08)",
           overflow: "hidden",
           transform: closing ? "scale(0.92) translateY(12px)" : "scale(1) translateY(0)",
@@ -182,7 +183,9 @@ export default function AnnouncementBanner() {
           style={{
             position: "relative",
             padding: "20px 24px 16px",
-            background: theme.headerBg,
+            background: isExpired
+              ? "linear-gradient(135deg, rgba(193, 39, 45, 0.12) 0%, rgba(247, 248, 250, 0.95) 100%)"
+              : theme.headerBg,
             borderBottom: "1px solid var(--border, #e3e6ea)"
           }}
         >
@@ -193,8 +196,8 @@ export default function AnnouncementBanner() {
                   width: 38,
                   height: 38,
                   borderRadius: 10,
-                  background: theme.iconBg,
-                  color: theme.color,
+                  background: isExpired ? "rgba(193, 39, 45, 0.18)" : theme.iconBg,
+                  color: isExpired ? "#c1272d" : theme.color,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -205,24 +208,63 @@ export default function AnnouncementBanner() {
                 <Icon size={20} />
               </div>
               <div>
-                <span
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span
+                    style={{
+                      display: "inline-block",
+                      padding: "2px 9px",
+                      borderRadius: 999,
+                      background: theme.badgeBg,
+                      color: theme.badgeColor,
+                      fontSize: "11px",
+                      fontWeight: 750,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.5px"
+                    }}
+                  >
+                    {theme.bannerBadge}
+                  </span>
+
+                  {isExpired && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 3.5,
+                        padding: "2px 8px",
+                        borderRadius: 999,
+                        background: "rgba(193, 39, 45, 0.14)",
+                        border: "1px solid rgba(193, 39, 45, 0.3)",
+                        color: "#c1272d",
+                        fontSize: "10.5px",
+                        fontWeight: 750,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.4px"
+                      }}
+                    >
+                      <AlertCircle size={11} />
+                      Event Expired
+                    </span>
+                  )}
+                </div>
+
+                <div
                   style={{
-                    display: "inline-block",
-                    padding: "2px 9px",
-                    borderRadius: 999,
-                    background: theme.badgeBg,
-                    color: theme.badgeColor,
-                    fontSize: "11px",
-                    fontWeight: 750,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.5px"
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
+                    marginTop: 4,
+                    fontSize: "11.5px",
+                    color: isExpired ? "#c1272d" : "var(--text-muted, #8892a0)",
+                    fontWeight: isExpired ? 600 : 400
                   }}
                 >
-                  {theme.bannerBadge}
-                </span>
-                <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 3, fontSize: "11.5px", color: "var(--text-muted, #8892a0)" }}>
                   <Clock size={11} />
-                  <span>Valid until {formatDateTime(banner.expiresAt)}</span>
+                  <span>
+                    {isExpired
+                      ? `Deadline passed on ${formatDateTime(banner.expiresAt)}`
+                      : `Valid until ${formatDateTime(banner.expiresAt)}`}
+                  </span>
                 </div>
               </div>
             </div>
@@ -277,7 +319,7 @@ export default function AnnouncementBanner() {
               margin: 0,
               fontSize: "18px",
               fontWeight: 700,
-              color: "var(--text-primary, #16181d)",
+              color: isExpired ? "var(--text-secondary, #55606e)" : "var(--text-primary, #16181d)",
               lineHeight: 1.35
             }}
           >
@@ -337,7 +379,7 @@ export default function AnnouncementBanner() {
                 e.currentTarget.style.color = "var(--text-secondary, #55606e)";
               }}
             >
-              Dismiss
+              Close
             </button>
 
             {banner.linkUrl && (
@@ -352,18 +394,23 @@ export default function AnnouncementBanner() {
                   gap: 6,
                   padding: "8px 18px",
                   borderRadius: 8,
-                  background: theme.btnBg,
-                  color: "#ffffff",
+                  background: isExpired ? "var(--surface-2, #f2f4f7)" : theme.btnBg,
+                  border: isExpired ? "1px solid var(--border, #e3e6ea)" : "none",
+                  color: isExpired ? "var(--text-secondary, #55606e)" : "#ffffff",
                   fontSize: "12.5px",
                   fontWeight: 600,
                   textDecoration: "none",
-                  boxShadow: "0 2px 8px rgba(20, 70, 143, 0.25)",
+                  boxShadow: isExpired ? "none" : "0 2px 8px rgba(20, 70, 143, 0.25)",
                   transition: "background 0.15s"
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = theme.btnHover)}
-                onMouseLeave={(e) => (e.currentTarget.style.background = theme.btnBg)}
+                onMouseEnter={(e) => {
+                  if (!isExpired) e.currentTarget.style.background = theme.btnHover;
+                }}
+                onMouseLeave={(e) => {
+                  if (!isExpired) e.currentTarget.style.background = theme.btnBg;
+                }}
               >
-                <span>{banner.linkText || "View Details"}</span>
+                <span>{banner.linkText || (isExpired ? "Archived Link" : "View Details")}</span>
                 <ExternalLink size={13} />
               </a>
             )}

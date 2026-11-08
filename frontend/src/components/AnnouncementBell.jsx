@@ -328,6 +328,7 @@ export default function AnnouncementBell() {
             filteredAnnouncements.map((item) => {
               const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.general;
               const CatIcon = cat.icon;
+              const isExpired = Boolean(item.isExpired) || new Date(item.expiresAt).getTime() <= Date.now();
 
               return (
                 <article
@@ -335,6 +336,7 @@ export default function AnnouncementBell() {
                   style={{
                     background: "#ffffff",
                     border: "1px solid var(--border, #e3e6ea)",
+                    borderLeft: isExpired ? "3px solid #c1272d" : "1px solid var(--border, #e3e6ea)",
                     borderRadius: 12,
                     padding: "12px 14px",
                     display: "flex",
@@ -342,50 +344,78 @@ export default function AnnouncementBell() {
                     gap: 8,
                     boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
                     transition: "border-color 0.15s, box-shadow 0.15s",
-                    opacity: item.isExpired ? 0.65 : 1
+                    opacity: isExpired ? 0.78 : 1
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.borderColor = "var(--border-strong, #cdd3da)";
+                    if (isExpired) e.currentTarget.style.borderLeftColor = "#c1272d";
                     e.currentTarget.style.boxShadow = "0 3px 8px rgba(20, 70, 143, 0.08)";
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.borderColor = "var(--border, #e3e6ea)";
+                    if (isExpired) e.currentTarget.style.borderLeftColor = "#c1272d";
                     e.currentTarget.style.boxShadow = "0 1px 3px rgba(0, 0, 0, 0.04)";
                   }}
                 >
-                  {/* Top Bar: Category pill & date */}
+                  {/* Top Bar: Category pill & Expired badge & date */}
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                        padding: "2px 7px",
-                        borderRadius: 999,
-                        background: cat.bg,
-                        color: cat.color,
-                        fontSize: 10.5,
-                        fontWeight: 700,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.4px"
-                      }}
-                    >
-                      <CatIcon size={11} />
-                      {cat.label}
-                    </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          padding: "2px 7px",
+                          borderRadius: 999,
+                          background: cat.bg,
+                          color: cat.color,
+                          fontSize: 10.5,
+                          fontWeight: 700,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.4px"
+                        }}
+                      >
+                        <CatIcon size={11} />
+                        {cat.label}
+                      </span>
+
+                      {/* Prominent Event Expired Badge */}
+                      {isExpired && (
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3.5,
+                            padding: "2px 7px",
+                            borderRadius: 999,
+                            background: "rgba(193, 39, 45, 0.10)",
+                            border: "1px solid rgba(193, 39, 45, 0.28)",
+                            color: "#c1272d",
+                            fontSize: 10,
+                            fontWeight: 750,
+                            textTransform: "uppercase",
+                            letterSpacing: "0.4px"
+                          }}
+                        >
+                          <AlertCircle size={10} />
+                          Event Expired
+                        </span>
+                      )}
+                    </div>
 
                     <span
                       style={{
                         fontSize: 11,
-                        color: "var(--text-muted, #8892a0)",
+                        color: isExpired ? "#c1272d" : "var(--text-muted, #8892a0)",
                         display: "flex",
                         alignItems: "center",
-                        gap: 4
+                        gap: 4,
+                        fontWeight: isExpired ? 600 : 400
                       }}
-                      title={new Date(item.createdAt).toLocaleString()}
+                      title={isExpired ? `Deadline was ${formatDateTime(item.expiresAt)}` : `Posted ${formatDateTime(item.createdAt)}`}
                     >
                       <Clock size={11} />
-                      {formatDateTime(item.createdAt)}
+                      {isExpired ? `Expired ${formatDateTime(item.expiresAt)}` : formatDateTime(item.createdAt)}
                     </span>
                   </div>
 
@@ -395,7 +425,7 @@ export default function AnnouncementBell() {
                       margin: 0,
                       fontSize: 14,
                       fontWeight: 650,
-                      color: "var(--text-primary, #16181d)",
+                      color: isExpired ? "var(--text-secondary, #55606e)" : "var(--text-primary, #16181d)",
                       lineHeight: 1.3
                     }}
                   >
@@ -428,18 +458,19 @@ export default function AnnouncementBell() {
                             gap: 5,
                             padding: "4px 10px",
                             borderRadius: 6,
-                            background: "var(--accent, #14468f)",
-                            color: "#ffffff",
+                            background: isExpired ? "var(--surface-2, #f2f4f7)" : "var(--accent, #14468f)",
+                            border: isExpired ? "1px solid var(--border, #e3e6ea)" : "none",
+                            color: isExpired ? "var(--text-secondary, #55606e)" : "#ffffff",
                             fontSize: 11.5,
                             fontWeight: 600,
                             textDecoration: "none",
-                            boxShadow: "0 1px 3px rgba(20, 70, 143, 0.2)",
+                            boxShadow: isExpired ? "none" : "0 1px 3px rgba(20, 70, 143, 0.2)",
                             transition: "opacity 0.15s"
                           }}
                           onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.9")}
                           onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
                         >
-                          {item.linkText || "Open Link"}
+                          {item.linkText || (isExpired ? "Archived Link" : "Open Link")}
                           <ExternalLink size={11} />
                         </a>
                       )}
@@ -468,17 +499,6 @@ export default function AnnouncementBell() {
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
-                      {item.isExpired && (
-                        <span
-                          style={{
-                            fontSize: 10.5,
-                            color: "var(--text-muted, #8892a0)",
-                            fontStyle: "italic"
-                          }}
-                        >
-                          Archived notice
-                        </span>
-                      )}
                       {isAdmin && (
                         <button
                           type="button"
