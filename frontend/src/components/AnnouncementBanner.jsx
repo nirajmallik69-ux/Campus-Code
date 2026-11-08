@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Megaphone, Trophy, AlertCircle, Sparkles, X, ExternalLink, Clock } from "lucide-react";
+import { Megaphone, Trophy, AlertCircle, Sparkles, X, ExternalLink, Clock, Layers } from "lucide-react";
 import { announcementApi } from "../lib/api";
 import { formatDateTime } from "../lib/utils";
 import { renderMessageWithLinks } from "../utils/linkUtils";
@@ -58,26 +58,30 @@ const CATEGORY_THEMES = {
 
 export default function AnnouncementBanner() {
   const [banner, setBanner] = useState(null);
+  const [queuedBanners, setQueuedBanners] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const location = useLocation();
+  const queuedRef = useRef([]);
 
-  const loadBanner = useCallback(async () => {
+  const loadBannerQueue = useCallback(async () => {
     try {
       const res = await announcementApi.getAnnouncements();
-      if (!res?.banner) {
-        setBanner(null);
-        setIsOpen(false);
-        return;
-      }
+      const allActiveBanners = res?.banners || (res?.banner ? [res.banner] : []);
 
-      const bannerId = res.banner._id;
-      const isDismissed = Boolean(localStorage.getItem(`dismissed_announcement_${bannerId}`));
-      if (isDismissed) {
+      // Filter only banners not yet dismissed in localStorage
+      const unreadList = allActiveBanners.filter(
+        (b) => !localStorage.getItem(`dismissed_announcement_${b._id}`)
+      );
+
+      queuedRef.current = unreadList;
+      setQueuedBanners(unreadList);
+
+      if (unreadList.length === 0) {
         setBanner(null);
         setIsOpen(false);
       } else {
-        setBanner(res.banner);
+        setBanner(unreadList[0]);
         setIsOpen(true);
       }
     } catch {
@@ -86,9 +90,9 @@ export default function AnnouncementBanner() {
   }, []);
 
   useEffect(() => {
-    loadBanner();
+    loadBannerQueue();
 
-    const handleRefresh = () => loadBanner();
+    const handleRefresh = () => loadBannerQueue();
     const handleExplicitOpen = (e) => {
       if (e.detail) {
         setBanner(e.detail);
@@ -106,13 +110,13 @@ export default function AnnouncementBanner() {
       window.removeEventListener("campuscode:open-announcement-popup", handleExplicitOpen);
       window.removeEventListener("storage", handleRefresh);
     };
-  }, [loadBanner, location.pathname]);
+  }, [loadBannerQueue, location.pathname]);
 
   // Handle escape key
   useEffect(() => {
     function handleKeyDown(e) {
       if (e.key === "Escape" && isOpen) {
-        handleDismiss();
+        handleDismissCurrent();
       }
     }
     if (isOpen) {
@@ -129,15 +133,46 @@ export default function AnnouncementBanner() {
   const Icon = theme.icon;
   const isExpired = Boolean(banner.isExpired) || new Date(banner.expiresAt).getTime() <= Date.now();
 
-  const handleDismiss = () => {
+  const handleDismissCurrent = () => {
     setClosing(true);
     setTimeout(() => {
       localStorage.setItem(`dismissed_announcement_${banner._id}`, "true");
+
+      // Check for remaining queued banners
+      const remaining = queuedRef.current.filter((b) => b._id !== banner._id);
+      queuedRef.current = remaining;
+      setQueuedBanners(remaining);
+
+      if (remaining.length > 0) {
+        // Sequentially display the next active banner in the queue
+        setBanner(remaining[0]);
+        setClosing(false);
+      } else {
+        setIsOpen(false);
+        setBanner(null);
+        setClosing(false);
+      }
+
+      window.dispatchEvent(new Event("campuscode:announcements-updated"));
+    }, 200);
+  };
+
+  const handleDismissAll = () => {
+    setClosing(true);
+    setTimeout(() => {
+      queuedRef.current.forEach((b) => {
+        localStorage.setItem(`dismissed_announcement_${b._id}`, "true");
+      });
+      queuedRef.current = [];
+      setQueuedBanners([]);
       setIsOpen(false);
+      setBanner(null);
       setClosing(false);
       window.dispatchEvent(new Event("campuscode:announcements-updated"));
     }, 200);
   };
+
+  const hasMultipleInQueue = queuedBanners.length > 1;
 
   return (
     <div
@@ -159,7 +194,7 @@ export default function AnnouncementBanner() {
         transition: "opacity 0.2s ease"
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) handleDismiss();
+        if (e.target === e.currentTarget) handleDismissCurrent();
       }}
     >
       <div
@@ -208,7 +243,7 @@ export default function AnnouncementBanner() {
                 <Icon size={20} />
               </div>
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                   <span
                     style={{
                       display: "inline-block",
@@ -224,6 +259,28 @@ export default function AnnouncementBanner() {
                   >
                     {theme.bannerBadge}
                   </span>
+
+                  {/* Sequential Queue Badge */}
+                  {hasMultipleInQueue && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 3.5,
+                        padding: "2px 8px",
+                        borderRadius: 999,
+                        background: "var(--surface-2, #f2f4f7)",
+                        border: "1px solid var(--border-strong, #cdd3da)",
+                        color: "var(--text-secondary, #55606e)",
+                        fontSize: "10.5px",
+                        fontWeight: 700
+                      }}
+                      title={`${queuedBanners.length} unread notices in queue`}
+                    >
+                      <Layers size={10} />
+                      1 of {queuedBanners.length}
+                    </span>
+                  )}
 
                   {isExpired && (
                     <span
@@ -271,9 +328,9 @@ export default function AnnouncementBanner() {
 
             {/* Close Button */}
             <button
-              onClick={handleDismiss}
+              onClick={handleDismissCurrent}
               aria-label="Dismiss banner"
-              title="Dismiss banner"
+              title={hasMultipleInQueue ? "Dismiss this notice (next in queue will appear)" : "Dismiss banner"}
               style={{
                 background: "rgba(255, 255, 255, 0.8)",
                 border: "1px solid var(--border, #e3e6ea)",
@@ -351,13 +408,33 @@ export default function AnnouncementBanner() {
             gap: 10
           }}
         >
-          <span style={{ fontSize: "11px", color: "var(--text-muted, #8892a0)" }}>
-            Archived in the bottom-right bell for 30 days
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: "11px", color: "var(--text-muted, #8892a0)" }}>
+              Archived in the bottom-right bell for 30 days
+            </span>
+            {hasMultipleInQueue && (
+              <button
+                type="button"
+                onClick={handleDismissAll}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--accent, #14468f)",
+                  fontSize: "11px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  textDecoration: "underline",
+                  padding: 0
+                }}
+              >
+                Dismiss All ({queuedBanners.length})
+              </button>
+            )}
+          </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
             <button
-              onClick={handleDismiss}
+              onClick={handleDismissCurrent}
               type="button"
               style={{
                 padding: "8px 16px",
@@ -379,7 +456,7 @@ export default function AnnouncementBanner() {
                 e.currentTarget.style.color = "var(--text-secondary, #55606e)";
               }}
             >
-              Close
+              {hasMultipleInQueue ? "Next Notice" : "Dismiss"}
             </button>
 
             {banner.linkUrl && (
@@ -387,7 +464,7 @@ export default function AnnouncementBanner() {
                 href={banner.linkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={handleDismiss}
+                onClick={handleDismissCurrent}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",

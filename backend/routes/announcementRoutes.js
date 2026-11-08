@@ -8,7 +8,7 @@ const asyncHandler = require("../middleware/asyncHandler");
 
 // ======================================================
 // 1. PUBLIC: GET /api/announcements
-// Returns active banner and recent announcements for students
+// Returns active banners and recent announcements for students
 // ======================================================
 router.get(
     "/",
@@ -18,8 +18,8 @@ router.get(
 
         const now = new Date();
 
-        // Banner: Highest priority active, non-expired pinned announcement
-        const banner = await Announcement.findOne({
+        // Banners: All active, non-expired pinned announcements sorted newest first
+        const banners = await Announcement.find({
             isActive: true,
             isPinnedBanner: true,
             expiresAt: { $gt: now }
@@ -44,8 +44,11 @@ router.get(
             isExpired: new Date(item.expiresAt) <= now
         }));
 
+        const cleanBanners = banners.map((b) => ({ ...b, isExpired: false }));
+
         res.json({
-            banner: banner ? { ...banner, isExpired: false } : null,
+            banner: cleanBanners.length > 0 ? cleanBanners[0] : null,
+            banners: cleanBanners,
             announcements
         });
     })
