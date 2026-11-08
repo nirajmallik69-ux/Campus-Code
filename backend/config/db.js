@@ -188,20 +188,27 @@ const syncAuditLogIndexes = async () => {
     }
 };
 
-const syncAnnouncementIndexes = async () => {
+const cleanupAnnouncementsCollection = async () => {
     try {
         const db = mongoose.connection.db;
         const collections = await db.listCollections({ name: "announcements" }).toArray();
-        if (collections.length === 0) return;
+        if (collections.length > 0) {
+            console.log("[db] Dropping announcements collection from database...");
+            await db.collection("announcements").drop();
+            console.log("[db] announcements collection dropped successfully.");
+        }
 
-        const collection = db.collection("announcements");
-        await collection.createIndex(
-            { hardDeleteAt: 1 },
-            { expireAfterSeconds: 0, background: true }
-        );
-        console.log("[db] Announcement 30-day TTL index verified.");
+        // Also purge any announcement-related audit logs
+        const auditLogs = db.collection("auditlogs");
+        await auditLogs.deleteMany({
+            $or: [
+                { targetType: "Announcement" },
+                { action: { $regex: /announcement/i } }
+            ]
+        });
+        console.log("[db] announcement audit logs cleaned up.");
     } catch (error) {
-        console.error("[db] Announcement index verification notice:", error.message);
+        // Safe continuation if collection is already dropped
     }
 };
 
@@ -210,7 +217,7 @@ const connectDB = async () => {
         await mongoose.connect(process.env.MONGO_URI);
         await syncUserIndexes();
         await syncAuditLogIndexes();
-        await syncAnnouncementIndexes();
+        await cleanupAnnouncementsCollection();
 
         // Non-blocking safe backfill for existing registered students
         try {
@@ -224,8 +231,9 @@ const connectDB = async () => {
         } catch (migrationErr) {
             console.warn("[db] Startup migration notice:", migrationErr.message);
         }
+        console.log("MongoDB Connected Successfully");
     } catch (error) {
-        console.error("MongoDB connection failed:", error.message);
+        console.error("Database Connection Failed", error);
         process.exit(1);
     }
 };
