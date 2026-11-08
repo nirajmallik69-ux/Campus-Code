@@ -5,10 +5,10 @@ import { formatDateTime } from "../lib/utils";
 import { renderMessageWithLinks } from "../utils/linkUtils";
 
 const CATEGORY_MAP = {
-  contest: { icon: Trophy, color: "#f59e0b", bg: "rgba(245, 158, 11, 0.14)", label: "Contest" },
-  important: { icon: AlertCircle, color: "#ef4444", bg: "rgba(239, 68, 68, 0.14)", label: "Important" },
-  celebration: { icon: Sparkles, color: "#10b981", bg: "rgba(16, 185, 129, 0.14)", label: "Celebration" },
-  general: { icon: Megaphone, color: "#3b82f6", bg: "rgba(59, 130, 246, 0.14)", label: "Notice" }
+  contest: { icon: Trophy, color: "#a35200", bg: "rgba(224, 140, 31, 0.12)", label: "Contest" },
+  important: { icon: AlertCircle, color: "#9e1f24", bg: "rgba(193, 39, 45, 0.12)", label: "Important" },
+  celebration: { icon: Sparkles, color: "#047857", bg: "rgba(16, 185, 129, 0.12)", label: "Celebration" },
+  general: { icon: Megaphone, color: "var(--accent, #14468f)", bg: "rgba(20, 70, 143, 0.10)", label: "Notice" }
 };
 
 export default function AnnouncementBell() {
@@ -26,7 +26,6 @@ export default function AnnouncementBell() {
       const list = res?.announcements || [];
       setAnnouncements(list);
 
-      // Check unread state: compare latest announcement timestamp to last seen in localStorage
       const lastSeen = Number(localStorage.getItem("campuscode_announcements_last_seen") || 0);
       const latestTime = list.length > 0 ? new Date(list[0].createdAt).getTime() : 0;
       if (latestTime > lastSeen && list.length > 0) {
@@ -109,23 +108,23 @@ export default function AnnouncementBell() {
       }}
     >
       {/* ========================================================
-          SLIDE-UP / POPUP DRAWER WITH SMOOTH TRANSITION
+          SLIDE-UP / POPUP DRAWER (CAMPUS CODE THEME)
           ======================================================== */}
       <div
         style={{
           position: "absolute",
-          bottom: 60,
+          bottom: 58,
           right: 0,
           width: "min(390px, calc(100vw - 36px))",
           maxHeight: "min(560px, calc(100vh - 120px))",
           display: "flex",
           flexDirection: "column",
-          background: "rgba(18, 20, 29, 0.94)",
+          background: "rgba(255, 255, 255, 0.98)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
-          border: "1px solid rgba(255, 255, 255, 0.12)",
+          border: "1px solid var(--border-strong, #cdd3da)",
           borderRadius: 16,
-          boxShadow: "0 20px 45px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05)",
+          boxShadow: "0 18px 45px rgba(20, 70, 143, 0.16), 0 3px 10px rgba(0, 0, 0, 0.08)",
           overflow: "hidden",
           transition: "all 0.32s cubic-bezier(0.16, 1, 0.3, 1)",
           transformOrigin: "bottom right",
@@ -144,8 +143,8 @@ export default function AnnouncementBell() {
             alignItems: "center",
             justifyContent: "space-between",
             padding: "14px 18px",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
-            background: "rgba(255, 255, 255, 0.02)"
+            borderBottom: "1px solid var(--border, #e3e6ea)",
+            background: "var(--bg-elevated, #f7f8fa)"
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
@@ -154,16 +153,16 @@ export default function AnnouncementBell() {
                 width: 28,
                 height: 28,
                 borderRadius: 8,
-                background: "rgba(59, 130, 246, 0.16)",
+                background: "rgba(20, 70, 143, 0.10)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "var(--primary, #3b82f6)"
+                color: "var(--accent, #14468f)"
               }}
             >
               <Bell size={15} />
             </div>
-            <strong style={{ fontSize: 14.5, color: "var(--text-primary)" }}>
+            <strong style={{ fontSize: 14.5, color: "var(--text-primary, #16181d)" }}>
               Announcements
             </strong>
             {announcements.length > 0 && (
@@ -172,8 +171,9 @@ export default function AnnouncementBell() {
                   fontSize: 11,
                   padding: "1px 7px",
                   borderRadius: 999,
-                  background: "rgba(255, 255, 255, 0.08)",
-                  color: "var(--text-secondary)",
+                  background: "var(--surface-2, #f2f4f7)",
+                  color: "var(--text-secondary, #55606e)",
+                  border: "1px solid var(--border, #e3e6ea)",
                   fontWeight: 600
                 }}
               >
@@ -188,17 +188,23 @@ export default function AnnouncementBell() {
             style={{
               background: "transparent",
               border: "none",
-              color: "var(--text-secondary)",
+              color: "var(--text-muted, #8892a0)",
               cursor: "pointer",
               padding: 5,
               borderRadius: 6,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              transition: "all 0.15s"
+              transition: "all 0.15s ease"
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.color = "var(--text-primary, #16181d)";
+              e.currentTarget.style.background = "rgba(0, 0, 0, 0.05)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.color = "var(--text-muted, #8892a0)";
+              e.currentTarget.style.background = "transparent";
+            }}
           >
             <X size={16} />
           </button>
@@ -211,8 +217,8 @@ export default function AnnouncementBell() {
             alignItems: "center",
             gap: 6,
             padding: "10px 18px",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.05)",
-            background: "rgba(0, 0, 0, 0.15)",
+            borderBottom: "1px solid var(--border, #e3e6ea)",
+            background: "#ffffff",
             overflowX: "auto"
           }}
         >
@@ -230,13 +236,13 @@ export default function AnnouncementBell() {
                 style={{
                   padding: "3px 11px",
                   borderRadius: 999,
-                  border: active ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid transparent",
-                  background: active ? "rgba(59, 130, 246, 0.18)" : "rgba(255, 255, 255, 0.04)",
-                  color: active ? "#60a5fa" : "var(--text-secondary)",
+                  border: active ? "1px solid var(--accent, #14468f)" : "1px solid var(--border, #e3e6ea)",
+                  background: active ? "var(--accent, #14468f)" : "var(--surface-2, #f2f4f7)",
+                  color: active ? "#ffffff" : "var(--text-secondary, #55606e)",
                   fontSize: 11.5,
                   fontWeight: active ? 600 : 500,
                   cursor: "pointer",
-                  transition: "all 0.15s",
+                  transition: "all 0.15s ease",
                   whiteSpace: "nowrap"
                 }}
               >
@@ -254,7 +260,8 @@ export default function AnnouncementBell() {
             padding: "12px 16px",
             display: "flex",
             flexDirection: "column",
-            gap: 10
+            gap: 10,
+            background: "var(--bg-elevated, #f7f8fa)"
           }}
         >
           {loading && announcements.length === 0 ? (
@@ -275,20 +282,21 @@ export default function AnnouncementBell() {
             >
               <div
                 style={{
-                  width: 42,
-                  height: 42,
+                  width: 44,
+                  height: 44,
                   borderRadius: "50%",
-                  background: "rgba(255, 255, 255, 0.04)",
+                  background: "var(--surface-2, #f2f4f7)",
+                  border: "1px solid var(--border, #e3e6ea)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "var(--text-secondary)"
+                  color: "var(--accent, #14468f)"
                 }}
               >
                 <Megaphone size={20} />
               </div>
               <strong style={{ fontSize: 14, color: "var(--text-primary)" }}>No announcements</strong>
-              <p style={{ fontSize: 12.5, margin: 0, maxWidth: 220 }}>
+              <p style={{ fontSize: 12.5, margin: 0, maxWidth: 220, color: "var(--text-secondary)" }}>
                 {filter === "all"
                   ? "You're all caught up! New campus contests and updates will appear here."
                   : `No ${filter} notices right now.`}
@@ -302,23 +310,24 @@ export default function AnnouncementBell() {
                 <article
                   key={item._id}
                   style={{
-                    background: "rgba(255, 255, 255, 0.03)",
-                    border: "1px solid rgba(255, 255, 255, 0.07)",
+                    background: "#ffffff",
+                    border: "1px solid var(--border, #e3e6ea)",
                     borderRadius: 12,
                     padding: "12px 14px",
                     display: "flex",
                     flexDirection: "column",
                     gap: 8,
-                    transition: "border-color 0.15s, background 0.15s",
+                    boxShadow: "0 1px 3px rgba(0, 0, 0, 0.04)",
+                    transition: "border-color 0.15s, box-shadow 0.15s",
                     opacity: item.isExpired ? 0.65 : 1
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.16)";
-                    e.currentTarget.style.background = "rgba(255, 255, 255, 0.05)";
+                    e.currentTarget.style.borderColor = "var(--border-strong, #cdd3da)";
+                    e.currentTarget.style.boxShadow = "0 3px 8px rgba(20, 70, 143, 0.08)";
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.07)";
-                    e.currentTarget.style.background = "rgba(255, 255, 255, 0.03)";
+                    e.currentTarget.style.borderColor = "var(--border, #e3e6ea)";
+                    e.currentTarget.style.boxShadow = "0 1px 3px rgba(0, 0, 0, 0.04)";
                   }}
                 >
                   {/* Top Bar: Category pill & date */}
@@ -345,7 +354,7 @@ export default function AnnouncementBell() {
                     <span
                       style={{
                         fontSize: 11,
-                        color: "var(--text-secondary)",
+                        color: "var(--text-muted, #8892a0)",
                         display: "flex",
                         alignItems: "center",
                         gap: 4
@@ -362,8 +371,8 @@ export default function AnnouncementBell() {
                     style={{
                       margin: 0,
                       fontSize: 14,
-                      fontWeight: 600,
-                      color: "var(--text-primary)",
+                      fontWeight: 650,
+                      color: "var(--text-primary, #16181d)",
                       lineHeight: 1.3
                     }}
                   >
@@ -374,7 +383,7 @@ export default function AnnouncementBell() {
                   <div
                     style={{
                       fontSize: 12.5,
-                      color: "var(--text-secondary)",
+                      color: "var(--text-secondary, #55606e)",
                       lineHeight: 1.5,
                       wordBreak: "break-word"
                     }}
@@ -394,12 +403,13 @@ export default function AnnouncementBell() {
                           alignItems: "center",
                           gap: 5,
                           padding: "5px 12px",
-                          borderRadius: 8,
-                          background: "var(--primary, #3b82f6)",
-                          color: "#fff",
+                          borderRadius: 6,
+                          background: "var(--accent, #14468f)",
+                          color: "#ffffff",
                           fontSize: 12,
                           fontWeight: 600,
                           textDecoration: "none",
+                          boxShadow: "0 1px 3px rgba(20, 70, 143, 0.2)",
                           transition: "opacity 0.15s"
                         }}
                         onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.9")}
@@ -414,7 +424,7 @@ export default function AnnouncementBell() {
                       <span
                         style={{
                           fontSize: 10.5,
-                          color: "var(--text-secondary)",
+                          color: "var(--text-muted, #8892a0)",
                           fontStyle: "italic"
                         }}
                       >
@@ -432,11 +442,11 @@ export default function AnnouncementBell() {
         <div
           style={{
             padding: "9px 16px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.06)",
+            borderTop: "1px solid var(--border, #e3e6ea)",
             fontSize: 11,
-            color: "var(--text-secondary)",
+            color: "var(--text-muted, #8892a0)",
             textAlign: "center",
-            background: "rgba(0, 0, 0, 0.2)"
+            background: "var(--bg-elevated, #f7f8fa)"
           }}
         >
           Notices are preserved for 30 days past expiry
@@ -444,7 +454,7 @@ export default function AnnouncementBell() {
       </div>
 
       {/* ========================================================
-          MINIMAL FLOATING BELL BUTTON (TRIGGER)
+          MINIMAL FLOATING BELL BUTTON (CAMPUS CODE THEME)
           ======================================================== */}
       <button
         onClick={toggleOpen}
@@ -454,31 +464,29 @@ export default function AnnouncementBell() {
           width: 48,
           height: 48,
           borderRadius: "50%",
-          background: isOpen ? "var(--primary, #3b82f6)" : "rgba(18, 20, 29, 0.88)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
+          background: isOpen ? "var(--accent, #14468f)" : "#ffffff",
           border: isOpen
-            ? "1px solid rgba(255, 255, 255, 0.3)"
-            : "1px solid rgba(255, 255, 255, 0.15)",
-          color: isOpen ? "#ffffff" : "var(--text-primary, #f1f5f9)",
+            ? "1px solid var(--accent, #14468f)"
+            : "1px solid var(--border-strong, #cdd3da)",
+          color: isOpen ? "#ffffff" : "var(--accent, #14468f)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           cursor: "pointer",
           boxShadow: isOpen
-            ? "0 8px 25px rgba(59, 130, 246, 0.45)"
-            : "0 6px 20px rgba(0, 0, 0, 0.45)",
+            ? "0 6px 20px rgba(20, 70, 143, 0.35)"
+            : "0 4px 14px rgba(20, 70, 143, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06)",
           transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
           position: "relative",
           outline: "none"
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.transform = "scale(1.08) translateY(-2px)";
-          if (!isOpen) e.currentTarget.style.borderColor = "rgba(59, 130, 246, 0.5)";
+          if (!isOpen) e.currentTarget.style.borderColor = "var(--accent, #14468f)";
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.transform = "scale(1) translateY(0)";
-          if (!isOpen) e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.15)";
+          if (!isOpen) e.currentTarget.style.borderColor = "var(--border-strong, #cdd3da)";
         }}
       >
         <Bell
@@ -496,13 +504,12 @@ export default function AnnouncementBell() {
               position: "absolute",
               top: 3,
               right: 3,
-              width: 11,
-              height: 11,
+              width: 10,
+              height: 10,
               borderRadius: "50%",
-              background: "#ef4444",
-              border: "2px solid #0f172a",
-              boxShadow: "0 0 10px #ef4444",
-              animation: "pulse 2s infinite"
+              background: "#c1272d",
+              border: "2px solid #ffffff",
+              boxShadow: "0 0 6px rgba(193, 39, 45, 0.6)"
             }}
           />
         )}
