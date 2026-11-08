@@ -12,7 +12,7 @@ import {
   AlertCircle,
   Sparkles,
   CheckCircle2,
-  Calendar
+  X
 } from "lucide-react";
 import { announcementApi } from "../lib/api";
 import { formatDateTime, friendlyErrorMessage } from "../lib/utils";
@@ -21,10 +21,10 @@ import Modal, { ConfirmDialog } from "./Modal";
 import Button from "./Button";
 
 const CATEGORY_MAP = {
-  contest: { icon: Trophy, color: "#f59e0b", label: "Contest" },
-  important: { icon: AlertCircle, color: "#ef4444", label: "Important" },
-  celebration: { icon: Sparkles, color: "#10b981", label: "Celebration" },
-  general: { icon: Megaphone, color: "#3b82f6", label: "General" }
+  contest: { icon: Trophy, color: "#a35200", bg: "rgba(224, 140, 31, 0.12)", label: "Contest" },
+  important: { icon: AlertCircle, color: "#9e1f24", bg: "rgba(193, 39, 45, 0.12)", label: "Important" },
+  celebration: { icon: Sparkles, color: "#047857", bg: "rgba(16, 185, 129, 0.12)", label: "Celebration" },
+  general: { icon: Megaphone, color: "var(--accent, #14468f)", bg: "rgba(20, 70, 143, 0.10)", label: "General" }
 };
 
 // Formats a Date object to YYYY-MM-DDTHH:MM for datetime-local inputs
@@ -155,11 +155,20 @@ export default function AnnouncementManagementPanel() {
 
   return (
     <div className="card card-padded" style={{ marginTop: 24, marginBottom: 24 }}>
-      {/* Header */}
-      <div className="flex-between" style={{ marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
-        <div>
-          <strong style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
-            <Megaphone size={18} style={{ color: "var(--primary)" }} />
+      {/* Header with Mobile Responsive Alignment */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          flexWrap: "wrap",
+          gap: 12,
+          marginBottom: 16
+        }}
+      >
+        <div style={{ flex: "1 1 280px" }}>
+          <strong style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text-primary)" }}>
+            <Megaphone size={18} style={{ color: "var(--accent, #14468f)" }} />
             Campus Broadcasts &amp; Announcements
             {announcements.length > 0 && (
               <span className="text-secondary" style={{ fontSize: 13, fontWeight: "normal" }}>
@@ -167,15 +176,28 @@ export default function AnnouncementManagementPanel() {
               </span>
             )}
           </strong>
-          <p className="text-secondary" style={{ fontSize: 12.5, margin: "4px 0 0 0" }}>
+          <p className="text-secondary" style={{ fontSize: 12.5, margin: "4px 0 0 0", lineHeight: 1.45 }}>
             Broadcast contest alerts, deadlines, and news. Pinned notices show as a top banner and stay accessible in the floating alert bell for 30 days.
           </p>
         </div>
 
-        <Button variant="primary" size="sm" onClick={handleOpenCreate} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Plus size={15} />
-          New Announcement
-        </Button>
+        <div style={{ flexShrink: 0, width: "auto" }}>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleOpenCreate}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              whiteSpace: "nowrap"
+            }}
+          >
+            <Plus size={15} />
+            New Announcement
+          </Button>
+        </div>
       </div>
 
       {/* Announcements Table */}
@@ -213,10 +235,10 @@ export default function AnnouncementManagementPanel() {
                           gap: 4,
                           padding: "2px 8px",
                           borderRadius: 999,
-                          background: `${cat.color}22`,
+                          background: cat.bg,
                           color: cat.color,
                           fontSize: 11,
-                          fontWeight: 600,
+                          fontWeight: 650,
                           textTransform: "uppercase"
                         }}
                       >
@@ -225,15 +247,15 @@ export default function AnnouncementManagementPanel() {
                       </span>
                     </td>
                     <td>
-                      <div style={{ fontWeight: 600, color: "var(--text-primary)", marginBottom: 3 }}>
+                      <div style={{ fontWeight: 650, color: "var(--text-primary)", marginBottom: 3 }}>
                         {item.title}
                         {item.isExpired && (
-                          <span className="badge" style={{ marginLeft: 8, fontSize: 10, background: "rgba(239, 68, 68, 0.15)", color: "#ef4444" }}>
+                          <span className="badge" style={{ marginLeft: 8, fontSize: 10, background: "rgba(239, 68, 68, 0.12)", color: "#c1272d" }}>
                             Expired
                           </span>
                         )}
                         {!item.isActive && (
-                          <span className="badge" style={{ marginLeft: 6, fontSize: 10, background: "rgba(255, 255, 255, 0.08)", color: "var(--text-secondary)" }}>
+                          <span className="badge" style={{ marginLeft: 6, fontSize: 10, background: "rgba(0, 0, 0, 0.06)", color: "var(--text-secondary)" }}>
                             Inactive
                           </span>
                         )}
@@ -251,7 +273,7 @@ export default function AnnouncementManagementPanel() {
                             alignItems: "center",
                             gap: 3,
                             fontSize: 11.5,
-                            color: "var(--accent)",
+                            color: "var(--accent, #14468f)",
                             textDecoration: "underline",
                             marginTop: 2
                           }}
@@ -263,19 +285,19 @@ export default function AnnouncementManagementPanel() {
                     </td>
                     <td>
                       {item.isPinnedBanner ? (
-                        <span style={{ color: "#10b981", fontSize: 12, fontWeight: 500, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <span style={{ color: "#047857", fontSize: 12, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <CheckCircle2 size={13} /> Active Top
                         </span>
                       ) : (
-                        <span style={{ color: "var(--text-secondary)", fontSize: 12 }}>Bell only</span>
+                        <span style={{ color: "var(--text-muted)", fontSize: 12 }}>Bell only</span>
                       )}
                     </td>
                     <td>
                       <div style={{ fontSize: 11.5, color: "var(--text-primary)" }}>
-                        <Clock size={11} style={{ display: "inline", marginRight: 4 }} />
+                        <Clock size={11} style={{ display: "inline", marginRight: 4, color: "var(--text-muted)" }} />
                         {formatDateTime(item.expiresAt)}
                       </div>
-                      <div style={{ fontSize: 10.5, color: "var(--text-secondary)", marginTop: 2 }}>
+                      <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 2 }}>
                         Hard-delete: {formatDateTime(item.hardDeleteAt)}
                       </div>
                     </td>
@@ -287,9 +309,10 @@ export default function AnnouncementManagementPanel() {
                           style={{
                             background: "transparent",
                             border: "none",
-                            color: item.isActive ? "var(--warning)" : "var(--text-secondary)",
+                            color: item.isActive ? "var(--amber, #e08c1f)" : "var(--text-muted)",
                             cursor: "pointer",
-                            padding: 4
+                            padding: 5,
+                            borderRadius: 4
                           }}
                         >
                           {item.isActive ? <Eye size={15} /> : <EyeOff size={15} />}
@@ -300,9 +323,10 @@ export default function AnnouncementManagementPanel() {
                           style={{
                             background: "transparent",
                             border: "none",
-                            color: "var(--primary)",
+                            color: "var(--accent, #14468f)",
                             cursor: "pointer",
-                            padding: 4
+                            padding: 5,
+                            borderRadius: 4
                           }}
                         >
                           <Edit2 size={15} />
@@ -313,9 +337,10 @@ export default function AnnouncementManagementPanel() {
                           style={{
                             background: "transparent",
                             border: "none",
-                            color: "var(--danger)",
+                            color: "var(--danger, #c1272d)",
                             cursor: "pointer",
-                            padding: 4
+                            padding: 5,
+                            borderRadius: 4
                           }}
                         >
                           <Trash2 size={15} />
@@ -331,13 +356,51 @@ export default function AnnouncementManagementPanel() {
       )}
 
       {/* ========================================================
-          CREATE / EDIT MODAL
+          CREATE / EDIT MODAL (CORRECT PROPS FOR Modal COMPONENT)
           ======================================================== */}
-      {modalOpen && (
-        <Modal
-          title={editingId ? "Edit Announcement" : "Create Broadcast Announcement"}
-          onClose={() => setModalOpen(false)}
-        >
+      <Modal
+        open={modalOpen}
+        onClose={() => !submitting && setModalOpen(false)}
+      >
+        <div style={{ padding: "4px", width: "100%", maxWidth: "560px" }}>
+          {/* Modal Header */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginBottom: 16,
+              borderBottom: "1px solid var(--border, #e3e6ea)",
+              paddingBottom: 12
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: 17, color: "var(--text-primary, #16181d)" }}>
+                {editingId ? "Edit Announcement" : "Create Broadcast Announcement"}
+              </h3>
+              <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "var(--text-secondary, #55606e)" }}>
+                Post contest alerts, workshops, and news across Campus Code.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              aria-label="Close dialog"
+              style={{
+                background: "transparent",
+                border: "none",
+                color: "var(--text-muted, #8892a0)",
+                cursor: "pointer",
+                padding: 4,
+                borderRadius: 4,
+                display: "flex",
+                alignItems: "center"
+              }}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <div>
               <label style={{ display: "block", fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>
@@ -354,7 +417,8 @@ export default function AnnouncementManagementPanel() {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            {/* Responsive Grid for Category & Expiry */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
               <div>
                 <label style={{ display: "block", fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>
                   Category
@@ -401,7 +465,8 @@ export default function AnnouncementManagementPanel() {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 12 }}>
+            {/* Responsive Grid for Action Link */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
               <div>
                 <label style={{ display: "block", fontSize: 12.5, fontWeight: 600, marginBottom: 5 }}>
                   Optional Action Link (URL)
@@ -429,7 +494,7 @@ export default function AnnouncementManagementPanel() {
               </div>
             </div>
 
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer", marginTop: 2 }}>
               <input
                 type="checkbox"
                 checked={form.isPinnedBanner}
@@ -441,39 +506,40 @@ export default function AnnouncementManagementPanel() {
             <div
               style={{
                 fontSize: 11.5,
-                color: "var(--text-secondary)",
-                background: "rgba(59, 130, 246, 0.08)",
-                border: "1px solid rgba(59, 130, 246, 0.2)",
+                color: "var(--text-secondary, #55606e)",
+                background: "rgba(20, 70, 143, 0.06)",
+                border: "1px solid rgba(20, 70, 143, 0.16)",
                 borderRadius: 8,
-                padding: "8px 12px"
+                padding: "8px 12px",
+                lineHeight: 1.45
               }}
             >
               🔒 <strong>30-Day Auto Purge:</strong> When the expiry time passes, the top banner vanishes immediately. The notice stays accessible in the student's alert bell for 30 days before being automatically hard-deleted by MongoDB to maintain your free tier.
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
-              <Button variant="secondary" onClick={() => setModalOpen(false)} type="button">
+            {/* Action Buttons Responsive */}
+            <div style={{ display: "flex", justifyContent: "flex-end", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
+              <Button variant="secondary" onClick={() => setModalOpen(false)} type="button" style={{ flex: "0 1 auto" }}>
                 Cancel
               </Button>
-              <Button variant="primary" type="submit" disabled={submitting}>
+              <Button variant="primary" type="submit" disabled={submitting} style={{ flex: "0 1 auto" }}>
                 {submitting ? "Saving..." : editingId ? "Update Announcement" : "Post Announcement"}
               </Button>
             </div>
           </form>
-        </Modal>
-      )}
+        </div>
+      </Modal>
 
       {/* Delete Confirmation Dialog */}
-      {deleteTarget && (
-        <ConfirmDialog
-          title="Delete Announcement"
-          message={`Are you sure you want to permanently delete "${deleteTarget.title}"? This cannot be undone.`}
-          confirmLabel="Delete Permanently"
-          variant="danger"
-          onConfirm={handleDelete}
-          onCancel={() => setDeleteTarget(null)}
-        />
-      )}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Announcement"
+        description={`Are you sure you want to permanently delete "${deleteTarget?.title}"? This cannot be undone.`}
+        confirmLabel="Delete Permanently"
+        danger={true}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
