@@ -188,11 +188,29 @@ const syncAuditLogIndexes = async () => {
     }
 };
 
+const syncAnnouncementIndexes = async () => {
+    try {
+        const db = mongoose.connection.db;
+        const collections = await db.listCollections({ name: "announcements" }).toArray();
+        if (collections.length === 0) return;
+
+        const collection = db.collection("announcements");
+        await collection.createIndex(
+            { hardDeleteAt: 1 },
+            { expireAfterSeconds: 0, background: true }
+        );
+        console.log("[db] Announcement 30-day TTL index verified.");
+    } catch (error) {
+        console.error("[db] Announcement index verification notice:", error.message);
+    }
+};
+
 const connectDB = async () => {
     try {
         await mongoose.connect(process.env.MONGO_URI);
         await syncUserIndexes();
         await syncAuditLogIndexes();
+        await syncAnnouncementIndexes();
 
         // Non-blocking safe backfill for existing registered students
         try {

@@ -15,6 +15,7 @@ const errorHandler = require("./middleware/errorHandler");
 const leaderboardRoutes = require("./routes/leaderboardRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const announcementRoutes = require("./routes/announcementRoutes");
 const startSchedules = require("./services/scheduler");
 
 // Fail fast, with a clear message, if a required env var is missing -
@@ -103,6 +104,7 @@ app.use("/api/leetcode", leetcodeRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/announcements", announcementRoutes);
 
 // Homepage
 app.get("/", (req, res) => {

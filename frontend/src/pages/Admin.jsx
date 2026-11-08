@@ -11,6 +11,7 @@ import { ErrorState } from "../components/EmptyState";
 import { StatCardSkeleton } from "../components/LoadingSkeleton";
 import CampusLoader from "../components/CampusLoader";
 import { generatePagination } from "../components/Leaderboard";
+import AnnouncementManagementPanel from "../components/AnnouncementManagementPanel";
 import { formatNumber, formatDateTime, formatRelativeTime, friendlyErrorMessage } from "../lib/utils";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 
@@ -762,6 +763,8 @@ export default function Admin() {
           />
         </div>
       )}
+
+      <AnnouncementManagementPanel />
 
       <AuditLogPanel />
 

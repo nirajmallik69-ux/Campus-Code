@@ -273,3 +273,25 @@ export const adminApi = {
     return request(`/admin/audit-log?${params.toString()}`);
   }
 };
+
+// ------------------------------------------------------------
+// ANNOUNCEMENTS
+// ------------------------------------------------------------
+
+export const announcementApi = {
+  getAnnouncements: () => request("/announcements"),
+
+  getAdminAnnouncements: () => request("/announcements/admin"),
+
+  createAnnouncement: (payload) =>
+    request("/announcements", { method: "POST", body: payload }),
+
+  updateAnnouncement: (id, payload) =>
+    request(`/announcements/${id}`, { method: "PUT", body: payload }),
+
+  toggleAnnouncement: (id) =>
+    request(`/announcements/${id}/toggle`, { method: "PATCH" }),
+
+  deleteAnnouncement: (id) =>
+    request(`/announcements/${id}`, { method: "DELETE" })
+};

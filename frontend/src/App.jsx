@@ -17,6 +17,8 @@ import AdminStudentDetail from "./pages/AdminStudentDetail";
 import ErrorPage404 from "./pages/ErrorPage404";
 import About from "./pages/About";
 import Terms from "./pages/Terms";
+import AnnouncementBanner from "./components/AnnouncementBanner";
+import AnnouncementBell from "./components/AnnouncementBell";
 import { TerrainErosionCarve } from "./components/ui/terrain-erosion-carve";
 import { SmoothCursor } from "./components/ui/smooth-cursor";
 
@@ -28,6 +30,7 @@ export default function App() {
       <SplashScreen />
       <NavigationSplashOverlay />
       <ScrollToTop />
+      <AnnouncementBanner />
       <Navbar />
 
       <main style={{ flex: 1, position: "relative", zIndex: 1 }}>
@@ -65,6 +68,7 @@ export default function App() {
         </Routes>
       </main>
 
+      <AnnouncementBell />
       <Footer />
     </div>
   );
