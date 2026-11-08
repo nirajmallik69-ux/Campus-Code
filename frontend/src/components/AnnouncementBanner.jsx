@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useLocation } from "react-router-dom";
 import { Megaphone, Trophy, AlertCircle, Sparkles, X, ExternalLink } from "lucide-react";
 import { announcementApi } from "../lib/api";
 import { renderMessageWithLinks } from "../utils/linkUtils";
@@ -46,34 +47,43 @@ export default function AnnouncementBanner() {
   const [banner, setBanner] = useState(null);
   const [dismissed, setDismissed] = useState(false);
   const [closing, setClosing] = useState(false);
+  const location = useLocation();
+
+  const loadBanner = useCallback(async () => {
+    try {
+      const res = await announcementApi.getAnnouncements();
+      if (!res?.banner) {
+        setBanner(null);
+        setDismissed(false);
+        return;
+      }
+
+      const bannerId = res.banner._id;
+      const isDismissed = Boolean(localStorage.getItem(`dismissed_announcement_${bannerId}`));
+      if (isDismissed) {
+        setBanner(null);
+        setDismissed(true);
+      } else {
+        setBanner(res.banner);
+        setDismissed(false);
+      }
+    } catch {
+      // Non-critical fallback
+    }
+  }, []);
 
   useEffect(() => {
-    let isMounted = true;
-    async function loadBanner() {
-      try {
-        const res = await announcementApi.getAnnouncements();
-        if (!isMounted || !res?.banner) return;
-
-        const bannerId = res.banner._id;
-        const isDismissed = localStorage.getItem(`dismissed_announcement_${bannerId}`);
-        if (!isDismissed) {
-          setBanner(res.banner);
-        }
-      } catch {
-        // Non-critical
-      }
-    }
-
     loadBanner();
 
     const handleRefresh = () => loadBanner();
     window.addEventListener("campuscode:announcements-updated", handleRefresh);
+    window.addEventListener("storage", handleRefresh);
 
     return () => {
-      isMounted = false;
       window.removeEventListener("campuscode:announcements-updated", handleRefresh);
+      window.removeEventListener("storage", handleRefresh);
     };
-  }, []);
+  }, [loadBanner, location.pathname]);
 
   if (!banner || dismissed) return null;
 
@@ -85,7 +95,9 @@ export default function AnnouncementBanner() {
     setTimeout(() => {
       localStorage.setItem(`dismissed_announcement_${banner._id}`, "true");
       setDismissed(true);
+      setBanner(null);
       setClosing(false);
+      window.dispatchEvent(new Event("campuscode:announcements-updated"));
     }, 220);
   };
 
@@ -99,11 +111,11 @@ export default function AnnouncementBanner() {
         borderBottom: `1px solid ${theme.border}`,
         color: "var(--text-primary, #16181d)",
         fontSize: "13.5px",
-        padding: "9px 20px",
+        padding: "10px 20px",
         transition: "all 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
         opacity: closing ? 0 : 1,
         transform: closing ? "translateY(-100%)" : "translateY(0)",
-        maxHeight: closing ? 0 : 120,
+        maxHeight: closing ? 0 : "400px",
         overflow: "hidden",
         boxShadow: "0 1px 4px rgba(20, 70, 143, 0.05)"
       }}

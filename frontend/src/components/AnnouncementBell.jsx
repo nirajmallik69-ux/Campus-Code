@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, X, Megaphone, Trophy, AlertCircle, Sparkles, ExternalLink, Clock, Trash2 } from "lucide-react";
+import { Bell, X, Megaphone, Trophy, AlertCircle, Sparkles, ExternalLink, Clock, Trash2, RotateCcw } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { announcementApi } from "../lib/api";
 import { formatDateTime } from "../lib/utils";
 import { renderMessageWithLinks } from "../utils/linkUtils";
@@ -14,6 +15,7 @@ const CATEGORY_MAP = {
 
 export default function AnnouncementBell() {
   const { isAdmin } = useAuth();
+  const toast = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -91,6 +93,24 @@ export default function AnnouncementBell() {
     } else {
       setIsOpen(false);
     }
+  };
+
+  const handleDeleteInline = async (item) => {
+    if (!window.confirm(`Delete announcement "${item.title}" permanently?`)) return;
+    try {
+      await announcementApi.deleteAnnouncement(item._id);
+      setAnnouncements((prev) => prev.filter((a) => a._id !== item._id));
+      toast.success("Announcement deleted successfully.");
+      window.dispatchEvent(new Event("campuscode:announcements-updated"));
+    } catch {
+      toast.error("Failed to delete announcement.");
+    }
+  };
+
+  const handleRestoreBanner = (item) => {
+    localStorage.removeItem(`dismissed_announcement_${item._id}`);
+    window.dispatchEvent(new Event("campuscode:announcements-updated"));
+    toast.success("Announcement banner restored to top of screen.");
   };
 
   const filteredAnnouncements = announcements.filter((a) => {
@@ -308,6 +328,11 @@ export default function AnnouncementBell() {
             filteredAnnouncements.map((item) => {
               const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.general;
               const CatIcon = cat.icon;
+              const isDismissedBanner =
+                item.isPinnedBanner &&
+                !item.isExpired &&
+                Boolean(localStorage.getItem(`dismissed_announcement_${item._id}`));
+
               return (
                 <article
                   key={item._id}
@@ -393,36 +418,62 @@ export default function AnnouncementBell() {
                     {renderMessageWithLinks(item.message)}
                   </div>
 
-                  {/* Optional Action Button or Expired notice */}
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 2 }}>
-                    {item.linkUrl ? (
-                      <a
-                        href={item.linkUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 5,
-                          padding: "5px 12px",
-                          borderRadius: 6,
-                          background: "var(--accent, #14468f)",
-                          color: "#ffffff",
-                          fontSize: 12,
-                          fontWeight: 600,
-                          textDecoration: "none",
-                          boxShadow: "0 1px 3px rgba(20, 70, 143, 0.2)",
-                          transition: "opacity 0.15s"
-                        }}
-                        onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.9")}
-                        onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-                      >
-                        {item.linkText || "Open Link"}
-                        <ExternalLink size={12} />
-                      </a>
-                    ) : <span />}
+                  {/* Action Bar */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      {item.linkUrl && (
+                        <a
+                          href={item.linkUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            padding: "4px 10px",
+                            borderRadius: 6,
+                            background: "var(--accent, #14468f)",
+                            color: "#ffffff",
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            textDecoration: "none",
+                            boxShadow: "0 1px 3px rgba(20, 70, 143, 0.2)",
+                            transition: "opacity 0.15s"
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.9")}
+                          onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+                        >
+                          {item.linkText || "Open Link"}
+                          <ExternalLink size={11} />
+                        </a>
+                      )}
 
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      {isDismissedBanner && (
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreBanner(item)}
+                          title="Restore banner to top of page"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            padding: "4px 8px",
+                            borderRadius: 6,
+                            background: "var(--surface-2, #f2f4f7)",
+                            border: "1px solid var(--border, #e3e6ea)",
+                            color: "var(--text-secondary, #55606e)",
+                            fontSize: 11,
+                            fontWeight: 500,
+                            cursor: "pointer"
+                          }}
+                        >
+                          <RotateCcw size={11} />
+                          Restore Banner
+                        </button>
+                      )}
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
                       {item.isExpired && (
                         <span
                           style={{
@@ -437,17 +488,9 @@ export default function AnnouncementBell() {
                       {isAdmin && (
                         <button
                           type="button"
-                          onClick={async (e) => {
+                          onClick={(e) => {
                             e.stopPropagation();
-                            if (window.confirm(`Delete announcement "${item.title}" permanently?`)) {
-                              try {
-                                await announcementApi.deleteAnnouncement(item._id);
-                                fetchAnnouncements();
-                                window.dispatchEvent(new Event("campuscode:announcements-updated"));
-                              } catch {
-                                alert("Failed to delete announcement.");
-                              }
-                            }
+                            handleDeleteInline(item);
                           }}
                           title="Delete Announcement (Admin)"
                           style={{

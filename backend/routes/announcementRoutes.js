@@ -92,10 +92,17 @@ router.post(
             return res.status(400).json({ message: "Announcement message is required." });
         }
 
-        let parsedExpiry = expiresAt ? new Date(expiresAt) : null;
-        if (!parsedExpiry || Number.isNaN(parsedExpiry.getTime())) {
-            // Default 7 days from now
-            parsedExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        if (!expiresAt) {
+            return res.status(400).json({ message: "Announcement expiry date and time is required." });
+        }
+
+        const parsedExpiry = new Date(expiresAt);
+        if (Number.isNaN(parsedExpiry.getTime())) {
+            return res.status(400).json({ message: "Invalid expiry date format." });
+        }
+
+        if (parsedExpiry.getTime() <= Date.now()) {
+            return res.status(400).json({ message: "Announcement expiry date and time must be set in the future." });
         }
 
         const hardDeleteAt = new Date(parsedExpiry.getTime() + 30 * 24 * 60 * 60 * 1000);
@@ -166,12 +173,16 @@ router.put(
         if (isPinnedBanner !== undefined) announcement.isPinnedBanner = Boolean(isPinnedBanner);
         if (isActive !== undefined) announcement.isActive = Boolean(isActive);
 
-        if (expiresAt) {
+        if (expiresAt !== undefined) {
             const parsed = new Date(expiresAt);
-            if (!Number.isNaN(parsed.getTime())) {
-                announcement.expiresAt = parsed;
-                announcement.hardDeleteAt = new Date(parsed.getTime() + 30 * 24 * 60 * 60 * 1000);
+            if (Number.isNaN(parsed.getTime())) {
+                return res.status(400).json({ message: "Invalid expiry date format." });
             }
+            if (parsed.getTime() <= Date.now()) {
+                return res.status(400).json({ message: "Announcement expiry date and time must be set in the future." });
+            }
+            announcement.expiresAt = parsed;
+            announcement.hardDeleteAt = new Date(parsed.getTime() + 30 * 24 * 60 * 60 * 1000);
         }
 
         await announcement.save();

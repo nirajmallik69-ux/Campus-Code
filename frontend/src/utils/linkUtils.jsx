@@ -37,10 +37,10 @@ export function renderMessageWithLinks(text) {
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{
-                    color: "var(--accent, #60a5fa)",
+                    color: "var(--accent, #14468f)",
                     textDecoration: "underline",
                     wordBreak: "break-all",
-                    fontWeight: 500
+                    fontWeight: 600
                   }}
                   onClick={(e) => e.stopPropagation()}
                 >

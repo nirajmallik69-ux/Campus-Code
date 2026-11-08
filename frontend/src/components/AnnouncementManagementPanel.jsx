@@ -60,7 +60,7 @@ export default function AnnouncementManagementPanel() {
       const res = await announcementApi.getAdminAnnouncements();
       setAnnouncements(res?.announcements || []);
     } catch (err) {
-      toast.show(friendlyErrorMessage(err, "Failed to load announcements."), "error");
+      toast.error(friendlyErrorMessage(err, "Failed to load announcements."));
     } finally {
       setLoading(false);
     }
@@ -86,6 +86,12 @@ export default function AnnouncementManagementPanel() {
 
   const handleOpenEdit = (item) => {
     setEditingId(item._id);
+    const existingExpiry = item.expiresAt ? new Date(item.expiresAt) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    // If the existing announcement was already expired, default the edit date to +7 days from now
+    const targetDate = existingExpiry.getTime() <= Date.now()
+      ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+      : existingExpiry;
+
     setForm({
       title: item.title,
       message: item.message,
@@ -93,19 +99,30 @@ export default function AnnouncementManagementPanel() {
       linkUrl: item.linkUrl || "",
       linkText: item.linkText || "",
       isPinnedBanner: Boolean(item.isPinnedBanner),
-      expiresAt: toDateTimeLocalString(item.expiresAt || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
+      expiresAt: toDateTimeLocalString(targetDate)
     });
     setModalOpen(true);
+  };
+
+  const setExpiryPresetDays = (days) => {
+    const future = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    setForm((prev) => ({ ...prev, expiresAt: toDateTimeLocalString(future) }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) {
-      toast.show("Please enter an announcement title.", "error");
+      toast.error("Please enter an announcement title.");
       return;
     }
     if (!form.message.trim()) {
-      toast.show("Please enter an announcement message.", "error");
+      toast.error("Please enter an announcement message.");
+      return;
+    }
+
+    const expiryMs = new Date(form.expiresAt).getTime();
+    if (Number.isNaN(expiryMs) || expiryMs <= Date.now()) {
+      toast.error("Announcement expiry date and time must be set in the future.");
       return;
     }
 
@@ -113,17 +130,17 @@ export default function AnnouncementManagementPanel() {
       setSubmitting(true);
       if (editingId) {
         await announcementApi.updateAnnouncement(editingId, form);
-        toast.show("Announcement updated successfully.", "success");
+        toast.success("Announcement updated successfully.");
       } else {
         await announcementApi.createAnnouncement(form);
-        toast.show("New announcement posted successfully.", "success");
+        toast.success("New announcement posted successfully.");
       }
 
       setModalOpen(false);
-      loadAnnouncements();
+      await loadAnnouncements();
       window.dispatchEvent(new Event("campuscode:announcements-updated"));
     } catch (err) {
-      toast.show(friendlyErrorMessage(err, "Failed to save announcement."), "error");
+      toast.error(friendlyErrorMessage(err, "Failed to save announcement."));
     } finally {
       setSubmitting(false);
     }
@@ -131,27 +148,33 @@ export default function AnnouncementManagementPanel() {
 
   const handleToggle = async (item) => {
     try {
-      await announcementApi.toggleAnnouncement(item._id);
-      toast.show(`Announcement ${item.isActive ? "deactivated" : "activated"}.`, "success");
-      loadAnnouncements();
+      const res = await announcementApi.toggleAnnouncement(item._id);
+      const nextActive = res?.isActive ?? !item.isActive;
+      toast.success(`Announcement ${nextActive ? "activated" : "deactivated"}.`);
+      setAnnouncements((prev) =>
+        prev.map((a) => (a._id === item._id ? { ...a, isActive: nextActive } : a))
+      );
       window.dispatchEvent(new Event("campuscode:announcements-updated"));
     } catch (err) {
-      toast.show(friendlyErrorMessage(err, "Failed to update announcement state."), "error");
+      toast.error(friendlyErrorMessage(err, "Failed to update announcement state."));
     }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const targetId = deleteTarget._id;
     try {
-      await announcementApi.deleteAnnouncement(deleteTarget._id);
-      toast.show("Announcement deleted permanently.", "success");
+      await announcementApi.deleteAnnouncement(targetId);
+      toast.success("Announcement deleted permanently.");
       setDeleteTarget(null);
-      loadAnnouncements();
+      setAnnouncements((prev) => prev.filter((a) => a._id !== targetId));
       window.dispatchEvent(new Event("campuscode:announcements-updated"));
     } catch (err) {
-      toast.show(friendlyErrorMessage(err, "Failed to delete announcement."), "error");
+      toast.error(friendlyErrorMessage(err, "Failed to delete announcement."));
     }
   };
+
+  const minExpiryString = toDateTimeLocalString(new Date(Date.now() + 60 * 1000)); // At least 1 minute in the future
 
   return (
     <div className="card card-padded" style={{ marginTop: 24, marginBottom: 24 }}>
@@ -356,7 +379,7 @@ export default function AnnouncementManagementPanel() {
       )}
 
       {/* ========================================================
-          CREATE / EDIT MODAL (CORRECT PROPS FOR Modal COMPONENT)
+          CREATE / EDIT MODAL
           ======================================================== */}
       <Modal
         open={modalOpen}
@@ -442,10 +465,75 @@ export default function AnnouncementManagementPanel() {
                 <input
                   className="input"
                   type="datetime-local"
+                  min={minExpiryString}
                   value={form.expiresAt}
                   onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
                   required
                 />
+                {/* Fast Presets */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 11, color: "var(--text-muted)" }}>Presets:</span>
+                  <button
+                    type="button"
+                    onClick={() => setExpiryPresetDays(3)}
+                    style={{
+                      background: "var(--surface-2, #f2f4f7)",
+                      border: "1px solid var(--border, #e3e6ea)",
+                      borderRadius: 4,
+                      padding: "2px 6px",
+                      fontSize: 11,
+                      cursor: "pointer",
+                      color: "var(--text-secondary)"
+                    }}
+                  >
+                    +3d
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpiryPresetDays(7)}
+                    style={{
+                      background: "var(--surface-2, #f2f4f7)",
+                      border: "1px solid var(--border, #e3e6ea)",
+                      borderRadius: 4,
+                      padding: "2px 6px",
+                      fontSize: 11,
+                      cursor: "pointer",
+                      color: "var(--text-secondary)"
+                    }}
+                  >
+                    +7d (Default)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpiryPresetDays(14)}
+                    style={{
+                      background: "var(--surface-2, #f2f4f7)",
+                      border: "1px solid var(--border, #e3e6ea)",
+                      borderRadius: 4,
+                      padding: "2px 6px",
+                      fontSize: 11,
+                      cursor: "pointer",
+                      color: "var(--text-secondary)"
+                    }}
+                  >
+                    +14d
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpiryPresetDays(30)}
+                    style={{
+                      background: "var(--surface-2, #f2f4f7)",
+                      border: "1px solid var(--border, #e3e6ea)",
+                      borderRadius: 4,
+                      padding: "2px 6px",
+                      fontSize: 11,
+                      cursor: "pointer",
+                      color: "var(--text-secondary)"
+                    }}
+                  >
+                    +30d
+                  </button>
+                </div>
               </div>
             </div>
 

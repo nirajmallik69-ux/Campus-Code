@@ -26,6 +26,7 @@ export function ToastProvider({ children }) {
   );
 
   const toast = {
+    show: (message, type = "info") => push(message, type),
     success: (message) => push(message, "success"),
     error: (message) => push(message, "error"),
     info: (message) => push(message, "info")
