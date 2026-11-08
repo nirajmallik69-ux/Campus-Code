@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Bell, X, Megaphone, Trophy, AlertCircle, Sparkles, ExternalLink, Clock, Trash2, RotateCcw } from "lucide-react";
+import { Bell, X, Megaphone, Trophy, AlertCircle, Sparkles, ExternalLink, Clock, Trash2, Eye } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { announcementApi } from "../lib/api";
@@ -107,10 +107,10 @@ export default function AnnouncementBell() {
     }
   };
 
-  const handleRestoreBanner = (item) => {
+  const handleOpenPopupModal = (item) => {
     localStorage.removeItem(`dismissed_announcement_${item._id}`);
-    window.dispatchEvent(new Event("campuscode:announcements-updated"));
-    toast.success("Announcement banner restored to top of screen.");
+    setIsOpen(false);
+    window.dispatchEvent(new CustomEvent("campuscode:open-announcement-popup", { detail: item }));
   };
 
   const filteredAnnouncements = announcements.filter((a) => {
@@ -328,10 +328,6 @@ export default function AnnouncementBell() {
             filteredAnnouncements.map((item) => {
               const cat = CATEGORY_MAP[item.category] || CATEGORY_MAP.general;
               const CatIcon = cat.icon;
-              const isDismissedBanner =
-                item.isPinnedBanner &&
-                !item.isExpired &&
-                Boolean(localStorage.getItem(`dismissed_announcement_${item._id}`));
 
               return (
                 <article
@@ -420,7 +416,7 @@ export default function AnnouncementBell() {
 
                   {/* Action Bar */}
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4, flexWrap: "wrap" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       {item.linkUrl && (
                         <a
                           href={item.linkUrl}
@@ -448,29 +444,27 @@ export default function AnnouncementBell() {
                         </a>
                       )}
 
-                      {isDismissedBanner && (
-                        <button
-                          type="button"
-                          onClick={() => handleRestoreBanner(item)}
-                          title="Restore banner to top of page"
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                            padding: "4px 8px",
-                            borderRadius: 6,
-                            background: "var(--surface-2, #f2f4f7)",
-                            border: "1px solid var(--border, #e3e6ea)",
-                            color: "var(--text-secondary, #55606e)",
-                            fontSize: 11,
-                            fontWeight: 500,
-                            cursor: "pointer"
-                          }}
-                        >
-                          <RotateCcw size={11} />
-                          Restore Banner
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenPopupModal(item)}
+                        title="View announcement as popup banner"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          padding: "4px 8px",
+                          borderRadius: 6,
+                          background: "var(--surface-2, #f2f4f7)",
+                          border: "1px solid var(--border, #e3e6ea)",
+                          color: "var(--text-secondary, #55606e)",
+                          fontSize: 11,
+                          fontWeight: 550,
+                          cursor: "pointer"
+                        }}
+                      >
+                        <Eye size={11} />
+                        View Banner
+                      </button>
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>

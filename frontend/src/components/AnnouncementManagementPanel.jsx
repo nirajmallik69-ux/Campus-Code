@@ -87,7 +87,6 @@ export default function AnnouncementManagementPanel() {
   const handleOpenEdit = (item) => {
     setEditingId(item._id);
     const existingExpiry = item.expiresAt ? new Date(item.expiresAt) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-    // If the existing announcement was already expired, default the edit date to +7 days from now
     const targetDate = existingExpiry.getTime() <= Date.now()
       ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
       : existingExpiry;
@@ -174,7 +173,7 @@ export default function AnnouncementManagementPanel() {
     }
   };
 
-  const minExpiryString = toDateTimeLocalString(new Date(Date.now() + 60 * 1000)); // At least 1 minute in the future
+  const minExpiryString = toDateTimeLocalString(new Date(Date.now() + 60 * 1000));
 
   return (
     <div className="card card-padded" style={{ marginTop: 24, marginBottom: 24 }}>
@@ -200,7 +199,7 @@ export default function AnnouncementManagementPanel() {
             )}
           </strong>
           <p className="text-secondary" style={{ fontSize: 12.5, margin: "4px 0 0 0", lineHeight: 1.45 }}>
-            Broadcast contest alerts, deadlines, and news. Pinned notices show as a top banner and stay accessible in the floating alert bell for 30 days.
+            Broadcast contest alerts, deadlines, and news. Pinned notices display as a popup banner and stay accessible in the floating alert bell for 30 days.
           </p>
         </div>
 
@@ -239,7 +238,7 @@ export default function AnnouncementManagementPanel() {
               <tr>
                 <th style={{ textAlign: "left", width: "110px" }}>Category</th>
                 <th style={{ textAlign: "left" }}>Title &amp; Message</th>
-                <th style={{ textAlign: "left", width: "110px" }}>Banner</th>
+                <th style={{ textAlign: "left", width: "120px" }}>Popup Banner</th>
                 <th style={{ textAlign: "left", width: "170px" }}>Expiry / Purge</th>
                 <th style={{ textAlign: "right", width: "130px" }}>Actions</th>
               </tr>
@@ -309,7 +308,7 @@ export default function AnnouncementManagementPanel() {
                     <td>
                       {item.isPinnedBanner ? (
                         <span style={{ color: "#047857", fontSize: 12, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <CheckCircle2 size={13} /> Active Top
+                          <CheckCircle2 size={13} /> Active Popup
                         </span>
                       ) : (
                         <span style={{ color: "var(--text-muted)", fontSize: 12 }}>Bell only</span>
@@ -588,7 +587,7 @@ export default function AnnouncementManagementPanel() {
                 checked={form.isPinnedBanner}
                 onChange={(e) => setForm({ ...form, isPinnedBanner: e.target.checked })}
               />
-              Show as prominent dismissible banner at top of the screen
+              Show as dismissible popup banner on page load
             </label>
 
             <div
@@ -602,7 +601,7 @@ export default function AnnouncementManagementPanel() {
                 lineHeight: 1.45
               }}
             >
-              <strong>30-Day Auto Purge:</strong> When the expiry time passes, the top banner vanishes immediately. The notice stays accessible in the student's alert bell for 30 days before being automatically hard-deleted by MongoDB to maintain your free tier.
+              <strong>30-Day Auto Purge:</strong> When the expiry time passes, the popup banner stops appearing automatically. The notice stays accessible in the student's alert bell for 30 days before being automatically hard-deleted by MongoDB to maintain your free tier.
             </div>
 
             {/* Action Buttons Responsive */}

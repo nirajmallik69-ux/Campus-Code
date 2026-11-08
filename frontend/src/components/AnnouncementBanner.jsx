@@ -1,51 +1,64 @@
 import { useState, useEffect, useCallback } from "react";
 import { useLocation } from "react-router-dom";
-import { Megaphone, Trophy, AlertCircle, Sparkles, X, ExternalLink } from "lucide-react";
+import { Megaphone, Trophy, AlertCircle, Sparkles, X, ExternalLink, Clock } from "lucide-react";
 import { announcementApi } from "../lib/api";
+import { formatDateTime } from "../lib/utils";
 import { renderMessageWithLinks } from "../utils/linkUtils";
 
 const CATEGORY_THEMES = {
   contest: {
     icon: Trophy,
-    bg: "linear-gradient(90deg, rgba(224, 140, 31, 0.09) 0%, rgba(20, 70, 143, 0.05) 100%)",
-    border: "rgba(224, 140, 31, 0.35)",
-    badgeBg: "rgba(224, 140, 31, 0.15)",
-    badgeColor: "#a35200",
+    bannerBadge: "Contest Alert",
+    color: "#a35200",
+    headerBg: "linear-gradient(135deg, rgba(224, 140, 31, 0.16) 0%, rgba(20, 70, 143, 0.08) 100%)",
+    iconBg: "rgba(224, 140, 31, 0.20)",
     btnBg: "#c4740f",
-    label: "Contest"
+    btnHover: "#a35200",
+    badgeBg: "rgba(224, 140, 31, 0.14)",
+    badgeColor: "#8a4500",
+    borderColor: "rgba(224, 140, 31, 0.3)"
   },
   important: {
     icon: AlertCircle,
-    bg: "linear-gradient(90deg, rgba(193, 39, 45, 0.08) 0%, rgba(247, 248, 250, 0.95) 100%)",
-    border: "rgba(193, 39, 45, 0.3)",
+    bannerBadge: "Important Notice",
+    color: "#9e1f24",
+    headerBg: "linear-gradient(135deg, rgba(193, 39, 45, 0.14) 0%, rgba(20, 70, 143, 0.06) 100%)",
+    iconBg: "rgba(193, 39, 45, 0.18)",
+    btnBg: "#c1272d",
+    btnHover: "#9e1f24",
     badgeBg: "rgba(193, 39, 45, 0.12)",
     badgeColor: "#9e1f24",
-    btnBg: "#c1272d",
-    label: "Important"
+    borderColor: "rgba(193, 39, 45, 0.3)"
   },
   celebration: {
     icon: Sparkles,
-    bg: "linear-gradient(90deg, rgba(16, 185, 129, 0.09) 0%, rgba(20, 70, 143, 0.04) 100%)",
-    border: "rgba(16, 185, 129, 0.35)",
-    badgeBg: "rgba(16, 185, 129, 0.15)",
-    badgeColor: "#047857",
+    bannerBadge: "Special Announcement",
+    color: "#047857",
+    headerBg: "linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(20, 70, 143, 0.06) 100%)",
+    iconBg: "rgba(16, 185, 129, 0.20)",
     btnBg: "#059669",
-    label: "Celebration"
+    btnHover: "#047857",
+    badgeBg: "rgba(16, 185, 129, 0.14)",
+    badgeColor: "#047857",
+    borderColor: "rgba(16, 185, 129, 0.3)"
   },
   general: {
     icon: Megaphone,
-    bg: "linear-gradient(90deg, rgba(20, 70, 143, 0.08) 0%, rgba(247, 248, 250, 0.95) 100%)",
-    border: "rgba(20, 70, 143, 0.25)",
+    bannerBadge: "Campus Broadcast",
+    color: "var(--accent, #14468f)",
+    headerBg: "linear-gradient(135deg, rgba(20, 70, 143, 0.12) 0%, rgba(247, 248, 250, 0.95) 100%)",
+    iconBg: "rgba(20, 70, 143, 0.16)",
+    btnBg: "var(--accent, #14468f)",
+    btnHover: "#0e346d",
     badgeBg: "rgba(20, 70, 143, 0.12)",
     badgeColor: "var(--accent, #14468f)",
-    btnBg: "var(--accent, #14468f)",
-    label: "Announcement"
+    borderColor: "rgba(20, 70, 143, 0.25)"
   }
 };
 
 export default function AnnouncementBanner() {
   const [banner, setBanner] = useState(null);
-  const [dismissed, setDismissed] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const location = useLocation();
 
@@ -54,7 +67,7 @@ export default function AnnouncementBanner() {
       const res = await announcementApi.getAnnouncements();
       if (!res?.banner) {
         setBanner(null);
-        setDismissed(false);
+        setIsOpen(false);
         return;
       }
 
@@ -62,13 +75,13 @@ export default function AnnouncementBanner() {
       const isDismissed = Boolean(localStorage.getItem(`dismissed_announcement_${bannerId}`));
       if (isDismissed) {
         setBanner(null);
-        setDismissed(true);
+        setIsOpen(false);
       } else {
         setBanner(res.banner);
-        setDismissed(false);
+        setIsOpen(true);
       }
     } catch {
-      // Non-critical fallback
+      // Non-critical
     }
   }, []);
 
@@ -76,16 +89,41 @@ export default function AnnouncementBanner() {
     loadBanner();
 
     const handleRefresh = () => loadBanner();
+    const handleExplicitOpen = (e) => {
+      if (e.detail) {
+        setBanner(e.detail);
+        setIsOpen(true);
+        setClosing(false);
+      }
+    };
+
     window.addEventListener("campuscode:announcements-updated", handleRefresh);
+    window.addEventListener("campuscode:open-announcement-popup", handleExplicitOpen);
     window.addEventListener("storage", handleRefresh);
 
     return () => {
       window.removeEventListener("campuscode:announcements-updated", handleRefresh);
+      window.removeEventListener("campuscode:open-announcement-popup", handleExplicitOpen);
       window.removeEventListener("storage", handleRefresh);
     };
   }, [loadBanner, location.pathname]);
 
-  if (!banner || dismissed) return null;
+  // Handle escape key
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === "Escape" && isOpen) {
+        handleDismiss();
+      }
+    }
+    if (isOpen) {
+      document.addEventListener("keydown", handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  if (!banner || !isOpen) return null;
 
   const theme = CATEGORY_THEMES[banner.category] || CATEGORY_THEMES.general;
   const Icon = theme.icon;
@@ -94,140 +132,244 @@ export default function AnnouncementBanner() {
     setClosing(true);
     setTimeout(() => {
       localStorage.setItem(`dismissed_announcement_${banner._id}`, "true");
-      setDismissed(true);
-      setBanner(null);
+      setIsOpen(false);
       setClosing(false);
       window.dispatchEvent(new Event("campuscode:announcements-updated"));
-    }, 220);
+    }, 200);
   };
 
   return (
-    <aside
-      aria-label="Campus announcement"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="banner-popup-title"
       style={{
-        position: "relative",
-        zIndex: 101,
-        background: theme.bg,
-        borderBottom: `1px solid ${theme.border}`,
-        color: "var(--text-primary, #16181d)",
-        fontSize: "13.5px",
-        padding: "10px 20px",
-        transition: "all 0.22s cubic-bezier(0.16, 1, 0.3, 1)",
+        position: "fixed",
+        inset: 0,
+        zIndex: 10000,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        background: "rgba(16, 20, 28, 0.48)",
+        backdropFilter: "blur(6px)",
+        WebkitBackdropFilter: "blur(6px)",
         opacity: closing ? 0 : 1,
-        transform: closing ? "translateY(-100%)" : "translateY(0)",
-        maxHeight: closing ? 0 : "400px",
-        overflow: "hidden",
-        boxShadow: "0 1px 4px rgba(20, 70, 143, 0.05)"
+        transition: "opacity 0.2s ease"
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleDismiss();
       }}
     >
       <div
-        className="container"
         style={{
+          width: "100%",
+          maxWidth: "520px",
+          maxHeight: "min(640px, calc(100vh - 40px))",
           display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 14,
-          padding: 0,
-          maxWidth: "var(--container-width, 1200px)",
-          margin: "0 auto"
+          flexDirection: "column",
+          background: "#ffffff",
+          borderRadius: 20,
+          border: `1px solid ${theme.borderColor}`,
+          boxShadow: "0 24px 60px rgba(20, 70, 143, 0.20), 0 4px 16px rgba(0, 0, 0, 0.08)",
+          overflow: "hidden",
+          transform: closing ? "scale(0.92) translateY(12px)" : "scale(1) translateY(0)",
+          transition: "transform 0.22s cubic-bezier(0.16, 1, 0.3, 1)"
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0, flexWrap: "wrap" }}>
-          {/* Category Pill */}
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-              padding: "2px 9px",
-              borderRadius: "999px",
-              background: theme.badgeBg,
-              color: theme.badgeColor,
-              fontSize: "11px",
-              fontWeight: 700,
-              textTransform: "uppercase",
-              letterSpacing: "0.4px",
-              flexShrink: 0
-            }}
-          >
-            <Icon size={12} />
-            {theme.label}
-          </span>
-
-          {/* Title */}
-          <strong style={{ fontWeight: 650, color: "var(--text-primary, #16181d)" }}>
-            {banner.title}
-          </strong>
-
-          {/* Divider */}
-          <span style={{ color: "var(--border-strong, #cdd3da)" }}>•</span>
-
-          {/* Message with autolinks */}
-          <span style={{ color: "var(--text-secondary, #55606e)", wordBreak: "break-word" }}>
-            {renderMessageWithLinks(banner.message)}
-          </span>
-
-          {/* Action Button */}
-          {banner.linkUrl && (
-            <a
-              href={banner.linkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "3px 12px",
-                borderRadius: 6,
-                background: theme.btnBg,
-                color: "#ffffff",
-                fontSize: "11.5px",
-                fontWeight: 600,
-                textDecoration: "none",
-                marginLeft: 4,
-                flexShrink: 0,
-                boxShadow: "0 1px 3px rgba(0,0,0,0.12)",
-                transition: "opacity 0.15s ease"
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.9")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
-            >
-              {banner.linkText || "Open Link"}
-              <ExternalLink size={11} />
-            </a>
-          )}
-        </div>
-
-        {/* Dismiss Button */}
-        <button
-          onClick={handleDismiss}
-          title="Dismiss banner (you can re-read anytime from the bottom-right bell)"
-          aria-label="Dismiss banner"
+        {/* Banner Popup Header */}
+        <div
           style={{
-            background: "transparent",
-            border: "none",
-            color: "var(--text-muted, #8892a0)",
-            cursor: "pointer",
-            padding: 5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: 6,
-            flexShrink: 0,
-            transition: "all 0.15s ease"
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = "var(--text-primary, #16181d)";
-            e.currentTarget.style.background = "rgba(0, 0, 0, 0.05)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = "var(--text-muted, #8892a0)";
-            e.currentTarget.style.background = "transparent";
+            position: "relative",
+            padding: "20px 24px 16px",
+            background: theme.headerBg,
+            borderBottom: "1px solid var(--border, #e3e6ea)"
           }}
         >
-          <X size={16} />
-        </button>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: theme.iconBg,
+                  color: theme.color,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.06)"
+                }}
+              >
+                <Icon size={20} />
+              </div>
+              <div>
+                <span
+                  style={{
+                    display: "inline-block",
+                    padding: "2px 9px",
+                    borderRadius: 999,
+                    background: theme.badgeBg,
+                    color: theme.badgeColor,
+                    fontSize: "11px",
+                    fontWeight: 750,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px"
+                  }}
+                >
+                  {theme.bannerBadge}
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 3, fontSize: "11.5px", color: "var(--text-muted, #8892a0)" }}>
+                  <Clock size={11} />
+                  <span>Valid until {formatDateTime(banner.expiresAt)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Close Button */}
+            <button
+              onClick={handleDismiss}
+              aria-label="Dismiss banner"
+              title="Dismiss banner"
+              style={{
+                background: "rgba(255, 255, 255, 0.8)",
+                border: "1px solid var(--border, #e3e6ea)",
+                color: "var(--text-muted, #8892a0)",
+                cursor: "pointer",
+                padding: "6px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.15s ease",
+                flexShrink: 0
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = "var(--text-primary, #16181d)";
+                e.currentTarget.style.background = "#ffffff";
+                e.currentTarget.style.borderColor = "var(--border-strong, #cdd3da)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = "var(--text-muted, #8892a0)";
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.8)";
+                e.currentTarget.style.borderColor = "var(--border, #e3e6ea)";
+              }}
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Banner Popup Body */}
+        <div
+          style={{
+            padding: "22px 24px",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 12
+          }}
+        >
+          <h2
+            id="banner-popup-title"
+            style={{
+              margin: 0,
+              fontSize: "18px",
+              fontWeight: 700,
+              color: "var(--text-primary, #16181d)",
+              lineHeight: 1.35
+            }}
+          >
+            {banner.title}
+          </h2>
+
+          <div
+            style={{
+              fontSize: "13.5px",
+              color: "var(--text-secondary, #55606e)",
+              lineHeight: 1.6,
+              wordBreak: "break-word"
+            }}
+          >
+            {renderMessageWithLinks(banner.message)}
+          </div>
+        </div>
+
+        {/* Banner Popup Footer */}
+        <div
+          style={{
+            padding: "14px 24px 18px",
+            borderTop: "1px solid var(--border, #e3e6ea)",
+            background: "var(--bg-elevated, #f7f8fa)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 10
+          }}
+        >
+          <span style={{ fontSize: "11px", color: "var(--text-muted, #8892a0)" }}>
+            Archived in the bottom-right bell for 30 days
+          </span>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
+            <button
+              onClick={handleDismiss}
+              type="button"
+              style={{
+                padding: "8px 16px",
+                borderRadius: 8,
+                background: "transparent",
+                border: "1px solid var(--border-strong, #cdd3da)",
+                color: "var(--text-secondary, #55606e)",
+                fontSize: "12.5px",
+                fontWeight: 600,
+                cursor: "pointer",
+                transition: "background 0.15s, color 0.15s"
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "#ffffff";
+                e.currentTarget.style.color = "var(--text-primary, #16181d)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "transparent";
+                e.currentTarget.style.color = "var(--text-secondary, #55606e)";
+              }}
+            >
+              Dismiss
+            </button>
+
+            {banner.linkUrl && (
+              <a
+                href={banner.linkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleDismiss}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 18px",
+                  borderRadius: 8,
+                  background: theme.btnBg,
+                  color: "#ffffff",
+                  fontSize: "12.5px",
+                  fontWeight: 600,
+                  textDecoration: "none",
+                  boxShadow: "0 2px 8px rgba(20, 70, 143, 0.25)",
+                  transition: "background 0.15s"
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = theme.btnHover)}
+                onMouseLeave={(e) => (e.currentTarget.style.background = theme.btnBg)}
+              >
+                <span>{banner.linkText || "View Details"}</span>
+                <ExternalLink size={13} />
+              </a>
+            )}
+          </div>
+        </div>
       </div>
-    </aside>
+    </div>
   );
 }
