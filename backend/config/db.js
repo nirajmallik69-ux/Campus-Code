@@ -8,13 +8,13 @@ const syncUserIndexes = async () => {
 
         const usersCollection = db.collection("users");
 
-        // 1. Remove literal nulls for optional unique fields so MongoDB never treats null as a duplicate key
-        await usersCollection.updateMany({ sicId: null }, { $unset: { sicId: "" } });
-        await usersCollection.updateMany({ leetcodeUsername: null }, { $unset: { leetcodeUsername: "" } });
-        await usersCollection.updateMany({ codeforcesUsername: null }, { $unset: { codeforcesUsername: "" } });
-        await usersCollection.updateMany({ hackerrankUsername: null }, { $unset: { hackerrankUsername: "" } });
-        await usersCollection.updateMany({ codechefUsername: null }, { $unset: { codechefUsername: "" } });
-        await usersCollection.updateMany({ geeksforgeeksUsername: null }, { $unset: { geeksforgeeksUsername: "" } });
+        // 1. Remove literal nulls and empty strings for optional unique fields so MongoDB never treats null/"" as a duplicate key
+        await usersCollection.updateMany({ sicId: { $in: [null, ""] } }, { $unset: { sicId: "" } });
+        await usersCollection.updateMany({ leetcodeUsername: { $in: [null, ""] } }, { $unset: { leetcodeUsername: "" } });
+        await usersCollection.updateMany({ codeforcesUsername: { $in: [null, ""] } }, { $unset: { codeforcesUsername: "" } });
+        await usersCollection.updateMany({ hackerrankUsername: { $in: [null, ""] } }, { $unset: { hackerrankUsername: "" } });
+        await usersCollection.updateMany({ codechefUsername: { $in: [null, ""] } }, { $unset: { codechefUsername: "" } });
+        await usersCollection.updateMany({ geeksforgeeksUsername: { $in: [null, ""] } }, { $unset: { geeksforgeeksUsername: "" } });
 
         // 2. Inspect existing indexes
         const existingIndexes = await usersCollection.indexes();

@@ -202,7 +202,8 @@ userSchema.index({ role: 1, totalPoints: -1 });
 userSchema.index({ year: 1, yearRank: 1 });
 userSchema.index({ role: 1, campusRank: 1 });
 
-// Ensure coding handles are always stripped of '@' symbols and whitespace before persisting
+// Ensure coding handles are always stripped of '@' symbols and whitespace before persisting,
+// and never stored as empty strings or literal nulls which would collide in unique indexes.
 userSchema.pre("save", function () {
     const sanitizeHandle = (val) => {
         if (!val || typeof val !== "string") return undefined;
@@ -210,11 +211,25 @@ userSchema.pre("save", function () {
         return cleaned.length > 0 ? cleaned : undefined;
     };
 
-    if (this.leetcodeUsername) this.leetcodeUsername = sanitizeHandle(this.leetcodeUsername);
-    if (this.codeforcesUsername) this.codeforcesUsername = sanitizeHandle(this.codeforcesUsername);
-    if (this.hackerrankUsername) this.hackerrankUsername = sanitizeHandle(this.hackerrankUsername);
-    if (this.codechefUsername) this.codechefUsername = sanitizeHandle(this.codechefUsername);
-    if (this.geeksforgeeksUsername) this.geeksforgeeksUsername = sanitizeHandle(this.geeksforgeeksUsername);
+    const lc = sanitizeHandle(this.leetcodeUsername);
+    if (lc) { this.leetcodeUsername = lc; } else { this.set("leetcodeUsername", undefined); }
+
+    const cf = sanitizeHandle(this.codeforcesUsername);
+    if (cf) { this.codeforcesUsername = cf; } else { this.set("codeforcesUsername", undefined); }
+
+    const hr = sanitizeHandle(this.hackerrankUsername);
+    if (hr) { this.hackerrankUsername = hr; } else { this.set("hackerrankUsername", undefined); }
+
+    const cc = sanitizeHandle(this.codechefUsername);
+    if (cc) { this.codechefUsername = cc; } else { this.set("codechefUsername", undefined); }
+
+    const gfg = sanitizeHandle(this.geeksforgeeksUsername);
+    if (gfg) { this.geeksforgeeksUsername = gfg; } else { this.set("geeksforgeeksUsername", undefined); }
+
+    if (this.sicId !== undefined) {
+        const cleanSic = (this.sicId || "").toString().replace(/[@\s]/g, "").trim().toUpperCase();
+        if (cleanSic) { this.sicId = cleanSic; } else { this.set("sicId", undefined); }
+    }
 });
 
 const User = mongoose.model("User", userSchema);

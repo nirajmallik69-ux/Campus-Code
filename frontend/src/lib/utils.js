@@ -96,10 +96,20 @@ export function isValidSiliconEmail(email) {
 // "AxiosError 500" should never reach the user.
 export function friendlyErrorMessage(error, fallback = "Something went wrong. Please try again.") {
   if (!error) return fallback;
+  const apiMessage = error.data?.message || error.response?.data?.message;
+  if (apiMessage && typeof apiMessage === "string") {
+    if (apiMessage === "Internal server error.") {
+      return fallback;
+    }
+    return apiMessage;
+  }
   if (error.message === "Failed to fetch") {
     return "Unable to connect to Campus Code.";
   }
-  return error.message || fallback;
+  if (error.message && error.message !== "Internal server error.") {
+    return error.message;
+  }
+  return fallback;
 }
 
 export const MAX_PROFILE_PICTURE_BYTES = 500 * 1024;

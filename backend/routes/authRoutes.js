@@ -26,6 +26,7 @@ const {
 const { validateHackerRankUser } = require("../services/hackerrankService");
 const { refreshAllCampusRanks } = require("../services/rankService");
 const { calculateAcademicYearFromSic } = require("../services/yearProgressionService");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 const escapeRegex = (s) => (s ? String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "");
 
@@ -559,82 +560,86 @@ router.post(
             });
         }
 
-        // Check duplicate LeetCode username if provided
-        if (leetcodeUsername) {
+        // Sanitize and validate all provided platform handles
+        const cleanLc = leetcodeUsername ? extractCleanHandle(leetcodeUsername) : undefined;
+        const cleanCf = codeforcesUsername ? extractCleanHandle(codeforcesUsername) : undefined;
+        const cleanHr = hackerrankUsername ? extractCleanHandle(hackerrankUsername) : undefined;
+        const cleanCc = codechefUsername ? extractCleanHandle(codechefUsername) : undefined;
+        const cleanGfg = geeksforgeeksUsername ? extractCleanHandle(geeksforgeeksUsername) : undefined;
+
+        // Check LeetCode username format & duplicates
+        if (cleanLc) {
+            if (!/^[a-zA-Z0-9_.-]+$/.test(cleanLc)) {
+                return res.status(400).json({ message: `LeetCode username "${cleanLc}" has an invalid handle format.` });
+            }
             const existingLeetcode = await User.findOne({
-                leetcodeUsername: new RegExp("^" + escapeRegex(leetcodeUsername) + "$", "i"),
+                leetcodeUsername: new RegExp("^" + escapeRegex(cleanLc) + "$", "i"),
                 _id: { $ne: user._id }
             });
-
             if (existingLeetcode) {
-                return res.status(409).json({
-                    message: "LeetCode username is already registered."
-                });
+                return res.status(409).json({ message: "LeetCode username is already registered." });
             }
         }
 
-        // Check duplicate Codeforces username if provided
-        if (codeforcesUsername) {
+        // Check Codeforces username format & duplicates
+        if (cleanCf) {
+            if (!/^[a-zA-Z0-9_.-]+$/.test(cleanCf)) {
+                return res.status(400).json({ message: `Codeforces username "${cleanCf}" has an invalid handle format.` });
+            }
             const existingCf = await User.findOne({
-                codeforcesUsername: new RegExp("^" + escapeRegex(codeforcesUsername) + "$", "i"),
+                codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
                 _id: { $ne: user._id }
             });
-
             if (existingCf) {
-                return res.status(409).json({
-                    message: "Codeforces username is already registered."
-                });
+                return res.status(409).json({ message: "Codeforces username is already registered." });
             }
         }
 
         // Check and validate HackerRank username if provided
-        if (hackerrankUsername) {
-            const cleanHr = extractCleanHandle(hackerrankUsername);
-            if (cleanHr) {
-                if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
-                    return res.status(400).json({ message: `HackerRank username "${cleanHr}" has an invalid handle format.` });
-                }
-                const existingHr = await User.findOne({
-                    hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
-                    _id: { $ne: user._id }
+        if (cleanHr) {
+            if (!/^[a-zA-Z0-9_-]+$/.test(cleanHr)) {
+                return res.status(400).json({ message: `HackerRank username "${cleanHr}" has an invalid handle format.` });
+            }
+            const existingHr = await User.findOne({
+                hackerrankUsername: new RegExp("^" + escapeRegex(cleanHr) + "$", "i"),
+                _id: { $ne: user._id }
+            });
+            if (existingHr) {
+                return res.status(409).json({ message: "HackerRank username is already registered." });
+            }
+            const isValid = await validateHackerRankUser(cleanHr);
+            if (!isValid) {
+                return res.status(400).json({
+                    message: `HackerRank user "${cleanHr}" was not found on HackerRank. Please enter a valid profile username.`
                 });
-                if (existingHr) {
-                    return res.status(409).json({ message: "HackerRank username is already registered." });
-                }
-                const isValid = await validateHackerRankUser(cleanHr);
-                if (!isValid) {
-                    return res.status(400).json({
-                        message: `HackerRank user "${cleanHr}" was not found on HackerRank. Please enter a valid profile username.`
-                    });
-                }
             }
         }
 
-        // Check duplicate CodeChef username if provided
-        if (codechefUsername) {
+        // Check CodeChef username format & duplicates
+        if (cleanCc) {
+            if (!/^[a-zA-Z0-9_]+$/.test(cleanCc)) {
+                return res.status(400).json({ message: `CodeChef username "${cleanCc}" has an invalid handle format.` });
+            }
             const existingCc = await User.findOne({
-                codechefUsername: new RegExp("^" + escapeRegex(codechefUsername) + "$", "i"),
+                codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
                 _id: { $ne: user._id }
             });
-
             if (existingCc) {
-                return res.status(409).json({
-                    message: "CodeChef username is already registered."
-                });
+                return res.status(409).json({ message: "CodeChef username is already registered." });
             }
         }
 
-        // Check duplicate GeeksforGeeks username if provided
-        if (geeksforgeeksUsername) {
+        // Check GeeksforGeeks username format & duplicates
+        if (cleanGfg) {
+            if (!/^[a-zA-Z0-9_.-]+$/.test(cleanGfg)) {
+                return res.status(400).json({ message: `GeeksforGeeks username "${cleanGfg}" has an invalid handle format.` });
+            }
             const existingGfg = await User.findOne({
-                geeksforgeeksUsername: new RegExp("^" + escapeRegex(geeksforgeeksUsername) + "$", "i"),
+                geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
                 _id: { $ne: user._id }
             });
-
             if (existingGfg) {
-                return res.status(409).json({
-                    message: "GeeksforGeeks username is already registered."
-                });
+                return res.status(409).json({ message: "GeeksforGeeks username is already registered." });
             }
         }
 
@@ -664,13 +669,31 @@ router.post(
         user.termsAcceptedAt = new Date();
         user.yearUpdatedAt = new Date();
         user.whatsappNumber = whatsappNumber;
-        if (leetcodeUsername) user.leetcodeUsername = leetcodeUsername;
-        if (codeforcesUsername) user.codeforcesUsername = codeforcesUsername;
-        if (hackerrankUsername) user.hackerrankUsername = hackerrankUsername;
-        if (codechefUsername) user.codechefUsername = codechefUsername;
-        if (geeksforgeeksUsername) user.geeksforgeeksUsername = geeksforgeeksUsername;
+        user.leetcodeUsername = cleanLc || undefined;
+        user.codeforcesUsername = cleanCf || undefined;
+        user.hackerrankUsername = cleanHr || undefined;
+        user.codechefUsername = cleanCc || undefined;
+        user.geeksforgeeksUsername = cleanGfg || undefined;
 
-        await user.save();
+        try {
+            await user.save();
+        } catch (saveErr) {
+            if (saveErr.code === 11000 || (saveErr.name === "MongoServerError" && saveErr.code === 11000)) {
+                const field = Object.keys(saveErr.keyValue || {})[0] || "field";
+                const platformLabels = {
+                    hackerrankUsername: "HackerRank username",
+                    leetcodeUsername: "LeetCode username",
+                    codeforcesUsername: "Codeforces username",
+                    codechefUsername: "CodeChef username",
+                    geeksforgeeksUsername: "GeeksforGeeks username",
+                    sicId: "SIC ID",
+                    email: "Email"
+                };
+                const label = platformLabels[field] || field;
+                return res.status(409).json({ message: `${label} is already registered by another account.` });
+            }
+            throw saveErr;
+        }
 
         // Initialize and sync stats documents across platforms asynchronously in background
         syncStudentAllPlatforms(user._id, {
@@ -805,28 +828,40 @@ router.patch(
 
         // If LeetCode username wasn't set yet, allow initial link
         if (!user.leetcodeUsername && leetcodeUsername) {
-            const existingLc = await User.findOne({
-                leetcodeUsername: new RegExp("^" + escapeRegex(leetcodeUsername) + "$", "i"),
-                _id: { $ne: user._id }
-            });
-            if (existingLc) {
-                return res.status(409).json({ message: "LeetCode username is already registered." });
+            const cleanLc = extractCleanHandle(leetcodeUsername);
+            if (cleanLc) {
+                if (!/^[a-zA-Z0-9_.-]+$/.test(cleanLc)) {
+                    return res.status(400).json({ message: `LeetCode username "${cleanLc}" has an invalid handle format.` });
+                }
+                const existingLc = await User.findOne({
+                    leetcodeUsername: new RegExp("^" + escapeRegex(cleanLc) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existingLc) {
+                    return res.status(409).json({ message: "LeetCode username is already registered." });
+                }
+                user.leetcodeUsername = cleanLc;
+                handlesChanged = true;
             }
-            user.leetcodeUsername = leetcodeUsername;
-            handlesChanged = true;
         }
 
         // If Codeforces username wasn't set yet, allow initial link
         if (!user.codeforcesUsername && codeforcesUsername) {
-            const existingCf = await User.findOne({
-                codeforcesUsername: new RegExp("^" + escapeRegex(codeforcesUsername) + "$", "i"),
-                _id: { $ne: user._id }
-            });
-            if (existingCf) {
-                return res.status(409).json({ message: "Codeforces username is already registered." });
+            const cleanCf = extractCleanHandle(codeforcesUsername);
+            if (cleanCf) {
+                if (!/^[a-zA-Z0-9_.-]+$/.test(cleanCf)) {
+                    return res.status(400).json({ message: `Codeforces username "${cleanCf}" has an invalid handle format.` });
+                }
+                const existingCf = await User.findOne({
+                    codeforcesUsername: new RegExp("^" + escapeRegex(cleanCf) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existingCf) {
+                    return res.status(409).json({ message: "Codeforces username is already registered." });
+                }
+                user.codeforcesUsername = cleanCf;
+                handlesChanged = true;
             }
-            user.codeforcesUsername = codeforcesUsername;
-            handlesChanged = true;
         }
 
         // If HackerRank username wasn't set yet, allow initial link
@@ -856,31 +891,61 @@ router.patch(
 
         // If CodeChef username wasn't set yet, allow initial link
         if (!user.codechefUsername && codechefUsername) {
-            const existingCc = await User.findOne({
-                codechefUsername: new RegExp("^" + escapeRegex(codechefUsername) + "$", "i"),
-                _id: { $ne: user._id }
-            });
-            if (existingCc) {
-                return res.status(409).json({ message: "CodeChef username is already registered." });
+            const cleanCc = extractCleanHandle(codechefUsername);
+            if (cleanCc) {
+                if (!/^[a-zA-Z0-9_]+$/.test(cleanCc)) {
+                    return res.status(400).json({ message: `CodeChef username "${cleanCc}" has an invalid handle format.` });
+                }
+                const existingCc = await User.findOne({
+                    codechefUsername: new RegExp("^" + escapeRegex(cleanCc) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existingCc) {
+                    return res.status(409).json({ message: "CodeChef username is already registered." });
+                }
+                user.codechefUsername = cleanCc;
+                handlesChanged = true;
             }
-            user.codechefUsername = codechefUsername;
-            handlesChanged = true;
         }
 
         // If GeeksforGeeks username wasn't set yet, allow initial link
         if (!user.geeksforgeeksUsername && geeksforgeeksUsername) {
-            const existingGfg = await User.findOne({
-                geeksforgeeksUsername: new RegExp("^" + escapeRegex(geeksforgeeksUsername) + "$", "i"),
-                _id: { $ne: user._id }
-            });
-            if (existingGfg) {
-                return res.status(409).json({ message: "GeeksforGeeks username is already registered." });
+            const cleanGfg = extractCleanHandle(geeksforgeeksUsername);
+            if (cleanGfg) {
+                if (!/^[a-zA-Z0-9_.-]+$/.test(cleanGfg)) {
+                    return res.status(400).json({ message: `GeeksforGeeks username "${cleanGfg}" has an invalid handle format.` });
+                }
+                const existingGfg = await User.findOne({
+                    geeksforgeeksUsername: new RegExp("^" + escapeRegex(cleanGfg) + "$", "i"),
+                    _id: { $ne: user._id }
+                });
+                if (existingGfg) {
+                    return res.status(409).json({ message: "GeeksforGeeks username is already registered." });
+                }
+                user.geeksforgeeksUsername = cleanGfg;
+                handlesChanged = true;
             }
-            user.geeksforgeeksUsername = geeksforgeeksUsername;
-            handlesChanged = true;
         }
 
-        await user.save();
+        try {
+            await user.save();
+        } catch (saveErr) {
+            if (saveErr.code === 11000 || (saveErr.name === "MongoServerError" && saveErr.code === 11000)) {
+                const field = Object.keys(saveErr.keyValue || {})[0] || "field";
+                const platformLabels = {
+                    hackerrankUsername: "HackerRank username",
+                    leetcodeUsername: "LeetCode username",
+                    codeforcesUsername: "Codeforces username",
+                    codechefUsername: "CodeChef username",
+                    geeksforgeeksUsername: "GeeksforGeeks username",
+                    sicId: "SIC ID",
+                    email: "Email"
+                };
+                const label = platformLabels[field] || field;
+                return res.status(409).json({ message: `${label} is already registered by another account.` });
+            }
+            throw saveErr;
+        }
 
         if (handlesChanged) {
             syncStudentAllPlatforms(user._id, {

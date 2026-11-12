@@ -6,8 +6,8 @@ const HR_HEADERS = {
 };
 
 /**
- * Validates whether a HackerRank handle exists and has actual coding activity.
- * Rejects empty/placeholder profiles, deleted accounts, and dummy skeleton accounts with 0 activity.
+ * Validates whether a HackerRank handle exists.
+ * Gracefully permits registration if HackerRank rate-limits, blocks cloud IPs, or times out.
  */
 const validateHackerRankUser = async (username) => {
     if (!username || typeof username !== "string") return false;
@@ -19,59 +19,36 @@ const validateHackerRankUser = async (username) => {
 
     try {
         const u = encodeURIComponent(cleanUsername);
-        const [profileRes, badgesRes, historyRes] = await Promise.all([
-            fetch(`https://www.hackerrank.com/rest/hackers/${u}`, {
-                headers: HR_HEADERS,
-                signal: AbortSignal.timeout(6000)
-            }),
-            fetch(`https://www.hackerrank.com/rest/hackers/${u}/badges`, {
-                headers: HR_HEADERS,
-                signal: AbortSignal.timeout(6000)
-            }).catch(() => null),
-            fetch(`https://www.hackerrank.com/rest/hackers/${u}/submission_histories`, {
-                headers: HR_HEADERS,
-                signal: AbortSignal.timeout(6000)
-            }).catch(() => null)
-        ]);
+        const profileRes = await fetch(`https://www.hackerrank.com/rest/hackers/${u}`, {
+            headers: HR_HEADERS,
+            signal: AbortSignal.timeout(5000)
+        });
 
-        if (!profileRes.ok) return false;
-        const profileData = await profileRes.json().catch(() => null);
-        if (!profileData?.model?.username || profileData.model.deleted) return false;
-        if (profileData.model.username.toLowerCase() !== cleanUsername.toLowerCase()) return false;
-
-        const bData = badgesRes?.ok ? await badgesRes.json().catch(() => null) : null;
-        const hData = historyRes?.ok ? await historyRes.json().catch(() => null) : null;
-
-        const badgesCount = Array.isArray(bData?.models) ? bData.models.length : 0;
-        const submissionsCount = hData && typeof hData === "object" ? Object.keys(hData).length : 0;
-
-        // If user has badges or submission history, they are verified active
-        if (badgesCount > 0 || submissionsCount > 0) {
-            return true;
+        // 404 indicates user definitely does not exist on HackerRank
+        if (profileRes.status === 404) {
+            return false;
         }
 
-        // If both are 0, check recent challenges and scores_elo before rejecting
-        const [challengesRes, scoresRes] = await Promise.all([
-            fetch(`https://www.hackerrank.com/rest/hackers/${u}/recent_challenges?limit=10`, {
-                headers: HR_HEADERS,
-                signal: AbortSignal.timeout(5000)
-            }).catch(() => null),
-            fetch(`https://www.hackerrank.com/rest/hackers/${u}/scores_elo`, {
-                headers: HR_HEADERS,
-                signal: AbortSignal.timeout(5000)
-            }).catch(() => null)
-        ]);
+        // 200 OK -> verify account is not deleted and username matches
+        if (profileRes.ok) {
+            const profileData = await profileRes.json().catch(() => null);
+            if (profileData?.model?.deleted) {
+                return false;
+            }
+            if (profileData?.model?.username && profileData.model.username.toLowerCase() === cleanUsername.toLowerCase()) {
+                return true;
+            }
+        }
 
-        const cData = challengesRes?.ok ? await challengesRes.json().catch(() => null) : null;
-        const sData = scoresRes?.ok ? await scoresRes.json().catch(() => null) : null;
-
-        const hasChallenges = Array.isArray(cData?.models) && cData.models.length > 0;
-        const hasScores = Array.isArray(sData) && sData.some((item) => (item.practice?.score || 0) > 0);
-
-        // Reject inactive or skeleton profiles with no coding activity
-        return Boolean(hasChallenges || hasScores);
-    } catch {
-        return false;
+        // If HackerRank returned 403, 429, 5xx (WAF/Cloudflare rate limit or cloud IP challenge),
+        // or unexpected response format: do NOT block student registration/profile update!
+        // The handle format regex has already passed. Background sync will safely handle sync and stats.
+        console.warn(`[HackerRank] validateHackerRankUser non-conclusive status ${profileRes.status} for "${cleanUsername}", accepting handle format.`);
+        return true;
+    } catch (err) {
+        // Network timeout / DNS / connection error: do not block registration
+        console.warn(`[HackerRank] validateHackerRankUser network error for "${cleanUsername}": ${err.message}, accepting handle format.`);
+        return true;
     }
 };
 
@@ -108,15 +85,20 @@ const getHackerRankUserData = async (username) => {
         if (verifyRes.status === 404 || verifyRes.status === 400) {
             throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
         }
-        const profileData = await verifyRes.json().catch(() => null);
-        if (
-            !profileData?.model?.username ||
-            profileData.model.username.toLowerCase() !== cleanUsername.toLowerCase()
-        ) {
-            throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
+        if (verifyRes.status === 403 || verifyRes.status === 429) {
+            throw new Error(`HackerRank rate limit or Cloudflare challenge reached for "${cleanUsername}". Please try again later.`);
         }
-        if (profileData.model.deleted) {
-            throw new Error(`HackerRank user "${cleanUsername}" has been deleted or deactivated.`);
+        if (verifyRes.ok) {
+            const profileData = await verifyRes.json().catch(() => null);
+            if (profileData?.model?.deleted) {
+                throw new Error(`HackerRank user "${cleanUsername}" has been deleted or deactivated.`);
+            }
+            if (
+                profileData?.model?.username &&
+                profileData.model.username.toLowerCase() !== cleanUsername.toLowerCase()
+            ) {
+                throw new Error(`HackerRank user "${cleanUsername}" was not found.`);
+            }
         }
     } catch (err) {
         if (
@@ -125,7 +107,8 @@ const getHackerRankUserData = async (username) => {
              err.message.includes("is invalid") ||
              err.message.includes("deleted") ||
              err.message.includes("reserved") ||
-             err.message.includes("invalid handle format"))
+             err.message.includes("invalid handle format") ||
+             err.message.includes("rate limit"))
         ) {
             throw err;
         }
@@ -233,11 +216,6 @@ const getHackerRankUserData = async (username) => {
                 }
             }
         } catch {}
-    }
-
-    // Reject inactive/skeleton accounts with 0 activity
-    if (totalSolved === 0 && badgesCount === 0 && !hasSubmissionHistory && !hasChallenges) {
-        throw new Error(`HackerRank user "${cleanUsername}" was not found or has no coding activity.`);
     }
 
     // If solved count exists but was not broken down into difficulty by the API,

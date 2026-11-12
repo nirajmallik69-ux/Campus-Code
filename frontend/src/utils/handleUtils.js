@@ -137,7 +137,7 @@ export const extractCleanHandle = (val) => {
   str = str.split("?")[0].split("#")[0];
 
   // Check platform specific URL patterns
-  const urlPattern = /(?:https?:\/\/)?(?:www\.)?(?:leetcode\.com\/(?:u\/)?|codeforces\.com\/(?:profile\/)?|hackerrank\.com\/(?:profile\/|u\/)?|codechef\.com\/(?:users\/)?|geeksforgeeks\.org\/(?:user\/)?)([^/?#]+)/i;
+  const urlPattern = /(?:https?:\/\/)?(?:[a-zA-Z0-9-]+\.)?(?:leetcode\.com\/(?:u\/)?|codeforces\.com\/(?:profile\/)?|hackerrank\.com\/(?:profile\/|u\/)?|codechef\.com\/(?:users\/)?|geeksforgeeks\.org\/(?:user\/|profile\/)?)([^/?#]+)/i;
   const match = str.match(urlPattern);
   if (match && match[1]) {
     str = match[1];
