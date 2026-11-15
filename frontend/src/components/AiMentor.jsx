@@ -169,6 +169,173 @@ function CodeBlock({ code, language }) {
   );
 }
 
+function SnakeCanvas({ hasMessages }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let animId;
+
+    let w = 0;
+    let h = 0;
+
+    const handleResize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      w = parent.clientWidth;
+      h = parent.clientHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // 2 organic roaming neon snakes that explore the entire screen
+    const snakes = [
+      {
+        x: w * 0.3 || 120,
+        y: h * 0.35 || 160,
+        angle: Math.random() * Math.PI * 2,
+        targetAngle: Math.random() * Math.PI * 2,
+        speed: 2.2,
+        length: 50,
+        width: 3.8,
+        seed: 0,
+        headColor: "#67e8f9",
+        bodyColor: "47, 128, 237",
+        history: [],
+        turnCounter: 0
+      },
+      {
+        x: w * 0.7 || 280,
+        y: h * 0.65 || 320,
+        angle: Math.random() * Math.PI * 2,
+        targetAngle: Math.random() * Math.PI * 2,
+        speed: 1.8,
+        length: 42,
+        width: 3.2,
+        seed: 100,
+        headColor: "#38bdf8",
+        bodyColor: "37, 99, 235",
+        history: [],
+        turnCounter: 15
+      }
+    ];
+
+    const render = () => {
+      if (w === 0 || h === 0) {
+        handleResize();
+      }
+
+      ctx.clearRect(0, 0, w, h);
+
+      snakes.forEach((snake) => {
+        // Natural wander steering
+        snake.turnCounter++;
+        if (snake.turnCounter > 18) {
+          snake.targetAngle += (Math.random() - 0.5) * 1.4;
+          snake.turnCounter = 0;
+        }
+
+        // Steer away smoothly from walls so snakes roam freely inside
+        const margin = 35;
+        if (snake.x < margin) snake.targetAngle = 0 + (Math.random() - 0.5) * 0.6;
+        if (snake.x > w - margin) snake.targetAngle = Math.PI + (Math.random() - 0.5) * 0.6;
+        if (snake.y < margin) snake.targetAngle = Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+        if (snake.y > h - margin) snake.targetAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+
+        // Angle interpolation
+        let diff = snake.targetAngle - snake.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+
+        // Organic slither lateral wiggle
+        const wiggle = Math.sin(Date.now() * 0.007 + snake.seed) * 0.08;
+        snake.angle += diff * 0.07 + wiggle;
+
+        snake.x += Math.cos(snake.angle) * snake.speed;
+        snake.y += Math.sin(snake.angle) * snake.speed;
+
+        // Keep inside bounds
+        snake.x = Math.max(8, Math.min(w - 8, snake.x));
+        snake.y = Math.max(8, Math.min(h - 8, snake.y));
+
+        // Add to trail history
+        snake.history.unshift({ x: snake.x, y: snake.y });
+        if (snake.history.length > snake.length) {
+          snake.history.pop();
+        }
+
+        if (snake.history.length < 3) return;
+
+        // Draw glowing slithering snake
+        ctx.save();
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 12;
+
+        for (let i = 0; i < snake.history.length - 1; i++) {
+          const pt = snake.history[i];
+          const nextPt = snake.history[i + 1];
+          const ratio = 1 - i / snake.history.length;
+
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(nextPt.x, nextPt.y);
+          ctx.strokeStyle = i === 0
+            ? snake.headColor
+            : `rgba(${snake.bodyColor}, ${ratio * 0.85})`;
+          ctx.lineWidth = Math.max(1.2, snake.width * ratio);
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+
+        // Draw glowing head dot
+        const head = snake.history[0];
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, snake.width * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = snake.headColor;
+        ctx.shadowBlur = 16;
+        ctx.shadowColor = "#67e8f9";
+        ctx.fill();
+
+        ctx.restore();
+      });
+
+      animId = requestAnimationFrame(render);
+    };
+
+    animId = requestAnimationFrame(render);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animId);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: "100%",
+        pointerEvents: "none",
+        zIndex: 0,
+        transition: "opacity 0.6s ease",
+        opacity: hasMessages ? 0.25 : 0.95
+      }}
+    />
+  );
+}
+
 export default function AiMentor() {
   const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -293,42 +460,6 @@ export default function AiMentor() {
           to {
             opacity: 1;
             transform: translateY(0);
-          }
-        }
-
-        @keyframes snakeSlither1 {
-          0% {
-            stroke-dashoffset: 1000;
-          }
-          100% {
-            stroke-dashoffset: 0;
-          }
-        }
-
-        @keyframes snakeSlither2 {
-          0% {
-            stroke-dashoffset: 1000;
-          }
-          100% {
-            stroke-dashoffset: 0;
-          }
-        }
-
-        @keyframes snakeSlither3 {
-          0% {
-            stroke-dashoffset: 1000;
-          }
-          100% {
-            stroke-dashoffset: 0;
-          }
-        }
-
-        @keyframes snakeGlowPulse {
-          0%, 100% {
-            filter: drop-shadow(0 0 5px #38bdf8) drop-shadow(0 0 12px rgba(47, 128, 237, 0.75));
-          }
-          50% {
-            filter: drop-shadow(0 0 9px #60a5fa) drop-shadow(0 0 22px rgba(56, 189, 248, 0.95));
           }
         }
       `}</style>
@@ -553,12 +684,16 @@ export default function AiMentor() {
               position: "relative"
             }}
           >
+            {/* Dynamic Roaming Neon Snakes (Move freely throughout the whole chat window) */}
+            <SnakeCanvas hasMessages={hasMessages} />
+
             {/* ============================================================== */}
             {/* CLEAN "Hello!" HERO (Smoothly glides upward when chatting)     */}
             {/* ============================================================== */}
             <div
               style={{
                 position: "relative",
+                zIndex: 1,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "flex-start",
@@ -566,108 +701,10 @@ export default function AiMentor() {
                 paddingTop: hasMessages ? "6px" : "110px",
                 paddingBottom: hasMessages ? "6px" : "40px",
                 transition: "all 0.55s cubic-bezier(0.16, 1, 0.3, 1)",
-                transform: hasMessages ? "translateY(0)" : "translateY(0)",
                 borderBottom: hasMessages ? "1px solid rgba(255, 255, 255, 0.06)" : "none",
-                marginBottom: hasMessages ? "8px" : "0",
-                overflow: "hidden"
+                marginBottom: hasMessages ? "8px" : "0"
               }}
             >
-              {/* Background Electric Blue Snake Paths (Slithering smoothly like a snake) */}
-              <svg
-                style={{
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "100%",
-                  height: "100%",
-                  pointerEvents: "none",
-                  zIndex: 0,
-                  transition: "opacity 0.5s ease",
-                  opacity: hasMessages ? 0.35 : 0.95
-                }}
-                viewBox="0 0 380 400"
-                fill="none"
-              >
-                <defs>
-                  <linearGradient id="snakeBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#67e8f9" />
-                    <stop offset="30%" stopColor="#38bdf8" />
-                    <stop offset="80%" stopColor="#2563eb" />
-                    <stop offset="100%" stopColor="#1d4ed8" />
-                  </linearGradient>
-                  <linearGradient id="snakeCyanGrad" x1="100%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#a5f3fc" />
-                    <stop offset="40%" stopColor="#38bdf8" />
-                    <stop offset="100%" stopColor="#1e40af" />
-                  </linearGradient>
-                </defs>
-
-                {/* Track 1: Iconic top loop ribbon */}
-                {/* Faint base track */}
-                <path
-                  d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100 C 240 145, 290 120, 320 70"
-                  stroke="rgba(47, 128, 237, 0.16)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {/* Snake 1 crawling along Track 1 */}
-                <path
-                  pathLength="1000"
-                  d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100 C 240 145, 290 120, 320 70"
-                  stroke="url(#snakeBlueGrad)"
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{
-                    strokeDasharray: "170 830",
-                    animation: "snakeSlither1 4.5s linear infinite, snakeGlowPulse 3s ease-in-out infinite"
-                  }}
-                />
-
-                {/* Track 2: Top right circular loop */}
-                {/* Faint base track */}
-                <path
-                  d="M 320 50 C 380 85, 390 165, 335 195 C 295 215, 280 155, 320 115 C 360 70, 385 130, 345 175"
-                  stroke="rgba(47, 128, 237, 0.16)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                {/* Snake 2 crawling along Track 2 */}
-                <path
-                  pathLength="1000"
-                  d="M 320 50 C 380 85, 390 165, 335 195 C 295 215, 280 155, 320 115 C 360 70, 385 130, 345 175"
-                  stroke="url(#snakeCyanGrad)"
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                  style={{
-                    strokeDasharray: "150 850",
-                    animation: "snakeSlither2 5.5s linear infinite, snakeGlowPulse 3.5s ease-in-out infinite"
-                  }}
-                />
-
-                {/* Track 3: Bottom left curve */}
-                {/* Faint base track */}
-                <path
-                  d="M -20 250 C 45 270, 65 340, 20 380 C -15 410, -25 360, -5 320 C 15 280, 60 310, 35 365"
-                  stroke="rgba(47, 128, 237, 0.16)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                {/* Snake 3 crawling along Track 3 */}
-                <path
-                  pathLength="1000"
-                  d="M -20 250 C 45 270, 65 340, 20 380 C -15 410, -25 360, -5 320 C 15 280, 60 310, 35 365"
-                  stroke="url(#snakeBlueGrad)"
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                  style={{
-                    strokeDasharray: "160 840",
-                    animation: "snakeSlither3 6s linear infinite, snakeGlowPulse 4s ease-in-out infinite"
-                  }}
-                />
-              </svg>
-
               {/* Clean Typography */}
               <div style={{ position: "relative", zIndex: 1, maxWidth: "320px" }}>
                 <h1
