@@ -295,6 +295,72 @@ export default function AiMentor() {
             transform: translateY(0);
           }
         }
+
+        @keyframes swirlDrift1 {
+          0% {
+            transform: translate(0px, 0px) rotate(0deg) scale(1);
+          }
+          33% {
+            transform: translate(18px, -22px) rotate(6deg) scale(1.06);
+          }
+          66% {
+            transform: translate(-14px, 16px) rotate(-5deg) scale(0.96);
+          }
+          100% {
+            transform: translate(12px, -10px) rotate(3deg) scale(1.03);
+          }
+        }
+
+        @keyframes swirlDrift2 {
+          0% {
+            transform: translate(0px, 0px) rotate(0deg) scale(1);
+          }
+          38% {
+            transform: translate(-20px, 18px) rotate(-8deg) scale(1.09);
+          }
+          72% {
+            transform: translate(16px, -14px) rotate(7deg) scale(0.94);
+          }
+          100% {
+            transform: translate(-10px, 12px) rotate(-4deg) scale(1.04);
+          }
+        }
+
+        @keyframes swirlDrift3 {
+          0% {
+            transform: translate(0px, 0px) rotate(0deg) scale(1);
+          }
+          30% {
+            transform: translate(16px, 20px) rotate(7deg) scale(0.93);
+          }
+          70% {
+            transform: translate(-18px, -18px) rotate(-6deg) scale(1.07);
+          }
+          100% {
+            transform: translate(10px, -12px) rotate(4deg) scale(0.97);
+          }
+        }
+
+        @keyframes swirlDrift4 {
+          0% {
+            transform: translate(0px, 0px) rotate(0deg) scale(0.95);
+          }
+          50% {
+            transform: translate(-16px, -16px) rotate(9deg) scale(1.08);
+          }
+          100% {
+            transform: translate(14px, 14px) rotate(-7deg) scale(0.98);
+          }
+        }
+
+        @keyframes neonSwirlPulse {
+          0%, 100% {
+            filter: drop-shadow(0 0 5px rgba(47, 128, 237, 0.45));
+          }
+          50% {
+            filter: drop-shadow(0 0 16px rgba(47, 128, 237, 0.85));
+          }
+        }
       `}</style>
 
       {/* Floating Action Button */}
@@ -536,7 +602,7 @@ export default function AiMentor() {
                 overflow: "hidden"
               }}
             >
-              {/* Background Electric Blue Swirling Doodles (matching reference image) */}
+              {/* Background Electric Blue Swirling Doodles (Animated smoothly) */}
               <svg
                 style={{
                   position: "absolute",
@@ -559,6 +625,11 @@ export default function AiMentor() {
                   strokeWidth="3.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "center",
+                    animation: "swirlDrift1 8s ease-in-out infinite alternate, neonSwirlPulse 4s ease-in-out infinite alternate"
+                  }}
                 />
                 {/* Top right circular arc */}
                 <path
@@ -566,6 +637,11 @@ export default function AiMentor() {
                   stroke="#2f80ed"
                   strokeWidth="3.5"
                   strokeLinecap="round"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "center",
+                    animation: "swirlDrift2 10s ease-in-out infinite alternate, neonSwirlPulse 5s ease-in-out infinite alternate"
+                  }}
                 />
                 {/* Bottom left curve */}
                 <path
@@ -573,6 +649,24 @@ export default function AiMentor() {
                   stroke="#2f80ed"
                   strokeWidth="3.5"
                   strokeLinecap="round"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "center",
+                    animation: "swirlDrift3 9s ease-in-out infinite alternate, neonSwirlPulse 4.5s ease-in-out infinite alternate"
+                  }}
+                />
+                {/* Floating ambient center loop */}
+                <path
+                  d="M 210 170 C 250 150, 290 200, 260 235 C 230 265, 195 210, 230 185"
+                  stroke="#2f80ed"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  opacity="0.55"
+                  style={{
+                    transformBox: "fill-box",
+                    transformOrigin: "center",
+                    animation: "swirlDrift4 12s ease-in-out infinite alternate, neonSwirlPulse 6s ease-in-out infinite alternate"
+                  }}
                 />
               </svg>
 
