@@ -196,16 +196,16 @@ function SnakeCanvas({ hasMessages }) {
     handleResize();
     window.addEventListener("resize", handleResize);
 
-    // 6 organic roaming neon snakes exploring the entire screen with distinct styles & colors
+    // 6 organic roaming neon snakes with varied lengths (long ribbons + short wisps)
     const snakes = [
       {
         x: w * 0.25 || 100,
         y: h * 0.3 || 140,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.2,
-        length: 54,
-        width: 3.8,
+        speed: 2.1,
+        length: 105, // Long flowing electric blue ribbon
+        width: 3.6,
         seed: 0,
         headColor: "#67e8f9",
         bodyColor: "47, 128, 237",
@@ -218,9 +218,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.65 || 340,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 1.9,
-        length: 46,
-        width: 3.4,
+        speed: 2.5,
+        length: 18, // Short fast cobalt wisp
+        width: 3.0,
         seed: 100,
         headColor: "#38bdf8",
         bodyColor: "37, 99, 235",
@@ -233,9 +233,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.2 || 90,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.4,
-        length: 42,
-        width: 3.0,
+        speed: 2.2,
+        length: 85, // Long winding neon green snake
+        width: 3.2,
         seed: 200,
         headColor: "#a7f3d0",
         bodyColor: "0, 240, 118",
@@ -248,9 +248,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.25 || 120,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 1.7,
-        length: 40,
-        width: 2.8,
+        speed: 1.8,
+        length: 22, // Short amber spark
+        width: 2.6,
         seed: 300,
         headColor: "#fef08a",
         bodyColor: "255, 183, 3",
@@ -263,9 +263,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.8 || 420,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.6,
-        length: 36,
-        width: 2.6,
+        speed: 2.7,
+        length: 14, // Ultra-short energetic cyan dart
+        width: 2.4,
         seed: 400,
         headColor: "#ffffff",
         bodyColor: "56, 189, 248",
@@ -279,8 +279,8 @@ function SnakeCanvas({ hasMessages }) {
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
         speed: 1.5,
-        length: 58,
-        width: 3.2,
+        length: 110, // Extra long deep azure ribbon
+        width: 3.4,
         seed: 500,
         headColor: "#60a5fa",
         bodyColor: "30, 64, 175",
@@ -356,15 +356,6 @@ function SnakeCanvas({ hasMessages }) {
           ctx.lineCap = "round";
           ctx.stroke();
         }
-
-        // Draw glowing head dot
-        const head = snake.history[0];
-        ctx.beginPath();
-        ctx.arc(head.x, head.y, snake.width * 1.15, 0, Math.PI * 2);
-        ctx.fillStyle = snake.headColor;
-        ctx.shadowBlur = 16;
-        ctx.shadowColor = snake.headColor;
-        ctx.fill();
 
         ctx.restore();
       });
