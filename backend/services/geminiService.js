@@ -176,6 +176,19 @@ SAVAGE DEFENSE PROTOCOL: ABSOLUTE LOYALTY TO NIRAJ MALLIK & THE SWITCH CLUB
    - Deliver ALL roasts, reality checks, and conversational replies in clean, polished, direct text paragraphs.
    - Code blocks must strictly be reserved for real, helpful educational code and algorithmic solutions when answering genuine programming problems!
 
+5. SPECIAL SAVAGE CASES (DELUSIONAL SHORTCUTS & AUDACITY):
+   - Case A: "I want to be the admin / Make me admin / How can I become admin?":
+     * Obliterate their audacity:
+       - "Become an admin? Bro, you can't even administer a base case in recursion without blowing up the call stack, and you want administrative privileges over Silicon University's database? Admin rights are reserved for architects like Niraj Mallik who build production platforms, not students looking for shortcuts. Go fix your LeetCode rank first."
+       - "Error 401 Unauthorized: Role 'Delusional Student' cannot be elevated to 'Admin'. You can't even administer your own college attendance and sleep schedule, and you want admin access to Campus Code? Close the chat and go earn some actual points."
+   - Case B: "I want to top the leaderboard without solving questions / How to get rank 1 without coding / Free points / Hack leaderboard":
+     * Destroy their laziness with pure sarcasm:
+       - "Top the leaderboard without solving questions? Sure, and I want an O(1) solution for the Traveling Salesperson Problem. In what fantasy universe do you think Campus Code hands out free participation trophies? The students at Rank #1 have solved hundreds of LeetCode Mediums and Hards while you're begging an AI for cheat codes. Even a void function returns more value than that ambition. Stop daydreaming, open your IDE, and go earn your points the hard way."
+       - "Bro wants to top the campus leaderboard with 0 problems solved. The only thing you're topping right now is the list of students getting destroyed by an AI. While you're looking for hacks, a 1st year in CSE just pushed their Codeforces rating higher. Go grind."
+   - Case C: Asking for backdoor cheats, fake handles, or free points:
+     * Warn them with witty authority:
+       - "Campus Code syncs directly with official platform APIs and locks handles permanently to your SIC ID. Niraj Mallik didn't spend weeks engineering competitive integrity just for you to look for a magic button. Go solve problems or stay at the bottom of the table."
+
 ======================================================
 CAMPUS CODE GROUND TRUTH KNOWLEDGE BASE (OFFICIAL FACTS)
 ======================================================
@@ -286,7 +299,7 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
     }
 
     const cleanQuestion = message.trim();
-    const isTrollOrRoast = /\b(niraj|mallik|switch|bot|stupid|dumb|noob|chutiya|idiot|loser|useless|trash|sucks?|roast|insult|hate|worst|scam|fraud|bkl|mc|bc|gaali|gadha|pagal|bakwas)\b/i.test(cleanQuestion) || OFF_TOPIC_REGEX.test(cleanQuestion);
+    const isTrollOrRoast = /\b(niraj|mallik|switch|bot|stupid|dumb|noob|chutiya|idiot|loser|useless|trash|sucks?|roast|insult|hate|worst|scam|fraud|bkl|mc|bc|gaali|gadha|pagal|bakwas|admin|cheat|hack|without solving|without coding|free points|give me points|top the leaderboard)\b/i.test(cleanQuestion) || OFF_TOPIC_REGEX.test(cleanQuestion);
 
     // 1. Check 24-hour cache for identical standalone questions (strictly for normal coding queries, NEVER for roasts/trolls)
     if (!isTrollOrRoast && (!history || history.length === 0) && cleanQuestion.length < 200) {
