@@ -4,7 +4,7 @@ const authenticateToken = require("../middleware/authMiddleware");
 const asyncHandler = require("../middleware/asyncHandler");
 const AiUsage = require("../models/AiUsage");
 const User = require("../models/User");
-const { askGeminiMentor } = require("../services/geminiService");
+const { askGeminiMentor, checkGuardrails } = require("../services/geminiService");
 
 const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
 
@@ -92,7 +92,18 @@ router.post(
             });
         }
 
-        // 2. Fetch student profile details for better AI contextualization
+        // 2. Early Guardrail Check (Jailbreaks, Off-Topic, Abusive queries)
+        const guard = checkGuardrails(message);
+        if (!guard.allowed) {
+            return res.json({
+                reply: guard.reply,
+                remainingCredits: Math.max(0, DAILY_LIMIT - currentCount),
+                dailyLimit: DAILY_LIMIT,
+                guardrailTriggered: true
+            });
+        }
+
+        // 3. Fetch student profile details for better AI contextualization
         const user = await User.findById(req.user.userId).select("name year branch").lean();
 
         // 3. Query Gemini AI with multi-key pool and caching
