@@ -6,7 +6,7 @@ const AiUsage = require("../models/AiUsage");
 const User = require("../models/User");
 const { askGeminiMentor } = require("../services/geminiService");
 
-const DAILY_LIMIT = 5;
+const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
 
 /**
  * Returns today's date formatted as YYYY-MM-DD in Indian Standard Time (IST).

@@ -183,7 +183,7 @@ export default function AiMentor() {
   });
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [credits, setCredits] = useState({ remainingCredits: 5, dailyLimit: 5 });
+  const [credits, setCredits] = useState({ remainingCredits: 10, dailyLimit: 10 });
   const [errorMsg, setErrorMsg] = useState("");
   const messagesEndRef = useRef(null);
 
@@ -225,7 +225,7 @@ export default function AiMentor() {
     if (!query || loading) return;
 
     if (credits.remainingCredits <= 0) {
-      setErrorMsg("You have used all 5 of your daily AI credits. Resets tonight at midnight IST!");
+      setErrorMsg(`You have used all ${credits.dailyLimit || 10} of your daily AI credits. Resets tonight at midnight IST!`);
       return;
     }
 
