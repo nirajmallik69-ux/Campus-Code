@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { extractCleanHandle } = require("../utils/handleUtils");
 
 const userSchema = new mongoose.Schema(
     {
@@ -207,8 +208,7 @@ userSchema.index({ role: 1, campusRank: 1 });
 userSchema.pre("save", function () {
     const sanitizeHandle = (val) => {
         if (!val || typeof val !== "string") return undefined;
-        const cleaned = val.replace(/[@\s]/g, "").trim();
-        return cleaned.length > 0 ? cleaned : undefined;
+        return extractCleanHandle(val) || undefined;
     };
 
     const lc = sanitizeHandle(this.leetcodeUsername);
