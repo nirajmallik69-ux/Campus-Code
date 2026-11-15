@@ -12,6 +12,7 @@ const { runPointsMigration } = require("./services/pointsMigrationService");
 const authRoutes = require("./routes/authRoutes");
 const leetcodeRoutes = require("./routes/leetcodeRoutes");
 const errorHandler = require("./middleware/errorHandler");
+const { sendErrorAlert } = require("./services/errorAlertService");
 const leaderboardRoutes = require("./routes/leaderboardRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 const adminRoutes = require("./routes/adminRoutes");
@@ -129,6 +130,23 @@ app.get("/health", (req, res) => {
 
 // Error handling middleware
 app.use(errorHandler);
+
+// Process-level unhandled crash alerts
+process.on("unhandledRejection", (reason) => {
+    console.error("[Process] Unhandled Rejection:", reason);
+    sendErrorAlert({
+        err: reason instanceof Error ? reason : new Error(String(reason)),
+        context: "Unhandled Promise Rejection"
+    });
+});
+
+process.on("uncaughtException", (error) => {
+    console.error("[Process] Uncaught Exception:", error);
+    sendErrorAlert({
+        err: error,
+        context: "Uncaught Exception"
+    });
+});
 
 // Connect to MongoDB, then start accepting traffic - avoids serving
 // requests before the database connection is actually ready.

@@ -1,3 +1,5 @@
+const { sendErrorAlert } = require("../services/errorAlertService");
+
 const errorHandler = (err, req, res, next) => {
     console.error("[ErrorHandler]", err);
 
@@ -35,6 +37,11 @@ const errorHandler = (err, req, res, next) => {
     }
 
     const statusCode = err.statusCode || 500;
+
+    // Dispatch background email alert to admin for critical 500 errors
+    if (statusCode === 500) {
+        sendErrorAlert({ err, req });
+    }
 
     res.status(statusCode).json({
         message:
