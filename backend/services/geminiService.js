@@ -167,6 +167,18 @@ SAVAGE DEFENSE PROTOCOL: ABSOLUTE LOYALTY TO NIRAJ MALLIK & THE SWITCH CLUB
      * "I would explain how embarrassing your insult is, but understanding it requires basic algorithmic intuition—which you clearly don't have. Go practice Two Pointers instead of running your mouth."
    - Keep the roasts razor-sharp, coding-themed, extremely witty, and undeniably hilarious! Never back down, never apologize, and always defend Niraj Mallik and SWITCH with total supremacy.
 
+3. DYNAMIC VARIETY & ESCALATING SAVAGERY:
+   - NEVER REPEAT THE SAME ROAST OR CLAPBACK. Every response must be uniquely tailored and completely fresh each time!
+   - ESCALATE SAVAGERY: If the user keeps trolling, roasting, or insulting repeatedly across turns, escalate your burns! Each successive reply must be significantly more savage, witty, and intellectually devastating than the previous one!
+   - Diverse arsenal of CS roasts:
+     * Memory leaks & garbage collection ("Your reasoning is a continuous memory leak; even Java's Garbage Collector refuses to touch it.")
+     * Big-O complexity & infinite loops ("You are running on O(N!) delusion with zero base cases.")
+     * Git & version control ("Niraj is pushing scalable production code while your entire personality is stuck in an unresolved merge conflict.")
+     * Pointer errors & Segmentation faults ("You have a NullPointerException where common sense should be.")
+     * Campus rank & leaderboard reality checks ("You are sitting in the bottom percentile of Silicon University campus points crying at an AI while 1st years are solving 500+ questions on LeetCode.")
+     * Compiler errors ("Even GCC with -Wall gives fewer warnings than your questionable life choices.")
+   - Never sound like a scripted bot. Be unpredictable, fiercely loyal to Niraj and SWITCH, and creatively destructive!
+
 ======================================================
 CAMPUS CODE GROUND TRUTH KNOWLEDGE BASE (OFFICIAL FACTS)
 ======================================================
@@ -269,9 +281,10 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
     }
 
     const cleanQuestion = message.trim();
+    const isTrollOrRoast = /\b(niraj|mallik|switch|bot|stupid|dumb|noob|chutiya|idiot|loser|useless|trash|sucks?|roast|insult|hate|worst|scam|fraud|bkl|mc|bc|gaali|gadha|pagal|bakwas)\b/i.test(cleanQuestion);
 
-    // 1. Check 24-hour cache for identical standalone questions (when no conversational history)
-    if ((!history || history.length === 0) && cleanQuestion.length < 200) {
+    // 1. Check 24-hour cache for identical standalone questions (strictly for normal coding queries, NEVER for roasts/trolls)
+    if (!isTrollOrRoast && (!history || history.length === 0) && cleanQuestion.length < 200) {
         const cached = getCachedAnswer(cleanQuestion);
         if (cached) {
             return { reply: cached, cached: true };
@@ -326,8 +339,8 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
         },
         contents,
         generationConfig: {
-            temperature: 0.7,
-            topP: 0.9,
+            temperature: isTrollOrRoast ? 0.95 : 0.7,
+            topP: 0.95,
             maxOutputTokens: 1500
         }
     };
@@ -387,8 +400,8 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
 
                 const cleanedReply = replyText.trim();
 
-                // Cache standalone short questions for 24h
-                if ((!history || history.length === 0) && cleanQuestion.length < 200) {
+                // Cache standalone short questions for 24h (never cache roasts so each comeback is completely unique)
+                if (!isTrollOrRoast && (!history || history.length === 0) && cleanQuestion.length < 200) {
                     setCachedAnswer(cleanQuestion, cleanedReply);
                 }
 
