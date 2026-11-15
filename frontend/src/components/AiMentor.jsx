@@ -1,38 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Sparkles, X, Send, Bot, User as UserIcon, Copy, Check, RotateCcw, ArrowLeft, Zap, Code2, Trophy, HelpCircle } from "lucide-react";
+import { Sparkles, X, Send, Bot, User as UserIcon, Copy, Check, RotateCcw, Zap } from "lucide-react";
 import { aiApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
-
-const CATEGORIES = [
-  { id: "all", label: "All Topics", color: "#00f076" },
-  { id: "dsa", label: "DSA & Hints", color: "#2f80ed" },
-  { id: "rank", label: "Points & Rank", color: "#00f076" },
-  { id: "interview", label: "Big-O & Prep", color: "#ffb703" }
-];
-
-const PROMPTS_BY_CATEGORY = {
-  all: [
-    { category: "dsa", dotColor: "#2f80ed", label: "LeetCode Two Sum Hint", text: "Can you give me a gentle intuition hint for Two Sum on LeetCode without writing out the full code?" },
-    { category: "rank", dotColor: "#00f076", label: "Campus Points & Ranks", text: "How are points and rankings calculated across platforms on Campus Code?" },
-    { category: "interview", dotColor: "#ffb703", label: "Merge vs Quick Sort", text: "Explain time and space complexity of Merge Sort vs Quick Sort in simple terms." },
-    { category: "dsa", dotColor: "#2f80ed", label: "Easy to Medium Transition", text: "How should I transition from solving LeetCode Easy problems to Medium problems?" }
-  ],
-  dsa: [
-    { category: "dsa", dotColor: "#2f80ed", label: "Two Pointers Pattern", text: "When should I use the Two Pointers pattern in array problems? Give simple examples." },
-    { category: "dsa", dotColor: "#2f80ed", label: "Binary Search On Answer", text: "Explain the 'Binary Search on Answer' technique with an intuitive problem example." },
-    { category: "dsa", dotColor: "#2f80ed", label: "Dynamic Programming Steps", text: "What is the step-by-step framework to convert a recursive solution into memoized DP?" }
-  ],
-  rank: [
-    { category: "rank", dotColor: "#00f076", label: "How to Improve My Standing", text: "How can I improve my campus ranking and what problems give the most points?" },
-    { category: "rank", dotColor: "#00f076", label: "Platform Sync Rules", text: "How often does my coding score sync, and why is my username locked?" },
-    { category: "rank", dotColor: "#00f076", label: "CodeChef & GfG Scoring", text: "Explain the exact scoring rules for CodeChef ratings and GeeksforGeeks problems." }
-  ],
-  interview: [
-    { category: "interview", dotColor: "#ffb703", label: "Big-O Complexity Cheat Sheet", text: "Give me a quick intuition cheat sheet for Big-O time and space complexities." },
-    { category: "interview", dotColor: "#ffb703", label: "Top 5 Must-Do Blind 75", text: "Which 5 fundamental problems from Blind 75 should every college student master first?" },
-    { category: "interview", dotColor: "#ffb703", label: "Interview Communication Tips", text: "How should I communicate my thought process to an interviewer before writing code?" }
-  ]
-};
 
 // Lightweight markdown renderer supporting code blocks, inline code, bold, lists, and linebreaks
 function renderFormattedMessage(text) {
@@ -203,7 +172,6 @@ function CodeBlock({ code, language }) {
 export default function AiMentor() {
   const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("all");
   const [messages, setMessages] = useState(() => {
     try {
       const saved = sessionStorage.getItem("campuscode_ai_messages");
@@ -312,11 +280,24 @@ export default function AiMentor() {
     sessionStorage.removeItem("campuscode_ai_messages");
   };
 
-  const currentPrompts = PROMPTS_BY_CATEGORY[activeCategory] || PROMPTS_BY_CATEGORY.all;
+  const hasMessages = messages.length > 0;
 
   return (
     <>
-      {/* Floating Action Button with modern glowing aura */}
+      <style>{`
+        @keyframes campusAiSlideIn {
+          from {
+            opacity: 0;
+            transform: translateY(18px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
+
+      {/* Floating Action Button */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
@@ -369,7 +350,7 @@ export default function AiMentor() {
         </button>
       )}
 
-      {/* Slide-over Drawer / Chat Popup styled as the reference screen */}
+      {/* Slide-over Drawer / Chat Popup */}
       {isOpen && (
         <div
           role="dialog"
@@ -402,7 +383,7 @@ export default function AiMentor() {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              zIndex: 2
+              zIndex: 3
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -442,7 +423,7 @@ export default function AiMentor() {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              {/* Daily Credits Badge styled with neon green accent */}
+              {/* Daily Credits Badge */}
               <div
                 title="Credits reset every midnight IST"
                 style={{
@@ -462,7 +443,7 @@ export default function AiMentor() {
                 <span>{credits.remainingCredits}/{credits.dailyLimit} left</span>
               </div>
 
-              {messages.length > 0 && (
+              {hasMessages && (
                 <button
                   onClick={handleClearHistory}
                   title="Clear chat and return to home"
@@ -524,12 +505,12 @@ export default function AiMentor() {
             </div>
           </div>
 
-          {/* Messages & Home Screen Container */}
+          {/* Messages Container with Smooth Animated Hero Glide */}
           <div
             style={{
               flex: 1,
               overflowY: "auto",
-              padding: messages.length === 0 ? "0" : "16px",
+              padding: "16px 20px",
               display: "flex",
               flexDirection: "column",
               gap: "14px",
@@ -537,327 +518,95 @@ export default function AiMentor() {
             }}
           >
             {/* ============================================================== */}
-            {/* HOME WELCOME SCREEN (Directly matching the "Hello!" reference)  */}
+            {/* CLEAN "Hello!" HERO (Smoothly glides upward when chatting)     */}
             {/* ============================================================== */}
-            {messages.length === 0 && (
-              <div
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+                justifyContent: "center",
+                paddingTop: hasMessages ? "6px" : "110px",
+                paddingBottom: hasMessages ? "6px" : "40px",
+                transition: "all 0.55s cubic-bezier(0.16, 1, 0.3, 1)",
+                transform: hasMessages ? "translateY(0)" : "translateY(0)",
+                borderBottom: hasMessages ? "1px solid rgba(255, 255, 255, 0.06)" : "none",
+                marginBottom: hasMessages ? "8px" : "0",
+                overflow: "hidden"
+              }}
+            >
+              {/* Background Electric Blue Swirling Doodles (matching reference image) */}
+              <svg
                 style={{
-                  position: "relative",
-                  display: "flex",
-                  flexDirection: "column",
-                  minHeight: "100%",
-                  padding: "24px 22px",
-                  boxSizing: "border-box",
-                  overflow: "hidden"
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: "100%",
+                  pointerEvents: "none",
+                  zIndex: 0,
+                  transition: "opacity 0.5s ease",
+                  opacity: hasMessages ? 0.35 : 0.95
                 }}
+                viewBox="0 0 380 400"
+                fill="none"
               >
-                {/* Background Electric Blue Swirling Doodles (matching reference image) */}
-                <svg
+                {/* Top loop ribbon */}
+                <path
+                  d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100"
+                  stroke="#2f80ed"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {/* Top right circular arc */}
+                <path
+                  d="M 320 60 C 370 90, 380 160, 330 190 C 300 210, 290 160, 320 120"
+                  stroke="#2f80ed"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                {/* Bottom left curve */}
+                <path
+                  d="M -20 250 C 45 270, 60 340, 15 380 C -20 410, -30 360, -10 320"
+                  stroke="#2f80ed"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              {/* Clean Typography */}
+              <div style={{ position: "relative", zIndex: 1, maxWidth: "320px" }}>
+                <h1
                   style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: "100%",
-                    pointerEvents: "none",
-                    zIndex: 0
+                    margin: 0,
+                    fontSize: hasMessages ? "24px" : "48px",
+                    fontWeight: 900,
+                    color: "#ffffff",
+                    letterSpacing: "-0.04em",
+                    lineHeight: 1,
+                    transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)"
                   }}
-                  viewBox="0 0 400 500"
-                  fill="none"
                 >
-                  {/* Top loop ribbon */}
-                  <path
-                    d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100"
-                    stroke="#2f80ed"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    opacity="0.9"
-                  />
-                  {/* Top right circular arc */}
-                  <path
-                    d="M 330 60 C 380 90, 390 160, 340 190 C 310 210, 300 160, 330 120"
-                    stroke="#2f80ed"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    opacity="0.9"
-                  />
-                  {/* Bottom left curve */}
-                  <path
-                    d="M -20 280 C 45 300, 60 380, 15 420 C -20 450, -30 400, -10 350"
-                    stroke="#2f80ed"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                    opacity="0.9"
-                  />
-                </svg>
-
-                {/* Content Overlay */}
-                <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", flex: 1 }}>
-                  {/* Big Bold Typography */}
-                  <div style={{ marginTop: "32px", marginBottom: "14px" }}>
-                    <h1
-                      style={{
-                        margin: 0,
-                        fontSize: "46px",
-                        fontWeight: 900,
-                        color: "#ffffff",
-                        letterSpacing: "-0.04em",
-                        lineHeight: 1
-                      }}
-                    >
-                      Hello!
-                    </h1>
-                    <p
-                      style={{
-                        margin: "12px 0 0 0",
-                        fontSize: "12.5px",
-                        color: "#8e98ac",
-                        lineHeight: 1.55,
-                        maxWidth: "290px"
-                      }}
-                    >
-                      Welcome, <strong style={{ color: "#ffffff" }}>{user?.name ? user.name.split(" ")[0] : "Student"}</strong>. I'm your Campus Code AI Mentor for DSA, problem hints, and leaderboard guidance.
-                    </p>
-                  </div>
-
-                  {/* Dual Action Pill Buttons (matching [Login] & [Sign Up] in the photo) */}
-                  <div style={{ display: "flex", gap: "10px", marginTop: "16px", marginBottom: "22px" }}>
-                    {/* Outline Pill Button */}
-                    <button
-                      onClick={() => handleSend("Can you give me a gentle intuition hint for Two Sum on LeetCode without full code?")}
-                      type="button"
-                      style={{
-                        flex: 1,
-                        padding: "12px 14px",
-                        borderRadius: "9999px",
-                        backgroundColor: "rgba(255, 255, 255, 0.03)",
-                        border: "1.5px solid rgba(255, 255, 255, 0.22)",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: "13px",
-                        cursor: "pointer",
-                        transition: "all 0.15s ease",
-                        textAlign: "center"
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = "#2f80ed";
-                        e.currentTarget.style.backgroundColor = "rgba(47, 128, 237, 0.08)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.22)";
-                        e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.03)";
-                      }}
-                    >
-                      LeetCode Hint
-                    </button>
-
-                    {/* Solid Electric Blue Pill Button */}
-                    <button
-                      onClick={() => {
-                        inputRef.current?.focus();
-                      }}
-                      type="button"
-                      style={{
-                        flex: 1,
-                        padding: "12px 14px",
-                        borderRadius: "9999px",
-                        backgroundColor: "#2f80ed",
-                        border: "none",
-                        color: "#ffffff",
-                        fontWeight: 700,
-                        fontSize: "13px",
-                        cursor: "pointer",
-                        boxShadow: "0 8px 20px -4px rgba(47, 128, 237, 0.5)",
-                        transition: "all 0.15s ease",
-                        textAlign: "center"
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = "translateY(-1px)";
-                        e.currentTarget.style.boxShadow = "0 10px 24px -4px rgba(47, 128, 237, 0.7)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = "translateY(0)";
-                        e.currentTarget.style.boxShadow = "0 8px 20px -4px rgba(47, 128, 237, 0.5)";
-                      }}
-                    >
-                      Ask Question
-                    </button>
-                  </div>
-
-                  {/* Topic Selector Chips with neon green active state (inspired by Screen 2 & 3) */}
-                  <div style={{ marginBottom: "14px" }}>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        color: "#5e6a82",
-                        marginBottom: "8px",
-                        fontWeight: 600,
-                        textAlign: "center"
-                      }}
-                    >
-                      or explore topics
-                    </div>
-
-                    <div style={{ display: "flex", gap: "6px", justifyContent: "center", flexWrap: "wrap" }}>
-                      {CATEGORIES.map((cat) => {
-                        const isActive = activeCategory === cat.id;
-                        return (
-                          <button
-                            key={cat.id}
-                            onClick={() => setActiveCategory(cat.id)}
-                            type="button"
-                            style={{
-                              padding: "6px 12px",
-                              borderRadius: "9999px",
-                              fontSize: "11.5px",
-                              fontWeight: 700,
-                              cursor: "pointer",
-                              transition: "all 0.15s ease",
-                              backgroundColor: isActive ? "#00f076" : "rgba(255, 255, 255, 0.05)",
-                              color: isActive ? "#0a0d1a" : "#8e98ac",
-                              border: isActive ? "none" : "1px solid rgba(255, 255, 255, 0.1)"
-                            }}
-                          >
-                            {cat.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Starter Prompt Cards (styled like the list cards in Screen 3) */}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
-                    {currentPrompts.map((p, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => handleSend(p.text)}
-                        type="button"
-                        style={{
-                          padding: "10px 14px",
-                          backgroundColor: "#161b33",
-                          border: "1px solid rgba(255, 255, 255, 0.07)",
-                          borderRadius: "14px",
-                          color: "#cbd5e1",
-                          fontSize: "12px",
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "10px",
-                          textAlign: "left",
-                          transition: "all 0.15s ease"
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = "#1d2342";
-                          e.currentTarget.style.borderColor = "#2f80ed";
-                          e.currentTarget.style.transform = "translateX(2px)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = "#161b33";
-                          e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.07)";
-                          e.currentTarget.style.transform = "translateX(0)";
-                        }}
-                      >
-                        {/* Circular colored avatar ring */}
-                        <div
-                          style={{
-                            width: "22px",
-                            height: "22px",
-                            borderRadius: "50%",
-                            border: `2px solid ${p.dotColor}`,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: "8px",
-                              height: "8px",
-                              borderRadius: "50%",
-                              backgroundColor: p.dotColor
-                            }}
-                          />
-                        </div>
-                        <span style={{ flex: 1, fontWeight: 600, color: "#e2e8f0" }}>{p.label}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Bottom Signature 3 Concentric Indicator Rings (matching the reference screen) */}
-                  <div style={{ marginTop: "auto", paddingTop: "18px", textAlign: "center" }}>
-                    <div style={{ display: "inline-flex", gap: "14px", alignItems: "center" }}>
-                      {/* Blue Ring */}
-                      <button
-                        onClick={() => setActiveCategory("dsa")}
-                        title="DSA & Coding"
-                        type="button"
-                        style={{
-                          width: "22px",
-                          height: "22px",
-                          borderRadius: "50%",
-                          border: "2px solid #2f80ed",
-                          backgroundColor: "transparent",
-                          cursor: "pointer",
-                          padding: 0,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center"
-                        }}
-                      >
-                        <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#2f80ed" }} />
-                      </button>
-
-                      {/* Neon Green Ring */}
-                      <button
-                        onClick={() => setActiveCategory("rank")}
-                        title="Leaderboard & Points"
-                        type="button"
-                        style={{
-                          width: "22px",
-                          height: "22px",
-                          borderRadius: "50%",
-                          border: "2px solid #00f076",
-                          backgroundColor: "transparent",
-                          cursor: "pointer",
-                          padding: 0,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center"
-                        }}
-                      >
-                        <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#00f076" }} />
-                      </button>
-
-                      {/* Gold Ring */}
-                      <button
-                        onClick={() => setActiveCategory("interview")}
-                        title="Interview & Complexity"
-                        type="button"
-                        style={{
-                          width: "22px",
-                          height: "22px",
-                          borderRadius: "50%",
-                          border: "2px solid #ffb703",
-                          backgroundColor: "transparent",
-                          cursor: "pointer",
-                          padding: 0,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center"
-                        }}
-                      >
-                        <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: "#ffb703" }} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                  Hello!
+                </h1>
+                <p
+                  style={{
+                    margin: hasMessages ? "6px 0 0 0" : "12px 0 0 0",
+                    fontSize: hasMessages ? "11.5px" : "13px",
+                    color: hasMessages ? "#64748b" : "#8e98ac",
+                    lineHeight: 1.55,
+                    transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)"
+                  }}
+                >
+                  Welcome, <strong style={{ color: hasMessages ? "#94a3b8" : "#ffffff" }}>{user?.name ? user.name.split(" ")[0] : "Student"}</strong>. I'm your Campus Code AI Mentor for DSA, problem hints, and leaderboard guidance.
+                </p>
               </div>
-            )}
+            </div>
 
             {/* ============================================================== */}
-            {/* ACTIVE CHAT CONVERSATION MESSAGES                              */}
+            {/* CONVERSATION MESSAGES (Animate in smoothly from below)          */}
             {/* ============================================================== */}
             {messages.map((m, idx) => {
               const isUser = m.role === "user";
@@ -868,7 +617,8 @@ export default function AiMentor() {
                     display: "flex",
                     gap: "8px",
                     flexDirection: isUser ? "row-reverse" : "row",
-                    alignItems: "flex-start"
+                    alignItems: "flex-start",
+                    animation: "campusAiSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both"
                   }}
                 >
                   <div
@@ -914,7 +664,14 @@ export default function AiMentor() {
             })}
 
             {loading && (
-              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <div
+                style={{
+                  display: "flex",
+                  gap: "8px",
+                  alignItems: "center",
+                  animation: "campusAiSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both"
+                }}
+              >
                 <div
                   style={{
                     width: "28px",
@@ -956,7 +713,8 @@ export default function AiMentor() {
                   backgroundColor: "rgba(239, 68, 68, 0.15)",
                   border: "1px solid rgba(239, 68, 68, 0.3)",
                   color: "#fca5a5",
-                  fontSize: "12px"
+                  fontSize: "12px",
+                  animation: "campusAiSlideIn 0.35s ease both"
                 }}
               >
                 {errorMsg}
@@ -966,13 +724,13 @@ export default function AiMentor() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Footer Input Area (styled like the bottom bar in Screens 2 & 3) */}
+          {/* Footer Input Area */}
           <div
             style={{
               padding: "12px 16px",
               backgroundColor: "#15182e",
               borderTop: "1px solid rgba(255, 255, 255, 0.08)",
-              zIndex: 2
+              zIndex: 3
             }}
           >
             {credits.remainingCredits <= 0 ? (
