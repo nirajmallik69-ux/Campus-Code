@@ -116,7 +116,7 @@ app.get("/", (req, res) => {
 // reports the actual database connection state rather than just "the
 // process is alive," since a process can be running with a dead DB
 // connection (e.g. right after Atlas has a blip) and still answer "/".
-app.get("/health", (req, res) => {
+app.get(["/health", "/api/health"], (req, res) => {
     const dbState = mongoose.connection.readyState; // 0=disconnected,1=connected,2=connecting,3=disconnecting
     const dbConnected = dbState === 1;
     const redis = getRedisClient();
