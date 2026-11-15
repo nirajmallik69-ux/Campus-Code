@@ -19,12 +19,10 @@ import About from "./pages/About";
 import Terms from "./pages/Terms";
 import AiMentor from "./components/AiMentor";
 import { TerrainErosionCarve } from "./components/ui/terrain-erosion-carve";
-import { SmoothCursor } from "./components/ui/smooth-cursor";
 
 export default function App() {
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", position: "relative" }}>
-      <SmoothCursor />
       <TerrainErosionCarve fullScreen />
       <SplashScreen />
       <NavigationSplashOverlay />

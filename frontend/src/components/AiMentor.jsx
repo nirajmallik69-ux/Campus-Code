@@ -196,7 +196,7 @@ function SnakeCanvas({ hasMessages }) {
     handleResize();
     window.addEventListener("resize", handleResize);
 
-    // 6 organic roaming neon snakes with varied lengths (long ribbons + short wisps)
+    // Simple, identical electric blue lines (varied lengths, no head or tail)
     const snakes = [
       {
         x: w * 0.25 || 100,
@@ -204,12 +204,8 @@ function SnakeCanvas({ hasMessages }) {
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
         speed: 2.1,
-        length: 105, // Long flowing electric blue ribbon
-        width: 3.6,
+        length: 95, // Longer line
         seed: 0,
-        headColor: "#67e8f9",
-        bodyColor: "47, 128, 237",
-        glowColor: "rgba(56, 189, 248, 0.75)",
         history: [],
         turnCounter: 0
       },
@@ -218,13 +214,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.65 || 340,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.5,
-        length: 18, // Short fast cobalt wisp
-        width: 3.0,
+        speed: 2.4,
+        length: 22, // Shorter line
         seed: 100,
-        headColor: "#38bdf8",
-        bodyColor: "37, 99, 235",
-        glowColor: "rgba(47, 128, 237, 0.7)",
         history: [],
         turnCounter: 15
       },
@@ -233,13 +225,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.2 || 90,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.2,
-        length: 85, // Long winding neon green snake
-        width: 3.2,
+        speed: 2.0,
+        length: 80, // Longer line
         seed: 200,
-        headColor: "#a7f3d0",
-        bodyColor: "0, 240, 118",
-        glowColor: "rgba(0, 240, 118, 0.7)",
         history: [],
         turnCounter: 8
       },
@@ -248,13 +236,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.25 || 120,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 1.8,
-        length: 22, // Short amber spark
-        width: 2.6,
+        speed: 2.2,
+        length: 28, // Shorter line
         seed: 300,
-        headColor: "#fef08a",
-        bodyColor: "255, 183, 3",
-        glowColor: "rgba(255, 183, 3, 0.65)",
         history: [],
         turnCounter: 22
       },
@@ -263,13 +247,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.8 || 420,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.7,
-        length: 14, // Ultra-short energetic cyan dart
-        width: 2.4,
+        speed: 2.5,
+        length: 18, // Shorter line
         seed: 400,
-        headColor: "#ffffff",
-        bodyColor: "56, 189, 248",
-        glowColor: "rgba(56, 189, 248, 0.85)",
         history: [],
         turnCounter: 5
       },
@@ -278,13 +258,9 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.85 || 450,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 1.5,
-        length: 110, // Extra long deep azure ribbon
-        width: 3.4,
+        speed: 1.7,
+        length: 110, // Longer line
         seed: 500,
-        headColor: "#60a5fa",
-        bodyColor: "30, 64, 175",
-        glowColor: "rgba(47, 128, 237, 0.5)",
         history: [],
         turnCounter: 18
       }
@@ -305,7 +281,7 @@ function SnakeCanvas({ hasMessages }) {
           snake.turnCounter = 0;
         }
 
-        // Steer away smoothly from walls so snakes roam freely inside
+        // Steer away smoothly from walls
         const margin = 35;
         if (snake.x < margin) snake.targetAngle = 0 + (Math.random() - 0.5) * 0.6;
         if (snake.x > w - margin) snake.targetAngle = Math.PI + (Math.random() - 0.5) * 0.6;
@@ -317,7 +293,7 @@ function SnakeCanvas({ hasMessages }) {
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
 
-        // Organic slither lateral wiggle
+        // Smooth wave wiggle
         const wiggle = Math.sin(Date.now() * 0.007 + snake.seed) * 0.08;
         snake.angle += diff * 0.07 + wiggle;
 
@@ -334,30 +310,19 @@ function SnakeCanvas({ hasMessages }) {
           snake.history.pop();
         }
 
-        if (snake.history.length < 3) return;
+        if (snake.history.length < 2) return;
 
-        // Draw glowing slithering snake
-        ctx.save();
-        ctx.shadowColor = snake.glowColor || "#38bdf8";
-        ctx.shadowBlur = 12;
-
-        for (let i = 0; i < snake.history.length - 1; i++) {
-          const pt = snake.history[i];
-          const nextPt = snake.history[i + 1];
-          const ratio = 1 - i / snake.history.length;
-
-          ctx.beginPath();
-          ctx.moveTo(pt.x, pt.y);
-          ctx.lineTo(nextPt.x, nextPt.y);
-          ctx.strokeStyle = i === 0
-            ? snake.headColor
-            : `rgba(${snake.bodyColor}, ${ratio * 0.85})`;
-          ctx.lineWidth = Math.max(1.2, snake.width * ratio);
-          ctx.lineCap = "round";
-          ctx.stroke();
+        // Draw simple, identical electric blue lines (no head, no tail, uniform width)
+        ctx.beginPath();
+        ctx.moveTo(snake.history[0].x, snake.history[0].y);
+        for (let i = 1; i < snake.history.length; i++) {
+          ctx.lineTo(snake.history[i].x, snake.history[i].y);
         }
-
-        ctx.restore();
+        ctx.strokeStyle = "#2f80ed";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.stroke();
       });
 
       animId = requestAnimationFrame(render);
