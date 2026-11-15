@@ -941,9 +941,8 @@ router.post(
 // POST /api/admin/run-year-progression
 // Manually triggers the yearly promotion/graduation job on
 // demand - the same logic that runs automatically once a day.
-// Exists mainly for testing (see YEAR_PROGRESSION_DAYS in
-// services/yearProgressionService.js) and for demonstrating the
-// feature without waiting for the scheduled run.
+// Exists for testing and for demonstrating the feature
+// without waiting for the scheduled August 10 run.
 // ======================================================
 router.post(
     "/run-year-progression",
