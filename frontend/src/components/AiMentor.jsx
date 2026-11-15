@@ -196,35 +196,97 @@ function SnakeCanvas({ hasMessages }) {
     handleResize();
     window.addEventListener("resize", handleResize);
 
-    // 2 organic roaming neon snakes that explore the entire screen
+    // 6 organic roaming neon snakes exploring the entire screen with distinct styles & colors
     const snakes = [
       {
-        x: w * 0.3 || 120,
-        y: h * 0.35 || 160,
+        x: w * 0.25 || 100,
+        y: h * 0.3 || 140,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
         speed: 2.2,
-        length: 50,
+        length: 54,
         width: 3.8,
         seed: 0,
         headColor: "#67e8f9",
         bodyColor: "47, 128, 237",
+        glowColor: "rgba(56, 189, 248, 0.75)",
         history: [],
         turnCounter: 0
       },
       {
-        x: w * 0.7 || 280,
-        y: h * 0.65 || 320,
+        x: w * 0.75 || 300,
+        y: h * 0.65 || 340,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 1.8,
-        length: 42,
-        width: 3.2,
+        speed: 1.9,
+        length: 46,
+        width: 3.4,
         seed: 100,
         headColor: "#38bdf8",
         bodyColor: "37, 99, 235",
+        glowColor: "rgba(47, 128, 237, 0.7)",
         history: [],
         turnCounter: 15
+      },
+      {
+        x: w * 0.5 || 200,
+        y: h * 0.2 || 90,
+        angle: Math.random() * Math.PI * 2,
+        targetAngle: Math.random() * Math.PI * 2,
+        speed: 2.4,
+        length: 42,
+        width: 3.0,
+        seed: 200,
+        headColor: "#a7f3d0",
+        bodyColor: "0, 240, 118",
+        glowColor: "rgba(0, 240, 118, 0.7)",
+        history: [],
+        turnCounter: 8
+      },
+      {
+        x: w * 0.8 || 320,
+        y: h * 0.25 || 120,
+        angle: Math.random() * Math.PI * 2,
+        targetAngle: Math.random() * Math.PI * 2,
+        speed: 1.7,
+        length: 40,
+        width: 2.8,
+        seed: 300,
+        headColor: "#fef08a",
+        bodyColor: "255, 183, 3",
+        glowColor: "rgba(255, 183, 3, 0.65)",
+        history: [],
+        turnCounter: 22
+      },
+      {
+        x: w * 0.2 || 80,
+        y: h * 0.8 || 420,
+        angle: Math.random() * Math.PI * 2,
+        targetAngle: Math.random() * Math.PI * 2,
+        speed: 2.6,
+        length: 36,
+        width: 2.6,
+        seed: 400,
+        headColor: "#ffffff",
+        bodyColor: "56, 189, 248",
+        glowColor: "rgba(56, 189, 248, 0.85)",
+        history: [],
+        turnCounter: 5
+      },
+      {
+        x: w * 0.6 || 240,
+        y: h * 0.85 || 450,
+        angle: Math.random() * Math.PI * 2,
+        targetAngle: Math.random() * Math.PI * 2,
+        speed: 1.5,
+        length: 58,
+        width: 3.2,
+        seed: 500,
+        headColor: "#60a5fa",
+        bodyColor: "30, 64, 175",
+        glowColor: "rgba(47, 128, 237, 0.5)",
+        history: [],
+        turnCounter: 18
       }
     ];
 
@@ -276,7 +338,7 @@ function SnakeCanvas({ hasMessages }) {
 
         // Draw glowing slithering snake
         ctx.save();
-        ctx.shadowColor = "#38bdf8";
+        ctx.shadowColor = snake.glowColor || "#38bdf8";
         ctx.shadowBlur = 12;
 
         for (let i = 0; i < snake.history.length - 1; i++) {
@@ -301,7 +363,7 @@ function SnakeCanvas({ hasMessages }) {
         ctx.arc(head.x, head.y, snake.width * 1.15, 0, Math.PI * 2);
         ctx.fillStyle = snake.headColor;
         ctx.shadowBlur = 16;
-        ctx.shadowColor = "#67e8f9";
+        ctx.shadowColor = snake.headColor;
         ctx.fill();
 
         ctx.restore();
