@@ -16,6 +16,7 @@ const { sendErrorAlert } = require("./services/errorAlertService");
 const leaderboardRoutes = require("./routes/leaderboardRoutes");
 const studentRoutes = require("./routes/studentRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 const startSchedules = require("./services/scheduler");
 
 // Fail fast, with a clear message, if a required env var is missing -
@@ -104,6 +105,7 @@ app.use("/api/leetcode", leetcodeRoutes);
 app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/ai", aiRoutes);
 
 // Homepage
 app.get("/", (req, res) => {

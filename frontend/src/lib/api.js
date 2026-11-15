@@ -273,3 +273,13 @@ export const adminApi = {
     return request(`/admin/audit-log?${params.toString()}`);
   }
 };
+
+// ------------------------------------------------------------
+// AI CODE MENTOR
+// ------------------------------------------------------------
+
+export const aiApi = {
+  getCredits: () => request("/ai/credits"),
+  chat: ({ message, history = [] }) =>
+    request("/ai/chat", { method: "POST", body: { message, history } })
+};
