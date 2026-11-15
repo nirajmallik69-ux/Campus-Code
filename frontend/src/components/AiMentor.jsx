@@ -491,8 +491,8 @@ export default function AiMentor() {
           type="button"
           style={{
             position: "fixed",
-            bottom: "20px",
-            right: "20px",
+            bottom: "16px",
+            right: "16px",
             zIndex: 9999,
             background: "none",
             border: "none",
@@ -505,7 +505,7 @@ export default function AiMentor() {
             transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.transform = "scale(1.12) translateY(-4px)";
+            e.currentTarget.style.transform = "scale(1.1) translateY(-4px)";
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.transform = "scale(1) translateY(0)";
@@ -514,8 +514,8 @@ export default function AiMentor() {
           <div
             style={{
               position: "relative",
-              width: "74px",
-              height: "74px",
+              width: "100px",
+              height: "100px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center"
@@ -532,32 +532,10 @@ export default function AiMentor() {
                 width: "100%",
                 height: "100%",
                 objectFit: "contain",
-                filter: "drop-shadow(0 8px 24px rgba(47, 128, 237, 0.55))",
+                filter: "drop-shadow(0 10px 28px rgba(47, 128, 237, 0.5))",
                 pointerEvents: "none"
               }}
             />
-
-            {/* Daily Credits Badge on top-right of Robot */}
-            {credits.remainingCredits > 0 && (
-              <span
-                style={{
-                  position: "absolute",
-                  top: "2px",
-                  right: "2px",
-                  backgroundColor: "#00f076",
-                  color: "#0a0d1a",
-                  padding: "2px 7px",
-                  borderRadius: "9999px",
-                  fontSize: "11px",
-                  fontWeight: 900,
-                  boxShadow: "0 2px 10px rgba(0, 240, 118, 0.6)",
-                  border: "2px solid #111424",
-                  lineHeight: 1
-                }}
-              >
-                {credits.remainingCredits}
-              </span>
-            )}
           </div>
         </button>
       )}
