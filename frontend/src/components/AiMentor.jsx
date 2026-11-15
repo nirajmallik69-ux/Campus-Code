@@ -491,8 +491,8 @@ export default function AiMentor() {
           type="button"
           style={{
             position: "fixed",
-            bottom: "16px",
-            right: "16px",
+            bottom: "8px",
+            right: "8px",
             zIndex: 9999,
             background: "none",
             border: "none",
@@ -514,8 +514,10 @@ export default function AiMentor() {
           <div
             style={{
               position: "relative",
-              width: "100px",
-              height: "100px",
+              width: "160px",
+              height: "160px",
+              maxWidth: "28vw",
+              maxHeight: "28vw",
               display: "flex",
               alignItems: "center",
               justifyContent: "center"
