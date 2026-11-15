@@ -103,8 +103,10 @@ router.post(
             });
         }
 
-        // 3. Fetch student profile details for better AI contextualization
-        const user = await User.findById(req.user.userId).select("name year branch").lean();
+        // 3. Fetch student profile details for live contextualization
+        const user = await User.findById(req.user.userId)
+            .select("name year branch campusRank yearRank totalPoints")
+            .lean();
 
         // 3. Query Gemini AI with multi-key pool and caching
         const result = await askGeminiMentor({

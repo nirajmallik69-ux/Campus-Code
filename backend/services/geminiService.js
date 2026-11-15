@@ -260,10 +260,19 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
         }
     }
 
-    // Contextualize with student name/year if available
+    // Contextualize with live student profile & leaderboard standing if available
     let promptWithContext = cleanQuestion;
     if (student?.name && contents.length === 0) {
-        promptWithContext = `[Context: Student name is ${student.name}, Year ${student.year || "N/A"} in ${student.branch || "CSE"}]\n\n${cleanQuestion}`;
+        const statsSummary = [
+            `Name: ${student.name}`,
+            `Year: ${student.year || "N/A"}`,
+            `Branch: ${student.branch || "CSE"}`,
+            typeof student.totalPoints === "number" ? `Total Points: ${student.totalPoints}` : null,
+            student.campusRank ? `Campus Rank: #${student.campusRank}` : null,
+            student.yearRank ? `Year Rank: #${student.yearRank}` : null
+        ].filter(Boolean).join(", ");
+
+        promptWithContext = `[Student Live Context: ${statsSummary}]\n\n${cleanQuestion}`;
     }
 
     contents.push({
