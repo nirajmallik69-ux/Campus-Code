@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe } from "lucide-react";
+import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe, Info } from "lucide-react";
 import Avatar from "../components/Avatar";
 
 // ------------------------------------------------------------
@@ -79,6 +79,23 @@ export default function About() {
               Sign-in is restricted to <code>@silicon.ac.in</code> emails. To maintain competitive integrity,
               platform handles lock once linked — only an administrator can change or unlock handles.
             </p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 14 }}>
+          <Info size={20} color="var(--accent)" />
+          <div>
+            <strong>Do College / Institute Contests Count?</strong>
+            <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
+              Questions solved in college-organized or internal contests (such as campus lab tests or custom institute contest links on HackerRank, CodeChef, or Codeforces) <strong>do not count toward Campus Code points</strong>:
+            </p>
+            <ul className="text-secondary" style={{ fontSize: 13, marginTop: 8, paddingLeft: 18, lineHeight: 1.6 }}>
+              <li>
+                <strong>1. Public API Isolation:</strong> Third-party platforms isolate internal contests under custom domains, which do not increment your public profile problem counts on platform APIs.
+              </li>
+              <li>
+                <strong>2. Fair Play & Anti-Cheating:</strong> Prevents artificial point-farming via private mock contests with trivial problems. Campus Code strictly tracks verified global public problem archives and official global rated contests.
+              </li>
+            </ul>
           </div>
         </div>
       </div>

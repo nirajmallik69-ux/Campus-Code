@@ -130,6 +130,20 @@ export default function Terms() {
           <li><strong>CodeChef:</strong> Quantized tier scoring based on the student's public <strong>Profile Contest Rating</strong> and solve volume: Profile Contest Rating &lt; 700 (or unrated practice) awards 1 pt for every 10 solved problems. Profile Contest Rating 700–1599 awards 1 pt for every 4 solved problems. Profile Contest Rating ≥ 1600 awards 1 pt for each question (2 pts for every 2 questions). All points are strictly quantized as integers with zero decimals.</li>
           <li><strong>HackerRank:</strong> Scored across difficulty tiers: Easy (1 pt), Medium (2 pts), and Hard (3 pts).</li>
         </ul>
+        <p style={{ marginTop: 14 }}>
+          <strong>Institute & College-Organized Contests (Non-Counting Policy):</strong>
+        </p>
+        <p>
+          Problems solved during internal college contests, lab tests, or institute-hosted challenges (e.g., custom contests on HackerRank, CodeChef, or Codeforces) <strong>do not count toward Campus Code points</strong>. This policy is governed by two technical and integrity reasons:
+        </p>
+        <ul>
+          <li>
+            <strong>1. Public API Isolation:</strong> Third-party coding platforms isolate private or college-level contests under custom contest domains. Solutions submitted within these private contest environments do not update the student's global public profile problem counts retrieved via public platform APIs.
+          </li>
+          <li>
+            <strong>2. Fair Play & Anti-Cheating:</strong> Allowing unverified or private contests would enable artificial score farming (e.g., creating trivial "Hello World" questions to claim thousands of illegitimate points). Campus Code strictly tracks verified, global public problem archives (LeetCode Problemset, HackerRank Practice tracks, Codeforces Problemset, GfG Practice, CodeChef public problems) and official global rated contests.
+          </li>
+        </ul>
         <p style={{ marginTop: 10 }}>
           We do not sell, rent, or monetize your personal data, nor is it ever shared with third-party advertisers.
         </p>
