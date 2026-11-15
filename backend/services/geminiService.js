@@ -67,9 +67,9 @@ function getKeyPool() {
     };
 
     addKey(process.env.GEMINI_API_KEY, "key-primary");
-    addKey(process.env.GEMINI_API_KEY_2, "key-2");
-    addKey(process.env.GEMINI_API_KEY_3, "key-3");
-    addKey(process.env.GEMINI_API_KEY_4, "key-4");
+    for (let i = 2; i <= 10; i++) {
+        addKey(process.env[`GEMINI_API_KEY_${i}`], `key-${i}`);
+    }
 
     if (process.env.GEMINI_API_KEYS) {
         const extra = process.env.GEMINI_API_KEYS.split(",").map((k) => k.trim()).filter(Boolean);
@@ -334,6 +334,17 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
 
                 if (!res.ok) {
                     const errorMsg = data?.error?.message || `HTTP ${res.status}`;
+                    // If key is permanently invalid or bound service account is disabled/deleted, fail over immediately to next key
+                    if (
+                        res.status === 400 ||
+                        res.status === 403 ||
+                        /service account (is )?deleted or disabled/i.test(errorMsg) ||
+                        /API_KEY_INVALID|API key not valid/i.test(errorMsg)
+                    ) {
+                        console.warn(`[geminiService] Key "${keyItem.id}" failed authentication (${errorMsg}). Disabling key and failing over to next key.`);
+                        markKeyExhausted(keyItem.id, 24 * 60 * 60 * 1000);
+                        break; // immediately try next key in pool
+                    }
                     throw new Error(errorMsg);
                 }
 

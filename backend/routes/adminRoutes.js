@@ -521,7 +521,7 @@ router.patch(
                         lastSyncStatus: "pending",
                         lastSyncError: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentStats(newStats, {
                     force: true,
@@ -556,7 +556,7 @@ router.patch(
                         lastSyncStatus: "pending",
                         lastSyncError: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentCodeforcesStats(cfDoc, {
                     force: true,
@@ -590,7 +590,7 @@ router.patch(
                         lastSyncStatus: "pending",
                         lastSyncError: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentHackerRankStats(hrDoc, {
                     force: true,
@@ -626,7 +626,7 @@ router.patch(
                         lastSyncStatus: "pending",
                         lastSyncError: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentCodeChefStats(ccDoc, {
                     force: true,
@@ -660,7 +660,7 @@ router.patch(
                         lastSyncStatus: "pending",
                         lastSyncError: null
                     },
-                    { upsert: true, new: true }
+                    { upsert: true, returnDocument: "after" }
                 );
                 syncStudentGeeksforGeeksStats(gfgDoc, {
                     force: true,
@@ -738,7 +738,7 @@ router.patch(
             updatedDoc = await CodeforcesStats.findOneAndUpdate(
                 { userId: user._id },
                 { $set: updateFields },
-                { upsert: true, new: true }
+                { upsert: true, returnDocument: "after" }
             );
             clearResolvedSyncFailure(user._id, "codeforces").catch(() => {});
         } else if (p === "hackerrank") {
@@ -751,7 +751,7 @@ router.patch(
             updatedDoc = await HackerRankStats.findOneAndUpdate(
                 { userId: user._id },
                 { $set: updateFields },
-                { upsert: true, new: true }
+                { upsert: true, returnDocument: "after" }
             );
             clearResolvedSyncFailure(user._id, "hackerrank").catch(() => {});
         }

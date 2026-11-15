@@ -119,7 +119,7 @@ router.post(
         const updatedUsage = await AiUsage.findOneAndUpdate(
             { userId: req.user.userId, date: today },
             { $inc: { count: 1 }, $set: { lastUsedAt: new Date() } },
-            { upsert: true, new: true }
+            { upsert: true, returnDocument: "after" }
         );
 
         const newCount = updatedUsage?.count || (currentCount + 1);
