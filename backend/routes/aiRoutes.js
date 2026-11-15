@@ -85,7 +85,7 @@ router.post(
 
         if (currentCount >= DAILY_LIMIT) {
             return res.status(429).json({
-                message: "You have used all 5 of your daily AI Mentor credits. They recharge tonight at midnight IST!",
+                message: `You have used all ${DAILY_LIMIT} of your daily AI Mentor credits. They recharge tonight at midnight IST!`,
                 remainingCredits: 0,
                 dailyLimit: DAILY_LIMIT,
                 resetsAt: getNextMidnightIST()
