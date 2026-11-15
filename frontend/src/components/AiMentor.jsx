@@ -482,56 +482,83 @@ export default function AiMentor() {
         }
       `}</style>
 
-      {/* Floating Action Button */}
+      {/* Floating Robot Launcher Button */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
           aria-label="Open Campus Code AI Mentor"
+          title="Open AI Mentor"
           type="button"
           style={{
             position: "fixed",
-            bottom: "24px",
-            right: "24px",
+            bottom: "20px",
+            right: "20px",
             zIndex: 9999,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "9px",
-            padding: "12px 20px",
-            borderRadius: "9999px",
-            backgroundColor: "#15182e",
-            color: "#ffffff",
-            fontWeight: 700,
-            fontSize: "13.5px",
-            border: "1.5px solid #2f80ed",
-            boxShadow: "0 10px 30px -5px rgba(47, 128, 237, 0.4), 0 0 15px rgba(47, 128, 237, 0.2)",
+            background: "none",
+            border: "none",
+            padding: 0,
             cursor: "pointer",
-            transition: "all 0.2s cubic-bezier(0.16, 1, 0.3, 1)"
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            outline: "none",
+            transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.transform = "scale(1.05)";
-            e.currentTarget.style.boxShadow = "0 12px 35px -5px rgba(47, 128, 237, 0.6), 0 0 20px rgba(47, 128, 237, 0.4)";
+            e.currentTarget.style.transform = "scale(1.12) translateY(-4px)";
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.transform = "scale(1)";
-            e.currentTarget.style.boxShadow = "0 10px 30px -5px rgba(47, 128, 237, 0.4), 0 0 15px rgba(47, 128, 237, 0.2)";
+            e.currentTarget.style.transform = "scale(1) translateY(0)";
           }}
         >
-          <Sparkles size={16} color="#2f80ed" style={{ animation: "pulse 2s infinite" }} />
-          <span>AI Mentor</span>
-          {credits.remainingCredits > 0 && (
-            <span
+          <div
+            style={{
+              position: "relative",
+              width: "74px",
+              height: "74px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}
+          >
+            {/* Animated Robot Video / GIF */}
+            <video
+              src="/robot.webm"
+              autoPlay
+              loop
+              muted
+              playsInline
               style={{
-                backgroundColor: "#00f076",
-                color: "#0a0d1a",
-                padding: "2px 7px",
-                borderRadius: "9999px",
-                fontSize: "11px",
-                fontWeight: 800
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+                filter: "drop-shadow(0 8px 24px rgba(47, 128, 237, 0.55))",
+                pointerEvents: "none"
               }}
-            >
-              {credits.remainingCredits}
-            </span>
-          )}
+            />
+
+            {/* Daily Credits Badge on top-right of Robot */}
+            {credits.remainingCredits > 0 && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: "2px",
+                  right: "2px",
+                  backgroundColor: "#00f076",
+                  color: "#0a0d1a",
+                  padding: "2px 7px",
+                  borderRadius: "9999px",
+                  fontSize: "11px",
+                  fontWeight: 900,
+                  boxShadow: "0 2px 10px rgba(0, 240, 118, 0.6)",
+                  border: "2px solid #111424",
+                  lineHeight: 1
+                }}
+              >
+                {credits.remainingCredits}
+              </span>
+            )}
+          </div>
         </button>
       )}
 
@@ -577,15 +604,23 @@ export default function AiMentor() {
                   width: "36px",
                   height: "36px",
                   borderRadius: "50%",
-                  background: "#2f80ed",
+                  backgroundColor: "#111424",
+                  border: "1.5px solid rgba(47, 128, 237, 0.4)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "#fff",
+                  overflow: "hidden",
                   boxShadow: "0 4px 12px rgba(47, 128, 237, 0.4)"
                 }}
               >
-                <Bot size={18} />
+                <video
+                  src="/robot.webm"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }}
+                />
               </div>
               <div>
                 <div style={{ fontSize: "14px", fontWeight: 800, color: "#ffffff", display: "flex", alignItems: "center", gap: "6px" }}>
