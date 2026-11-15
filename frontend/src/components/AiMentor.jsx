@@ -566,7 +566,7 @@ export default function AiMentor() {
       {isOpen && (
         <div
           role="dialog"
-          aria-label="Campus Code Mentor"
+          aria-label="Campus Bot"
           style={{
             position: "fixed",
             bottom: "20px",
@@ -600,7 +600,7 @@ export default function AiMentor() {
           >
             <div>
               <div style={{ fontSize: "13px", fontWeight: 600, color: "#f8fafc", letterSpacing: "-0.01em" }}>
-                Campus Code
+                Campus Bot
               </div>
             </div>
 
