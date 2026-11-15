@@ -196,14 +196,14 @@ function SnakeCanvas({ hasMessages }) {
     handleResize();
     window.addEventListener("resize", handleResize);
 
-    // Simple, identical electric blue lines (varied lengths, no head or tail)
+    // Simple, identical electric blue lines moving calmly and slowly
     const snakes = [
       {
         x: w * 0.25 || 100,
         y: h * 0.3 || 140,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.1,
+        speed: 1.1, // Calm, gentle speed
         length: 95, // Longer line
         seed: 0,
         history: [],
@@ -214,7 +214,7 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.65 || 340,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.4,
+        speed: 1.3,
         length: 22, // Shorter line
         seed: 100,
         history: [],
@@ -225,7 +225,7 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.2 || 90,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.0,
+        speed: 1.0,
         length: 80, // Longer line
         seed: 200,
         history: [],
@@ -236,7 +236,7 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.25 || 120,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.2,
+        speed: 1.2,
         length: 28, // Shorter line
         seed: 300,
         history: [],
@@ -247,7 +247,7 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.8 || 420,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 2.5,
+        speed: 1.35,
         length: 18, // Shorter line
         seed: 400,
         history: [],
@@ -258,7 +258,7 @@ function SnakeCanvas({ hasMessages }) {
         y: h * 0.85 || 450,
         angle: Math.random() * Math.PI * 2,
         targetAngle: Math.random() * Math.PI * 2,
-        speed: 1.7,
+        speed: 0.85,
         length: 110, // Longer line
         seed: 500,
         history: [],
@@ -274,28 +274,28 @@ function SnakeCanvas({ hasMessages }) {
       ctx.clearRect(0, 0, w, h);
 
       snakes.forEach((snake) => {
-        // Natural wander steering
+        // Natural wander steering (slower intervals for smoother curves)
         snake.turnCounter++;
-        if (snake.turnCounter > 18) {
-          snake.targetAngle += (Math.random() - 0.5) * 1.4;
+        if (snake.turnCounter > 30) {
+          snake.targetAngle += (Math.random() - 0.5) * 1.2;
           snake.turnCounter = 0;
         }
 
         // Steer away smoothly from walls
         const margin = 35;
-        if (snake.x < margin) snake.targetAngle = 0 + (Math.random() - 0.5) * 0.6;
-        if (snake.x > w - margin) snake.targetAngle = Math.PI + (Math.random() - 0.5) * 0.6;
-        if (snake.y < margin) snake.targetAngle = Math.PI / 2 + (Math.random() - 0.5) * 0.6;
-        if (snake.y > h - margin) snake.targetAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.6;
+        if (snake.x < margin) snake.targetAngle = 0 + (Math.random() - 0.5) * 0.5;
+        if (snake.x > w - margin) snake.targetAngle = Math.PI + (Math.random() - 0.5) * 0.5;
+        if (snake.y < margin) snake.targetAngle = Math.PI / 2 + (Math.random() - 0.5) * 0.5;
+        if (snake.y > h - margin) snake.targetAngle = -Math.PI / 2 + (Math.random() - 0.5) * 0.5;
 
         // Angle interpolation
         let diff = snake.targetAngle - snake.angle;
         while (diff < -Math.PI) diff += Math.PI * 2;
         while (diff > Math.PI) diff -= Math.PI * 2;
 
-        // Smooth wave wiggle
-        const wiggle = Math.sin(Date.now() * 0.007 + snake.seed) * 0.08;
-        snake.angle += diff * 0.07 + wiggle;
+        // Gentle, slow wave wiggle
+        const wiggle = Math.sin(Date.now() * 0.0035 + snake.seed) * 0.05;
+        snake.angle += diff * 0.045 + wiggle;
 
         snake.x += Math.cos(snake.angle) * snake.speed;
         snake.y += Math.sin(snake.angle) * snake.speed;
