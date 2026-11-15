@@ -296,69 +296,39 @@ export default function AiMentor() {
           }
         }
 
-        @keyframes swirlDrift1 {
+        @keyframes snakeSlither1 {
           0% {
-            transform: translate(0px, 0px) rotate(0deg) scale(1);
-          }
-          33% {
-            transform: translate(18px, -22px) rotate(6deg) scale(1.06);
-          }
-          66% {
-            transform: translate(-14px, 16px) rotate(-5deg) scale(0.96);
+            stroke-dashoffset: 1000;
           }
           100% {
-            transform: translate(12px, -10px) rotate(3deg) scale(1.03);
+            stroke-dashoffset: 0;
           }
         }
 
-        @keyframes swirlDrift2 {
+        @keyframes snakeSlither2 {
           0% {
-            transform: translate(0px, 0px) rotate(0deg) scale(1);
-          }
-          38% {
-            transform: translate(-20px, 18px) rotate(-8deg) scale(1.09);
-          }
-          72% {
-            transform: translate(16px, -14px) rotate(7deg) scale(0.94);
+            stroke-dashoffset: 1000;
           }
           100% {
-            transform: translate(-10px, 12px) rotate(-4deg) scale(1.04);
+            stroke-dashoffset: 0;
           }
         }
 
-        @keyframes swirlDrift3 {
+        @keyframes snakeSlither3 {
           0% {
-            transform: translate(0px, 0px) rotate(0deg) scale(1);
-          }
-          30% {
-            transform: translate(16px, 20px) rotate(7deg) scale(0.93);
-          }
-          70% {
-            transform: translate(-18px, -18px) rotate(-6deg) scale(1.07);
+            stroke-dashoffset: 1000;
           }
           100% {
-            transform: translate(10px, -12px) rotate(4deg) scale(0.97);
+            stroke-dashoffset: 0;
           }
         }
 
-        @keyframes swirlDrift4 {
-          0% {
-            transform: translate(0px, 0px) rotate(0deg) scale(0.95);
-          }
-          50% {
-            transform: translate(-16px, -16px) rotate(9deg) scale(1.08);
-          }
-          100% {
-            transform: translate(14px, 14px) rotate(-7deg) scale(0.98);
-          }
-        }
-
-        @keyframes neonSwirlPulse {
+        @keyframes snakeGlowPulse {
           0%, 100% {
-            filter: drop-shadow(0 0 5px rgba(47, 128, 237, 0.45));
+            filter: drop-shadow(0 0 5px #38bdf8) drop-shadow(0 0 12px rgba(47, 128, 237, 0.75));
           }
           50% {
-            filter: drop-shadow(0 0 16px rgba(47, 128, 237, 0.85));
+            filter: drop-shadow(0 0 9px #60a5fa) drop-shadow(0 0 22px rgba(56, 189, 248, 0.95));
           }
         }
       `}</style>
@@ -602,7 +572,7 @@ export default function AiMentor() {
                 overflow: "hidden"
               }}
             >
-              {/* Background Electric Blue Swirling Doodles (Animated smoothly) */}
+              {/* Background Electric Blue Snake Paths (Slithering smoothly like a snake) */}
               <svg
                 style={{
                   position: "absolute",
@@ -618,54 +588,82 @@ export default function AiMentor() {
                 viewBox="0 0 380 400"
                 fill="none"
               >
-                {/* Top loop ribbon */}
+                <defs>
+                  <linearGradient id="snakeBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#67e8f9" />
+                    <stop offset="30%" stopColor="#38bdf8" />
+                    <stop offset="80%" stopColor="#2563eb" />
+                    <stop offset="100%" stopColor="#1d4ed8" />
+                  </linearGradient>
+                  <linearGradient id="snakeCyanGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#a5f3fc" />
+                    <stop offset="40%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="#1e40af" />
+                  </linearGradient>
+                </defs>
+
+                {/* Track 1: Iconic top loop ribbon */}
+                {/* Faint base track */}
                 <path
-                  d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100"
-                  stroke="#2f80ed"
+                  d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100 C 240 145, 290 120, 320 70"
+                  stroke="rgba(47, 128, 237, 0.16)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {/* Snake 1 crawling along Track 1 */}
+                <path
+                  pathLength="1000"
+                  d="M -30 110 C 30 120, 60 50, 85 25 C 115 -5, 140 45, 115 85 C 90 125, 75 60, 115 35 C 150 15, 180 50, 210 100 C 240 145, 290 120, 320 70"
+                  stroke="url(#snakeBlueGrad)"
                   strokeWidth="3.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   style={{
-                    transformBox: "fill-box",
-                    transformOrigin: "center",
-                    animation: "swirlDrift1 8s ease-in-out infinite alternate, neonSwirlPulse 4s ease-in-out infinite alternate"
+                    strokeDasharray: "170 830",
+                    animation: "snakeSlither1 4.5s linear infinite, snakeGlowPulse 3s ease-in-out infinite"
                   }}
                 />
-                {/* Top right circular arc */}
+
+                {/* Track 2: Top right circular loop */}
+                {/* Faint base track */}
                 <path
-                  d="M 320 60 C 370 90, 380 160, 330 190 C 300 210, 290 160, 320 120"
-                  stroke="#2f80ed"
+                  d="M 320 50 C 380 85, 390 165, 335 195 C 295 215, 280 155, 320 115 C 360 70, 385 130, 345 175"
+                  stroke="rgba(47, 128, 237, 0.16)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                {/* Snake 2 crawling along Track 2 */}
+                <path
+                  pathLength="1000"
+                  d="M 320 50 C 380 85, 390 165, 335 195 C 295 215, 280 155, 320 115 C 360 70, 385 130, 345 175"
+                  stroke="url(#snakeCyanGrad)"
                   strokeWidth="3.5"
                   strokeLinecap="round"
                   style={{
-                    transformBox: "fill-box",
-                    transformOrigin: "center",
-                    animation: "swirlDrift2 10s ease-in-out infinite alternate, neonSwirlPulse 5s ease-in-out infinite alternate"
+                    strokeDasharray: "150 850",
+                    animation: "snakeSlither2 5.5s linear infinite, snakeGlowPulse 3.5s ease-in-out infinite"
                   }}
                 />
-                {/* Bottom left curve */}
+
+                {/* Track 3: Bottom left curve */}
+                {/* Faint base track */}
                 <path
-                  d="M -20 250 C 45 270, 60 340, 15 380 C -20 410, -30 360, -10 320"
-                  stroke="#2f80ed"
+                  d="M -20 250 C 45 270, 65 340, 20 380 C -15 410, -25 360, -5 320 C 15 280, 60 310, 35 365"
+                  stroke="rgba(47, 128, 237, 0.16)"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                {/* Snake 3 crawling along Track 3 */}
+                <path
+                  pathLength="1000"
+                  d="M -20 250 C 45 270, 65 340, 20 380 C -15 410, -25 360, -5 320 C 15 280, 60 310, 35 365"
+                  stroke="url(#snakeBlueGrad)"
                   strokeWidth="3.5"
                   strokeLinecap="round"
                   style={{
-                    transformBox: "fill-box",
-                    transformOrigin: "center",
-                    animation: "swirlDrift3 9s ease-in-out infinite alternate, neonSwirlPulse 4.5s ease-in-out infinite alternate"
-                  }}
-                />
-                {/* Floating ambient center loop */}
-                <path
-                  d="M 210 170 C 250 150, 290 200, 260 235 C 230 265, 195 210, 230 185"
-                  stroke="#2f80ed"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  opacity="0.55"
-                  style={{
-                    transformBox: "fill-box",
-                    transformOrigin: "center",
-                    animation: "swirlDrift4 12s ease-in-out infinite alternate, neonSwirlPulse 6s ease-in-out infinite alternate"
+                    strokeDasharray: "160 840",
+                    animation: "snakeSlither3 6s linear infinite, snakeGlowPulse 4s ease-in-out infinite"
                   }}
                 />
               </svg>
