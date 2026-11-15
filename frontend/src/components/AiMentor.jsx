@@ -480,6 +480,18 @@ export default function AiMentor() {
             transform: translateY(0);
           }
         }
+
+        .campus-ai-robot-launcher {
+          width: 210px;
+          height: 210px;
+        }
+
+        @media (max-width: 640px) {
+          .campus-ai-robot-launcher {
+            width: 140px;
+            height: 140px;
+          }
+        }
       `}</style>
 
       {/* Floating Robot Launcher Button */}
@@ -512,12 +524,9 @@ export default function AiMentor() {
           }}
         >
           <div
+            className="campus-ai-robot-launcher"
             style={{
               position: "relative",
-              width: "160px",
-              height: "160px",
-              maxWidth: "28vw",
-              maxHeight: "28vw",
               display: "flex",
               alignItems: "center",
               justifyContent: "center"
@@ -534,7 +543,7 @@ export default function AiMentor() {
                 width: "100%",
                 height: "100%",
                 objectFit: "contain",
-                filter: "drop-shadow(0 10px 28px rgba(47, 128, 237, 0.5))",
+                filter: "drop-shadow(0 12px 32px rgba(47, 128, 237, 0.55))",
                 pointerEvents: "none"
               }}
             />
