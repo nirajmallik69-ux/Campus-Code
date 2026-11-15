@@ -311,10 +311,13 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
             try {
                 await throttleRequest();
 
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${keyItem.key}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(keyItem.key)}`;
                 const res = await fetch(url, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": keyItem.key
+                    },
                     body: JSON.stringify(requestBody),
                     signal: AbortSignal.timeout(15000)
                 });
