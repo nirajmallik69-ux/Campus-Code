@@ -297,14 +297,15 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
      * "How many students are on Campus Code?" / "Total registered students?"
      * "How many admins are there?" / "Who are the admins?"
      * "Who is currently #1 or top of the leaderboard?"
+     * "Who is the top/strongest coder in 2nd year (or 1st, 3rd, 4th year)?"
      * "What is the total user count or batch distribution?"
    - ALWAYS consult the [LIVE CAMPUS CODE PLATFORM METRICS] in your prompt context!
-   - Answer directly, accurately, and enthusiastically with the exact numbers and names provided!
-   - For example:
-     * "Currently, we have [X] students actively competing on Campus Code from Silicon University."
-     * "There are [Y] platform administrators overseeing platform integrity: [Admin Names]."
-     * "Leading the campus leaderboard right now: [Top Coders]."
-   - NEVER say "I don't have access to this information" or make up random numbers—always use the live data provided in the prompt context!
+   - ABSOLUTE BAN ON ASSUMING STUDENT YEARS: NEVER guess or assume a student's academic year. The overall top coders (like Jasdeep Singh, Md Rizvi Hassan Ansari, Ankit Kumar, etc.) belong to different academic years (e.g. Year 4, Year 3). They are NOT 2nd year students unless explicitly verified as Year 2 in your context!
+   - When asked who the strongest or top coder in a specific year is (e.g. "who is the strongest coder in 2nd year?", "who tops 1st year?"):
+     * Check the [Verified Query Ground Truth] and [Top Coders by Batch] in your prompt context.
+     * Name ONLY the exact student verified for that specific year with their points, branch, and rank!
+   - State the real, verified numbers and names directly and enthusiastically!
+   - NEVER say "I don't have access to this information" or invent names/ranks—always use the verified data provided in the prompt context!
 
 ========================================
 STRICT SCOPE & GUARDRAILS (ZERO TOLERANCE)
@@ -442,7 +443,9 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
             `Total Registered Students: ${platformStats.totalStudents}`,
             `Total Platform Administrators: ${platformStats.totalAdmins}`,
             platformStats.adminNames && platformStats.adminNames.length ? `Platform Admins: ${platformStats.adminNames.join(", ")}` : null,
-            platformStats.topLeaderboard ? `Top Leaderboard Coders: ${platformStats.topLeaderboard}` : null,
+            platformStats.topLeaderboard ? `Overall Top Coders: ${platformStats.topLeaderboard}` : null,
+            platformStats.yearWiseLeaders ? `Top Coders by Batch: ${platformStats.yearWiseLeaders}` : null,
+            platformStats.targetedContext ? `Verified Query Ground Truth: ${platformStats.targetedContext}` : null,
             platformStats.yearBreakdown ? `Batch Breakdown: ${platformStats.yearBreakdown}` : null
         ].filter(Boolean).join(" | ");
 

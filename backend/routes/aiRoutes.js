@@ -57,32 +57,54 @@ async function getLivePlatformStats() {
             totalStudents,
             adminUsers,
             topLeaderboard,
-            yearDistribution
+            yearDistribution,
+            topByYearData
         ] = await Promise.all([
             User.countDocuments().catch(() => 0),
             User.countDocuments({ role: "student" }).catch(() => 0),
             User.find({ role: "admin" }).select("name email").lean().catch(() => []),
             User.find({ role: { $in: ["student", "admin"] }, totalPoints: { $gt: 0 } })
                 .sort({ totalPoints: -1 })
-                .limit(3)
+                .limit(5)
                 .select("name totalPoints campusRank branch year")
                 .lean()
                 .catch(() => []),
             User.aggregate([
                 { $match: { role: { $in: ["student", "admin"] } } },
                 { $group: { _id: "$year", count: { $sum: 1 } } }
-            ]).catch(() => [])
+            ]).catch(() => []),
+            Promise.all([1, 2, 3, 4].map(async (y) => {
+                const leaders = await User.find({
+                    role: { $in: ["student", "admin"] },
+                    year: y,
+                    totalPoints: { $gt: 0 }
+                })
+                    .sort({ totalPoints: -1 })
+                    .limit(3)
+                    .select("name totalPoints campusRank yearRank branch year")
+                    .lean()
+                    .catch(() => []);
+                return {
+                    year: y,
+                    leaders: leaders.map((s, idx) => `#${idx + 1} in Year ${y}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"})`).join(", ")
+                };
+            })).catch(() => [])
         ]);
 
         const adminNames = adminUsers?.map((a) => a.name || a.email).filter(Boolean) || [];
+        const yearLeadersStr = (topByYearData || [])
+            .filter((item) => item.leaders)
+            .map((item) => `[Year ${item.year}: ${item.leaders}]`)
+            .join(" | ");
 
         cachedPlatformStats = {
             totalUsers,
             totalStudents: totalStudents || Math.max(0, totalUsers - (adminUsers?.length || 0)),
             totalAdmins: adminUsers?.length || 0,
             adminNames,
-            topLeaderboard: topLeaderboard?.map((s, i) => `#${i + 1} ${s.name} (${s.totalPoints} pts)`).join(", ") || "",
-            yearBreakdown: yearDistribution?.map((y) => `Year ${y._id || "N/A"}: ${y.count} students`).join(", ") || ""
+            topLeaderboard: topLeaderboard?.map((s, i) => `#${i + 1} ${s.name} (${s.totalPoints} pts, Year ${s.year || "N/A"}, ${s.branch || "CSE"})`).join(", ") || "",
+            yearBreakdown: yearDistribution?.map((y) => `Year ${y._id || "N/A"}: ${y.count} students`).join(", ") || "",
+            yearWiseLeaders: yearLeadersStr
         };
         lastStatsFetchTime = now;
         return cachedPlatformStats;
@@ -94,7 +116,8 @@ async function getLivePlatformStats() {
             totalAdmins: 0,
             adminNames: [],
             topLeaderboard: "",
-            yearBreakdown: ""
+            yearBreakdown: "",
+            yearWiseLeaders: ""
         };
     }
 }
@@ -202,14 +225,44 @@ router.post(
             }
         }
 
-        // 4. Query AI Mentor with multi-key pool, automatic model fallback, live metrics, and caching
+        // 4. Targeted Academic Year Lookup if question mentions a specific year
+        let targetedContext = "";
+        const cleanMsg = message.trim();
+        const yearMatch = cleanMsg.match(/\b(1st|first|2nd|second|3rd|third|4th|fourth|[1-4])\s*(?:year|yr)?\b/i);
+        if (yearMatch) {
+            const raw = yearMatch[1].toLowerCase();
+            const yearMap = { "1st": 1, "first": 1, "1": 1, "2nd": 2, "second": 2, "2": 2, "3rd": 3, "third": 3, "3": 3, "4th": 4, "fourth": 4, "4": 4 };
+            const targetYear = yearMap[raw];
+            if (targetYear) {
+                const yearTop5 = await User.find({
+                    role: { $in: ["student", "admin"] },
+                    year: targetYear,
+                    totalPoints: { $gt: 0 }
+                })
+                    .sort({ totalPoints: -1 })
+                    .limit(5)
+                    .select("name totalPoints campusRank yearRank branch")
+                    .lean()
+                    .catch(() => []);
+
+                if (yearTop5.length > 0) {
+                    targetedContext = `Top Year ${targetYear} Coders: ` +
+                        yearTop5.map((s, idx) => `#${idx + 1} in Year ${targetYear}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"}, Overall Campus Rank #${s.campusRank || "N/A"})`).join(", ");
+                }
+            }
+        }
+
+        // 5. Query AI Mentor with multi-key pool, automatic model fallback, live metrics, and caching
         let result;
         try {
             result = await askGeminiMentor({
-                message: message.trim(),
+                message: cleanMsg,
                 history: Array.isArray(history) ? history : [],
                 student: user || {},
-                platformStats
+                platformStats: {
+                    ...platformStats,
+                    targetedContext
+                }
             });
         } catch (aiErr) {
             console.error("[aiRoutes] AI service error:", aiErr);
