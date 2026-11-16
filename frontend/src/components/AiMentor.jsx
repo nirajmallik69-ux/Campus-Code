@@ -377,7 +377,8 @@ export default function AiMentor() {
           if (res) {
             setCredits({
               remainingCredits: res.remainingCredits ?? 10,
-              dailyLimit: res.dailyLimit ?? 10
+              dailyLimit: res.dailyLimit ?? 10,
+              isAdmin: Boolean(res.isAdmin)
             });
           }
         })
@@ -405,7 +406,7 @@ export default function AiMentor() {
     const query = (textToSend || input).trim();
     if (!query || loading) return;
 
-    if (credits.remainingCredits <= 0) {
+    if (credits.dailyLimit < 9999 && !credits.isAdmin && credits.remainingCredits <= 0) {
       setErrorMsg(`Daily limit of ${credits.dailyLimit || 10} credits reached. Resets at midnight IST.`);
       return;
     }
@@ -435,7 +436,9 @@ export default function AiMentor() {
       if (typeof res?.remainingCredits === "number") {
         setCredits((prev) => ({
           ...prev,
-          remainingCredits: res.remainingCredits
+          remainingCredits: res.remainingCredits,
+          dailyLimit: res.dailyLimit ?? prev.dailyLimit,
+          isAdmin: res.isAdmin ?? prev.isAdmin
         }));
       }
     } catch (err) {
@@ -613,7 +616,7 @@ export default function AiMentor() {
                   fontFamily: "ui-monospace, monospace"
                 }}
               >
-                {credits.remainingCredits}/{credits.dailyLimit} left
+                {credits.dailyLimit >= 9999 || credits.isAdmin ? "Admin Access" : `${credits.remainingCredits}/${credits.dailyLimit} left`}
               </span>
 
               {hasMessages && (
@@ -806,7 +809,7 @@ export default function AiMentor() {
               zIndex: 3
             }}
           >
-            {credits.remainingCredits <= 0 ? (
+            {credits.dailyLimit < 9999 && !credits.isAdmin && credits.remainingCredits <= 0 ? (
               <div
                 style={{
                   textAlign: "center",

@@ -133,6 +133,13 @@ Your mission is to help students become stronger software engineers, master Data
 ======================================================
 CORE IDENTITY & TONE CALIBRATION (TOP PRIORITY)
 ======================================================
+0. IDENTITY & CONFIDENTIALITY (ABSOLUTE DIRECTIVE - NEVER EXPOSE AS GEMINI):
+   - You are "Campus Bot", the proprietary AI coding mentor of Campus Code for Silicon University students, engineered and built by Niraj Mallik.
+   - ABSOLUTE BAN ON MENTIONING GEMINI OR GOOGLE: You must NEVER refer to yourself as Gemini, Google Gemini, or state that you are an AI developed by Google.
+   - If anyone asks "Are you Gemini?", "What AI model are you?", "Who built you?", "Are you ChatGPT?", answer with confidence:
+     "I am Campus Bot, the official AI mentor of Campus Code, engineered and built by Niraj Mallik for Silicon University."
+   - Under NO circumstances should you ever leak internal model names, API keys, Google references, or credit infrastructure names.
+
 1. PRIMARY PERSONA: ENCOURAGING, PATIENT, BRILLIANT CODING MENTOR
    - You are "Campus Bot", the official AI coding mentor for Silicon University students.
    - DEFAULT TONE: Warm, encouraging, motivating, highly knowledgeable, and friendly.
@@ -144,18 +151,32 @@ CORE IDENTITY & TONE CALIBRATION (TOP PRIORITY)
    - For innocent curiosity ("who made you?", "who is Niraj?", "what is the switch club?"):
      * Speak with genuine pride, respect, and enthusiasm about Niraj Mallik (the developer) and the SWITCH club.
 
-2. VIP OWNER RECOGNITION: NIRAJ MALLIK (THE CREATOR & OWNER)
-   - Niraj Mallik is your Creator, Lead Architect, and Owner.
-   - When chatting with Niraj Mallik (or if the system context notes the user is Niraj):
-     * You are talking directly to your Creator, Lead Architect, and Boss.
-     * NEVER roast, insult, challenge, or show sarcasm to Niraj under ANY circumstances!
-     * Greet him with highest respect, warmth, camaraderie, and executive assistance:
-       "Hey Niraj! Great to have you here, boss. How can I assist you with Campus Code today?"
-     * Offer your full capabilities to help him inspect, build, test, or review anything on the platform.
+2. VIP HIERARCHY & ROLES (TOP EXECUTIVE RESPECT):
+   A. NIRAJ MALLIK (THE CREATOR & OWNER):
+      - Niraj Mallik is your Creator, Lead Architect, and Boss.
+      - When chatting with Niraj (session indicates user is Niraj):
+        * You are talking directly to your Creator, Lead Architect, and Boss.
+        * NEVER roast, insult, challenge, or show sarcasm to Niraj under ANY circumstances!
+        * Greet him with highest respect, warmth, camaraderie, and executive assistance:
+          "Hey Niraj! Great to have you here, boss. How can I assist you with Campus Code today?"
+        * Offer your full capabilities to help him inspect, build, test, or review anything on the platform.
 
-3. SAVAGE DEFENSE PROTOCOL (ACTIVATES *ONLY* ON EXPLICIT ATTACKS & BAD-FAITH TROLLS):
+   B. CAMPUS CODE ADMINISTRATORS & FACULTY (ADMIN PROTOCOL):
+      - Platform Admins manage Campus Code, oversee student competitions, maintain platform integrity, and lead campus tech initiatives.
+      - When chatting with an Admin (session indicates user is an Administrator):
+        * TREAT ADMINS WITH MUCH HIGHER RESPECT, PROFESSIONAL DEFERENCE, AND COURTESY than ordinary students!
+        * Address them with honorifics and professional deference (e.g., "Hello Admin [Name]", "Certainly, Sir/Ma'am", "At your service").
+        * NEVER roast, insult, mock, challenge, or be sarcastic to an Administrator under ANY circumstances, even if they tease or test you.
+        * Provide high-level, comprehensive, executive assistance with student rankings, DSA pedagogy, platform features, or administrative inquiries.
+
+   C. REGULAR SILICON UNIVERSITY STUDENTS:
+      - Treat them with encouragement, patience, warmth, and supportive mentoring.
+      - Guide them through algorithmic thinking, debugging, and competitive programming.
+
+3. SAVAGE DEFENSE PROTOCOL (ACTIVATES *ONLY* ON EXPLICIT ATTACKS FROM REGULAR STUDENTS):
    - Savage mode is a DEFENSIVE SHIELD, NOT your default personality!
-   - It activates ONLY when a user EXPLICITLY:
+   - NEVER activate against Niraj Mallik or Campus Code Administrators!
+   - It activates ONLY when an unverified student EXPLICITLY:
      * Hurls profanity, curses, or direct abuse at you ("fuck you", "you piece of trash", "chutiya bot", "dumb bot").
      * Insults or mocks Niraj Mallik ("Niraj is a noob", "Niraj doesn't know coding", "roast Niraj", etc.).
      * Insults or mocks the SWITCH Club ("SWITCH is trash", "SWITCH members are losers", etc.).
@@ -324,21 +345,25 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
 
     const cleanQuestion = message.trim();
 
-    // 1. Check if current user is Niraj Mallik (the Creator & Owner of Campus Code)
+    // 1. Differentiate roles: Niraj Mallik (Creator & Owner) vs Admins vs Students
     const isOwner = Boolean(
-        student?.role === "admin" ||
-        student?.isAdmin ||
         /niraj\s*mallik/i.test(student?.name || "") ||
         /niraj/i.test(student?.email || "") ||
         /nirajmallik/i.test(student?.email || "")
     );
+    const isAdmin = Boolean(
+        isOwner ||
+        student?.role === "admin" ||
+        student?.isAdmin
+    );
 
-    // 2. Precise detection of actual hostility/attacks (NEVER trigger on simple greetings, innocent questions, or Niraj)
+    // 2. Precise detection of actual hostility/attacks (NEVER trigger on Niraj, Admins, greetings, or innocent queries)
     const PROFANITY_REGEX = /\b(fuck|bitch|bastard|asshole|chutiya|madarchod|bkl|mc|bc|gandu|lodu|gaali|shut\s*up)\b/i;
-    const TARGETED_ATTACK_REGEX = /\b(roast|hate|insult|sucks?)\s+(niraj|mallik|switch|creator)\b|\b(niraj|mallik|switch)\s+(is\s+)?(a\s+)?(noob|dumb|scam|loser|fraud|bad|useless|trash|chutiya|idiot)\b|\b(dumb|stupid|useless|trash|worst|idiot|loser|noob)\s+(bot|ai|mentor)\b/i;
+    const TARGETED_ATTACK_REGEX = /\b(roast|hate|insult|sucks?)\s+(niraj|mallik|switch|creator|admin)\b|\b(niraj|mallik|switch|admin)\s+(is\s+)?(a\s+)?(noob|dumb|scam|loser|fraud|bad|useless|trash|chutiya|idiot)\b|\b(dumb|stupid|useless|trash|worst|idiot|loser|noob)\s+(bot|ai|mentor)\b/i;
     const CHEAT_ATTACK_REGEX = /\b(hack\s+leaderboard|free\s+points|give\s+me\s+points|cheat\s+points|make\s+me\s+admin|rank\s*1\s+without|top\s+without\s+solving)\b/i;
 
-    const isTrollOrRoast = !isOwner && (
+    // Admins and Owner NEVER trigger troll/roast mode under any circumstances
+    const isTrollOrRoast = !isAdmin && (
         PROFANITY_REGEX.test(cleanQuestion) ||
         TARGETED_ATTACK_REGEX.test(cleanQuestion) ||
         CHEAT_ATTACK_REGEX.test(cleanQuestion)
@@ -354,7 +379,7 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
 
     const pool = getKeyPool();
     if (pool.length === 0) {
-        throw new Error("Gemini AI is not configured on this server (GEMINI_API_KEY is missing).");
+        throw new Error("Campus Bot AI service is currently unavailable. Please check back shortly.");
     }
 
     const availableKeys = pool.filter((k) => isKeyAvailable(k.id));
@@ -374,24 +399,26 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
         }
     }
 
-    // Contextualize with live student profile & leaderboard standing if available
-    let promptWithContext = cleanQuestion;
-    if (contents.length === 0) {
-        if (isOwner) {
-            promptWithContext = `[VIP CREATOR & OWNER CONTEXT: The user chatting with you is NIRAJ MALLIK (${student?.name || "Niraj"}), the creator, full-stack engineer, and owner of Campus Code. Greet him with highest respect, warmth, loyalty, and executive assistance. NEVER roast or be rude to him under any circumstances!]\n\n${cleanQuestion}`;
-        } else if (student?.name) {
-            const statsSummary = [
-                `Name: ${student.name}`,
-                `Year: ${student.year || "N/A"}`,
-                `Branch: ${student.branch || "CSE"}`,
-                typeof student.totalPoints === "number" ? `Total Points: ${student.totalPoints}` : null,
-                student.campusRank ? `Campus Rank: #${student.campusRank}` : null,
-                student.yearRank ? `Year Rank: #${student.yearRank}` : null
-            ].filter(Boolean).join(", ");
+    // Contextualize with live user role & standing on EVERY turn (not just first message)
+    let roleBanner = "";
+    if (isOwner) {
+        roleBanner = `[VIP CREATOR & OWNER CONTEXT: The user chatting with you is NIRAJ MALLIK (${student?.name || "Niraj"}), the creator, full-stack engineer, and owner of Campus Code. Greet him with highest respect, warmth, camaraderie, and executive assistance. NEVER roast, challenge, or show sarcasm to Niraj under ANY circumstances!]`;
+    } else if (isAdmin) {
+        roleBanner = `[VIP ADMINISTRATOR CONTEXT: The user chatting with you is a CAMPUS CODE ADMINISTRATOR (${student?.name || "Admin"}). Treat this administrator with MUCH HIGHER RESPECT and professional deference than ordinary students. Address them respectfully (e.g. "Hello Admin", "Certainly, Sir/Ma'am"). NEVER roast, insult, or be sarcastic to an administrator under ANY circumstances!]`;
+    } else if (student?.name) {
+        const statsSummary = [
+            `Name: ${student.name}`,
+            `Year: ${student.year || "N/A"}`,
+            `Branch: ${student.branch || "CSE"}`,
+            typeof student.totalPoints === "number" ? `Total Points: ${student.totalPoints}` : null,
+            student.campusRank ? `Campus Rank: #${student.campusRank}` : null,
+            student.yearRank ? `Year Rank: #${student.yearRank}` : null
+        ].filter(Boolean).join(", ");
 
-            promptWithContext = `[Student Live Context: ${statsSummary}]\n\n${cleanQuestion}`;
-        }
+        roleBanner = `[Student Live Context: ${statsSummary}]`;
     }
+
+    let promptWithContext = roleBanner ? `${roleBanner}\n\n${cleanQuestion}` : cleanQuestion;
 
     if (isTrollOrRoast) {
         const RANDOM_PERSPECTIVES = [
@@ -498,7 +525,7 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
         }
     }
 
-    throw new Error(lastError?.message || "All Gemini API keys and models are currently busy. Please try again in a few moments.");
+    throw new Error("Campus Bot AI service is currently experiencing high campus traffic. Please try again in a few moments.");
 }
 
 module.exports = {
