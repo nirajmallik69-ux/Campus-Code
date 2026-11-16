@@ -292,6 +292,20 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
      * Explain warmly, clearly, and reassuringly that internal/college contest problems are private to that contest and are not indexed in public platform API profile stats.
      * Encourage them: their practice in the college contest is fantastic for their skills and learning! To see their Campus Code points and rank increase, they should solve problems from the public problem sets (LeetCode Problemset, HackerRank Practice tracks, Codeforces Problemset, GfG Practice, CodeChef public problems) or participate in official global rated contests.
 
+9. LIVE CAMPUS DEMOGRAPHICS & COMMUNITY METRICS:
+   - When users (students or admins) ask demographic or status questions such as:
+     * "How many students are on Campus Code?" / "Total registered students?"
+     * "How many admins are there?" / "Who are the admins?"
+     * "Who is currently #1 or top of the leaderboard?"
+     * "What is the total user count or batch distribution?"
+   - ALWAYS consult the [LIVE CAMPUS CODE PLATFORM METRICS] in your prompt context!
+   - Answer directly, accurately, and enthusiastically with the exact numbers and names provided!
+   - For example:
+     * "Currently, we have [X] students actively competing on Campus Code from Silicon University."
+     * "There are [Y] platform administrators overseeing platform integrity: [Admin Names]."
+     * "Leading the campus leaderboard right now: [Top Coders]."
+   - NEVER say "I don't have access to this information" or make up random numbers—always use the live data provided in the prompt context!
+
 ========================================
 STRICT SCOPE & GUARDRAILS (ZERO TOLERANCE)
 ========================================
@@ -338,7 +352,7 @@ STRICT SCOPE & GUARDRAILS (ZERO TOLERANCE)
  * @param {Object} [options.student] - Optional student metadata (name, year, branch)
  * @returns {Promise<{ reply: string, cached: boolean }>}
  */
-async function askGeminiMentor({ message, history = [], student = {} }) {
+async function askGeminiMentor({ message, history = [], student = {}, platformStats = {} }) {
     if (!message || typeof message !== "string") {
         throw new Error("Message is required.");
     }
@@ -369,8 +383,11 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
         CHEAT_ATTACK_REGEX.test(cleanQuestion)
     );
 
-    // 3. Check 24-hour cache for identical standalone questions (strictly for normal coding queries, NEVER for roasts/trolls)
-    if (!isTrollOrRoast && (!history || history.length === 0) && cleanQuestion.length < 200) {
+    // Detect queries asking for live platform metrics so they never serve stale cache
+    const isPlatformStatsQuery = /\b(student|students|admin|admins|how\s+many|total|count|registered|leaderboard|rank\s*1|top|users|community)\b/i.test(cleanQuestion);
+
+    // 3. Check 24-hour cache for identical standalone questions (strictly for normal coding queries, NEVER for roasts/trolls or live metrics)
+    if (!isTrollOrRoast && !isPlatformStatsQuery && (!history || history.length === 0) && cleanQuestion.length < 200) {
         const cached = getCachedAnswer(cleanQuestion);
         if (cached) {
             return { reply: cached, cached: true };
@@ -418,7 +435,22 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
         roleBanner = `[Student Live Context: ${statsSummary}]`;
     }
 
-    let promptWithContext = roleBanner ? `${roleBanner}\n\n${cleanQuestion}` : cleanQuestion;
+    // Format live platform metrics for grounding
+    let platformMetricsBanner = "";
+    if (platformStats && typeof platformStats.totalStudents !== "undefined") {
+        const statsParts = [
+            `Total Registered Students: ${platformStats.totalStudents}`,
+            `Total Platform Administrators: ${platformStats.totalAdmins}`,
+            platformStats.adminNames && platformStats.adminNames.length ? `Platform Admins: ${platformStats.adminNames.join(", ")}` : null,
+            platformStats.topLeaderboard ? `Top Leaderboard Coders: ${platformStats.topLeaderboard}` : null,
+            platformStats.yearBreakdown ? `Batch Breakdown: ${platformStats.yearBreakdown}` : null
+        ].filter(Boolean).join(" | ");
+
+        platformMetricsBanner = `[LIVE CAMPUS CODE PLATFORM METRICS: ${statsParts}]`;
+    }
+
+    const contextPrefixes = [roleBanner, platformMetricsBanner].filter(Boolean).join("\n\n");
+    let promptWithContext = contextPrefixes ? `${contextPrefixes}\n\n${cleanQuestion}` : cleanQuestion;
 
     if (isTrollOrRoast) {
         const RANDOM_PERSPECTIVES = [
@@ -513,7 +545,7 @@ async function askGeminiMentor({ message, history = [], student = {} }) {
                 }
 
                 // Cache standalone short questions for 24h (never cache roasts so each comeback is completely unique)
-                if (!isTrollOrRoast && (!history || history.length === 0) && cleanQuestion.length < 200) {
+                if (!isTrollOrRoast && !isPlatformStatsQuery && (!history || history.length === 0) && cleanQuestion.length < 200) {
                     setCachedAnswer(cleanQuestion, cleanedReply);
                 }
 

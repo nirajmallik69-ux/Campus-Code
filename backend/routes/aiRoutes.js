@@ -38,6 +38,67 @@ function getNextMidnightIST() {
     return nextDay.toISOString();
 }
 
+let cachedPlatformStats = null;
+let lastStatsFetchTime = 0;
+const STATS_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
+
+/**
+ * Fetches real-time platform statistics from MongoDB to ground Campus Bot.
+ */
+async function getLivePlatformStats() {
+    const now = Date.now();
+    if (cachedPlatformStats && (now - lastStatsFetchTime) < STATS_CACHE_TTL) {
+        return cachedPlatformStats;
+    }
+
+    try {
+        const [
+            totalUsers,
+            totalStudents,
+            adminUsers,
+            topLeaderboard,
+            yearDistribution
+        ] = await Promise.all([
+            User.countDocuments().catch(() => 0),
+            User.countDocuments({ role: "student" }).catch(() => 0),
+            User.find({ role: "admin" }).select("name email").lean().catch(() => []),
+            User.find({ role: { $in: ["student", "admin"] }, totalPoints: { $gt: 0 } })
+                .sort({ totalPoints: -1 })
+                .limit(3)
+                .select("name totalPoints campusRank branch year")
+                .lean()
+                .catch(() => []),
+            User.aggregate([
+                { $match: { role: { $in: ["student", "admin"] } } },
+                { $group: { _id: "$year", count: { $sum: 1 } } }
+            ]).catch(() => [])
+        ]);
+
+        const adminNames = adminUsers?.map((a) => a.name || a.email).filter(Boolean) || [];
+
+        cachedPlatformStats = {
+            totalUsers,
+            totalStudents: totalStudents || Math.max(0, totalUsers - (adminUsers?.length || 0)),
+            totalAdmins: adminUsers?.length || 0,
+            adminNames,
+            topLeaderboard: topLeaderboard?.map((s, i) => `#${i + 1} ${s.name} (${s.totalPoints} pts)`).join(", ") || "",
+            yearBreakdown: yearDistribution?.map((y) => `Year ${y._id || "N/A"}: ${y.count} students`).join(", ") || ""
+        };
+        lastStatsFetchTime = now;
+        return cachedPlatformStats;
+    } catch (err) {
+        console.warn("[aiRoutes] Error fetching live platform stats for AI context:", err.message);
+        return cachedPlatformStats || {
+            totalUsers: 0,
+            totalStudents: 0,
+            totalAdmins: 0,
+            adminNames: [],
+            topLeaderboard: "",
+            yearBreakdown: ""
+        };
+    }
+}
+
 /**
  * GET /api/ai/credits
  * Returns student's remaining daily AI credits. Admins have unlimited credits.
@@ -99,10 +160,13 @@ router.post(
 
         const today = getTodayISTString();
 
-        // 1. Fetch user profile details early for role checks and live contextualization
-        const user = await User.findById(req.user.userId)
-            .select("name email role isAdmin year branch campusRank yearRank totalPoints")
-            .lean();
+        // 1. Fetch user profile and live platform metrics in parallel
+        const [user, platformStats] = await Promise.all([
+            User.findById(req.user.userId)
+                .select("name email role isAdmin year branch campusRank yearRank totalPoints")
+                .lean(),
+            getLivePlatformStats()
+        ]);
 
         const isOwnerOrAdmin = Boolean(
             req.user.role === "admin" ||
@@ -138,13 +202,14 @@ router.post(
             }
         }
 
-        // 4. Query AI Mentor with multi-key pool, automatic model fallback, and caching
+        // 4. Query AI Mentor with multi-key pool, automatic model fallback, live metrics, and caching
         let result;
         try {
             result = await askGeminiMentor({
                 message: message.trim(),
                 history: Array.isArray(history) ? history : [],
-                student: user || {}
+                student: user || {},
+                platformStats
             });
         } catch (aiErr) {
             console.error("[aiRoutes] AI service error:", aiErr);
