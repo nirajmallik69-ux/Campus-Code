@@ -105,7 +105,7 @@ router.post(
 
         // 3. Fetch student profile details for live contextualization
         const user = await User.findById(req.user.userId)
-            .select("name year branch campusRank yearRank totalPoints")
+            .select("name email role isAdmin year branch campusRank yearRank totalPoints")
             .lean();
 
         // 3. Query Gemini AI with multi-key pool and caching
