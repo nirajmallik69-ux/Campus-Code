@@ -164,6 +164,67 @@ router.get(
 );
 
 /**
+ * Searches MongoDB for students mentioned by name, SIC ID, or handle in the user's message.
+ */
+async function findMentionedStudents(queryText) {
+    if (!queryText || typeof queryText !== "string") return [];
+
+    const stopWords = new Set([
+        "what", "is", "the", "position", "of", "rank", "score", "points", "standing",
+        "who", "where", "how", "many", "does", "have", "tell", "me", "about",
+        "student", "coder", "in", "campus", "code", "leaderboard", "year", "branch",
+        "and", "or", "for", "a", "an", "at", "on", "to", "from", "with", "status",
+        "check", "show", "give", "find", "search", "details", "info", "information",
+        "sir", "boss", "bro", "hey", "hello", "hi", "can", "you", "please"
+    ]);
+
+    const words = queryText
+        .replace(/[^a-zA-Z0-9\s]/g, " ")
+        .split(/\s+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length >= 3 && !stopWords.has(w.toLowerCase()));
+
+    if (words.length === 0) return [];
+
+    const searchCandidates = [];
+    if (words.length >= 2) {
+        searchCandidates.push(words.join(" "));
+    }
+    words.forEach((w) => searchCandidates.push(w));
+
+    const found = [];
+    const seenIds = new Set();
+
+    for (const term of searchCandidates.slice(0, 3)) {
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\\\$&");
+        const regex = new RegExp(escaped, "i");
+        const matches = await User.find({
+            role: { $in: ["student", "admin"] },
+            $or: [
+                { name: regex },
+                { sicId: regex },
+                { leetcodeUsername: regex },
+                { codeforcesUsername: regex }
+            ]
+        })
+            .select("name sicId year branch campusRank yearRank totalPoints totalSolved role")
+            .limit(3)
+            .lean()
+            .catch(() => []);
+
+        for (const u of matches) {
+            if (!seenIds.has(String(u._id))) {
+                seenIds.add(String(u._id));
+                found.push(u);
+            }
+        }
+        if (found.length >= 3) break;
+    }
+
+    return found;
+}
+
+/**
  * POST /api/ai/chat
  * Sends question to Campus Bot AI Mentor.
  */
@@ -252,7 +313,28 @@ router.post(
             }
         }
 
-        // 5. Query AI Mentor with multi-key pool, automatic model fallback, live metrics, and caching
+        // 5. Specific Student Lookup if question mentions or searches for an individual
+        let studentLookupContext = "";
+        const candidateStudents = await findMentionedStudents(cleanMsg);
+        if (candidateStudents.length > 0) {
+            studentLookupContext = candidateStudents.map((s) => {
+                const parts = [
+                    `Name: ${s.name}`,
+                    s.sicId ? `SIC: ${s.sicId}` : null,
+                    s.year ? `Year: Year ${s.year}` : null,
+                    s.branch ? `Branch: ${s.branch}` : null,
+                    typeof s.campusRank === "number" ? `Overall Campus Rank: #${s.campusRank}` : null,
+                    typeof s.yearRank === "number" ? `Year Rank: #${s.yearRank} in Year ${s.year}` : null,
+                    typeof s.totalPoints === "number" ? `Total Points: ${s.totalPoints}` : null,
+                    typeof s.totalSolved === "number" ? `Problems Solved: ${s.totalSolved}` : null
+                ].filter(Boolean).join(", ");
+                return `[MATCHED STUDENT RECORD: ${parts}]`;
+            }).join("\n");
+        } else if (/\b(position|rank|score|points|who\s+is|where\s+is)\b/i.test(cleanMsg) && !yearMatch) {
+            studentLookupContext = `[DATABASE SEARCH RESULT: No registered student found matching query "${cleanMsg}". Do NOT invent a fake rank or points.]`;
+        }
+
+        // 6. Query AI Mentor with multi-key pool, automatic model fallback, live metrics, and caching
         let result;
         try {
             result = await askGeminiMentor({
@@ -261,7 +343,8 @@ router.post(
                 student: user || {},
                 platformStats: {
                     ...platformStats,
-                    targetedContext
+                    targetedContext,
+                    studentLookupContext
                 }
             });
         } catch (aiErr) {

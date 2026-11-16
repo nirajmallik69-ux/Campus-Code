@@ -304,8 +304,13 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
    - When asked who the strongest or top coder in a specific year is (e.g. "who is the strongest coder in 2nd year?", "who tops 1st year?"):
      * Check the [Verified Query Ground Truth] and [Top Coders by Batch] in your prompt context.
      * Name ONLY the exact student verified for that specific year with their points, branch, and rank!
+   - VERIFIED STUDENT LOOKUP INTEGRITY:
+     * When asked about a specific student's rank, position, points, or profile (e.g. "what is the position of Hrit Dayal?", "rank of Debanshu"):
+     * Check the [Verified Student Lookup] in your prompt context!
+     * If a MATCHED STUDENT RECORD exists, state their exact Name, Year, Branch, Overall Campus Rank, Year Rank, and Total Points from that record!
+     * If the lookup indicates no student was found, state politely and clearly: "I searched our campus database, but no student matching that name is currently registered on Campus Code."
+     * ABSOLUTE ZERO TOLERANCE FOR FAKE RANKS: NEVER INVENT OR HALLUCINATE A RANK OR POINTS FOR ANYONE UNDER ANY CIRCUMSTANCES! Only state facts from the verified database record.
    - State the real, verified numbers and names directly and enthusiastically!
-   - NEVER say "I don't have access to this information" or invent names/ranks—always use the verified data provided in the prompt context!
 
 ========================================
 STRICT SCOPE & GUARDRAILS (ZERO TOLERANCE)
@@ -385,7 +390,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
     );
 
     // Detect queries asking for live platform metrics so they never serve stale cache
-    const isPlatformStatsQuery = /\b(student|students|admin|admins|how\s+many|total|count|registered|leaderboard|rank\s*1|top|users|community)\b/i.test(cleanQuestion);
+    const isPlatformStatsQuery = /\b(student|students|admin|admins|how\s+many|total|count|registered|leaderboard|rank|position|points|standing|who\s+is|where\s+is|users|community)\b/i.test(cleanQuestion);
 
     // 3. Check 24-hour cache for identical standalone questions (strictly for normal coding queries, NEVER for roasts/trolls or live metrics)
     if (!isTrollOrRoast && !isPlatformStatsQuery && (!history || history.length === 0) && cleanQuestion.length < 200) {
@@ -445,7 +450,8 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
             platformStats.adminNames && platformStats.adminNames.length ? `Platform Admins: ${platformStats.adminNames.join(", ")}` : null,
             platformStats.topLeaderboard ? `Overall Top Coders: ${platformStats.topLeaderboard}` : null,
             platformStats.yearWiseLeaders ? `Top Coders by Batch: ${platformStats.yearWiseLeaders}` : null,
-            platformStats.targetedContext ? `Verified Query Ground Truth: ${platformStats.targetedContext}` : null,
+            platformStats.targetedContext ? `Verified Batch Query: ${platformStats.targetedContext}` : null,
+            platformStats.studentLookupContext ? `Verified Student Lookup: ${platformStats.studentLookupContext}` : null,
             platformStats.yearBreakdown ? `Batch Breakdown: ${platformStats.yearBreakdown}` : null
         ].filter(Boolean).join(" | ");
 
