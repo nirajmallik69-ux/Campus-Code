@@ -1559,10 +1559,18 @@ img {
   margin-bottom: 20px;
 }
 
+.leaderboard-toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 540px;
+}
+
 .search-box {
   position: relative;
   flex: 1;
-  min-width: 220px;
+  min-width: 200px;
   max-width: 340px;
 }
 
@@ -1576,6 +1584,44 @@ img {
 
 .search-box input {
   padding-left: 40px;
+}
+
+.branch-select-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.branch-select {
+  height: 48px;
+  padding: 0 34px 0 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 145px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.branch-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(20, 70, 143, 0.16);
+}
+
+.branch-select-arrow {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-muted);
 }
 
 .year-tabs {
@@ -2813,8 +2859,19 @@ img {
     flex-direction: column;
     align-items: stretch;
   }
+  .leaderboard-toolbar-filters {
+    flex-direction: column;
+    align-items: stretch;
+    max-width: none;
+  }
   .search-box {
     max-width: none;
+  }
+  .branch-select-box {
+    width: 100%;
+  }
+  .branch-select {
+    width: 100%;
   }
   .year-tabs {
     justify-content: space-between;

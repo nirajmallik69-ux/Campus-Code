@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Search, Trophy, X } from "lucide-react";
+import { Search, Trophy, X, ChevronDown } from "lucide-react";
 import { leaderboardApi } from "../lib/api";
 import { friendlyErrorMessage } from "../lib/utils";
 import LeaderboardRow, { StudentCardRow } from "./LeaderboardRow";
@@ -218,9 +218,9 @@ export default function Leaderboard({ year = null, showPodium = true }) {
         ))}
       </div>
 
-      <div className="leaderboard-toolbar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", gap: 10, flex: 1, minWidth: 260, flexWrap: "wrap", alignItems: "center" }}>
-          <div className="search-box" style={{ position: "relative", flex: 1, minWidth: 190 }}>
+      <div className="leaderboard-toolbar">
+        <div className="leaderboard-toolbar-filters">
+          <div className="search-box">
             <Search size={16} />
             <input
               className="input"
@@ -241,32 +241,24 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             )}
           </div>
 
-          <select
-            value={branch}
-            onChange={(e) => {
-              setBranch(e.target.value);
-              setPage(1);
-            }}
-            className="input"
-            style={{
-              padding: "7px 12px",
-              fontSize: "13px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              border: "1px solid var(--border)",
-              backgroundColor: "var(--bg-elevated)",
-              color: "inherit",
-              minWidth: "130px",
-              height: "40px"
-            }}
-            aria-label="Filter leaderboard by branch"
-          >
-            {BRANCH_OPTIONS.map((b) => (
-              <option key={b.key} value={b.key}>
-                {b.label}
-              </option>
-            ))}
-          </select>
+          <div className="branch-select-box">
+            <select
+              value={branch}
+              onChange={(e) => {
+                setBranch(e.target.value);
+                setPage(1);
+              }}
+              className="branch-select"
+              aria-label="Filter leaderboard by branch"
+            >
+              {BRANCH_OPTIONS.map((b) => (
+                <option key={b.key} value={b.key}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} className="branch-select-arrow" />
+          </div>
         </div>
 
         <span className="text-secondary" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
