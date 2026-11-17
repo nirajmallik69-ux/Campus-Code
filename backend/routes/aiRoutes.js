@@ -4,9 +4,32 @@ const authenticateToken = require("../middleware/authMiddleware");
 const asyncHandler = require("../middleware/asyncHandler");
 const AiUsage = require("../models/AiUsage");
 const User = require("../models/User");
+const LeetCodeStats = require("../models/LeetCodeStats");
+const CodeforcesStats = require("../models/CodeforcesStats");
+const HackerRankStats = require("../models/HackerRankStats");
+const CodeChefStats = require("../models/CodeChefStats");
+const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const { askGeminiMentor, checkGuardrails } = require("../services/geminiService");
 
 const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
+
+/**
+ * Formats a Date object or ISO string into readable Indian Standard Time (IST).
+ */
+function formatISTDate(date) {
+    if (!date) return "Not synced yet";
+    const d = new Date(date);
+    if (isNaN(d.getTime())) return "Not synced yet";
+    return new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+    }).format(d) + " IST";
+}
 
 /**
  * Returns today's date formatted as YYYY-MM-DD in Indian Standard Time (IST).
@@ -58,11 +81,17 @@ async function getLivePlatformStats() {
             adminUsers,
             topLeaderboard,
             yearDistribution,
-            topByYearData
+            topByYearData,
+            lcLatest,
+            cfLatest,
+            hrLatest,
+            ccLatest,
+            gfgLatest
         ] = await Promise.all([
             User.countDocuments().catch(() => 0),
             User.countDocuments({ role: "student" }).catch(() => 0),
-            User.find({ role: "admin" }).select("name email").lean().catch(() => []),
+            // STRICT PRIVACY: Only query name; never select email or phone!
+            User.find({ role: "admin" }).select("name").lean().catch(() => []),
             User.find({ role: { $in: ["student", "admin"] }, totalPoints: { $gt: 0 } })
                 .sort({ totalPoints: -1 })
                 .limit(5)
@@ -88,20 +117,35 @@ async function getLivePlatformStats() {
                     year: y,
                     leaders: leaders.map((s, idx) => `#${idx + 1} in Year ${y}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"})`).join(", ")
                 };
-            })).catch(() => [])
+            })).catch(() => []),
+            LeetCodeStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
+            CodeforcesStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
+            HackerRankStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
+            CodeChefStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
+            GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null)
         ]);
 
-        const adminNames = adminUsers?.map((a) => a.name || a.email).filter(Boolean) || [];
+        const adminNames = adminUsers?.map((a) => a.name).filter(Boolean) || [];
         const yearLeadersStr = (topByYearData || [])
             .filter((item) => item.leaders)
             .map((item) => `[Year ${item.year}: ${item.leaders}]`)
             .join(" | ");
+
+        const platformSyncTelemetry = [
+            `LeetCode: ${formatISTDate(lcLatest?.lastUpdated)}`,
+            `Codeforces: ${formatISTDate(cfLatest?.lastUpdated)}`,
+            `HackerRank: ${formatISTDate(hrLatest?.lastUpdated)}`,
+            `CodeChef: ${formatISTDate(ccLatest?.lastUpdated)}`,
+            `GeeksforGeeks: ${formatISTDate(gfgLatest?.lastUpdated)}`,
+            `Cadence: Automatic multi-platform sync worker runs every 2 hours; manual sync on student profile is rate limited to once every 2 hours.`
+        ].join(" | ");
 
         cachedPlatformStats = {
             totalUsers,
             totalStudents: totalStudents || Math.max(0, totalUsers - (adminUsers?.length || 0)),
             totalAdmins: adminUsers?.length || 0,
             adminNames,
+            syncTelemetry: platformSyncTelemetry,
             topLeaderboard: topLeaderboard?.map((s, i) => `#${i + 1} ${s.name} (${s.totalPoints} pts, Year ${s.year || "N/A"}, ${s.branch || "CSE"})`).join(", ") || "",
             yearBreakdown: yearDistribution?.map((y) => `Year ${y._id || "N/A"}: ${y.count} students`).join(", ") || "",
             yearWiseLeaders: yearLeadersStr
@@ -244,12 +288,25 @@ router.post(
 
         const today = getTodayISTString();
 
-        // 1. Fetch user profile and live platform metrics in parallel
-        const [user, platformStats] = await Promise.all([
+        // 1. Fetch user profile, personal platform stats, and live platform metrics in parallel
+        const [
+            user,
+            platformStats,
+            userLc,
+            userCf,
+            userHr,
+            userCc,
+            userGfg
+        ] = await Promise.all([
             User.findById(req.user.userId)
-                .select("name email role isAdmin year branch campusRank yearRank totalPoints")
+                .select("name email role isAdmin year branch campusRank yearRank totalPoints totalSolved leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername")
                 .lean(),
-            getLivePlatformStats()
+            getLivePlatformStats(),
+            LeetCodeStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
+            CodeforcesStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
+            HackerRankStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
+            CodeChefStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
+            GeeksforGeeksStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null)
         ]);
 
         const isOwnerOrAdmin = Boolean(
@@ -259,6 +316,14 @@ router.post(
             /niraj/i.test(user?.email || "") ||
             /niraj/i.test(user?.name || "")
         );
+
+        const personalSyncParts = [
+            user?.leetcodeUsername ? `LeetCode (${user.leetcodeUsername}): ${formatISTDate(userLc?.lastUpdated)} [status: ${userLc?.lastSyncStatus || "synced"}]` : null,
+            user?.codeforcesUsername ? `Codeforces (${user.codeforcesUsername}): ${formatISTDate(userCf?.lastUpdated)} [status: ${userCf?.lastSyncStatus || "synced"}]` : null,
+            user?.hackerrankUsername ? `HackerRank (${user.hackerrankUsername}): ${formatISTDate(userHr?.lastUpdated)} [status: ${userHr?.lastSyncStatus || "synced"}]` : null,
+            user?.codechefUsername ? `CodeChef (${user.codechefUsername}): ${formatISTDate(userCc?.lastUpdated)} [status: ${userCc?.lastSyncStatus || "synced"}]` : null,
+            user?.geeksforgeeksUsername ? `GeeksforGeeks (${user.geeksforgeeksUsername}): ${formatISTDate(userGfg?.lastUpdated)} [status: ${userGfg?.lastSyncStatus || "synced"}]` : null
+        ].filter(Boolean).join(" | ");
 
         // 2. Check existing usage for today (Admins have unlimited credits)
         const existingUsage = await AiUsage.findOne({ userId: req.user.userId, date: today }).lean();
@@ -340,7 +405,18 @@ router.post(
             result = await askGeminiMentor({
                 message: cleanMsg,
                 history: Array.isArray(history) ? history : [],
-                student: user || {},
+                student: {
+                    name: user?.name,
+                    year: user?.year,
+                    branch: user?.branch,
+                    campusRank: user?.campusRank,
+                    yearRank: user?.yearRank,
+                    totalPoints: user?.totalPoints,
+                    totalSolved: user?.totalSolved,
+                    role: user?.role,
+                    isAdmin: isOwnerOrAdmin,
+                    personalSyncStatus: personalSyncParts || "No linked handles"
+                },
                 platformStats: {
                     ...platformStats,
                     targetedContext,
@@ -356,14 +432,23 @@ router.post(
             return res.status(503).json({ message: safeMsg });
         }
 
-        // 5. Increment student's daily usage counter atomically
-        const updatedUsage = await AiUsage.findOneAndUpdate(
-            { userId: req.user.userId, date: today },
-            { $inc: { count: 1 }, $set: { lastUsedAt: new Date() } },
-            { upsert: true, returnDocument: "after" }
-        );
+        // 7. Verify reply validity before charging credits
+        if (!result || !result.reply || typeof result.reply !== "string" || result.reply.trim().length < 5) {
+            return res.status(502).json({
+                message: "Campus Bot could not complete your response. No credits were deducted. Please ask again!"
+            });
+        }
 
-        const newCount = updatedUsage?.count || (currentCount + 1);
+        // 8. Increment student's daily usage counter atomically ONLY on successful response
+        let newCount = currentCount;
+        if (!isOwnerOrAdmin) {
+            const updatedUsage = await AiUsage.findOneAndUpdate(
+                { userId: req.user.userId, date: today },
+                { $inc: { count: 1 }, $set: { lastUsedAt: new Date() } },
+                { upsert: true, returnDocument: "after" }
+            );
+            newCount = updatedUsage?.count || (currentCount + 1);
+        }
 
         return res.json({
             reply: result.reply,

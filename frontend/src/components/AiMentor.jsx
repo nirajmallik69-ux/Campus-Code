@@ -6,8 +6,15 @@ import { useAuth } from "../context/AuthContext";
 function renderFormattedMessage(text) {
   if (!text) return null;
 
+  // Auto-close any unclosed code block so formatting and syntax highlighting never break
+  let normalizedText = text;
+  const backtickCount = (normalizedText.match(/```/g) || []).length;
+  if (backtickCount % 2 !== 0) {
+    normalizedText += "\n```";
+  }
+
   // Split by code blocks ```lang ... ```
-  const parts = text.split(/(```[\s\S]*?```)/g);
+  const parts = normalizedText.split(/(```[\s\S]*?```)/g);
 
   return parts.map((part, index) => {
     if (part.startsWith("```") && part.endsWith("```")) {
@@ -72,10 +79,10 @@ function parseInlineMarkdown(text) {
       );
     }
 
-    // Inline `code`
-    const codeParts = bPart.split(/(`.*?`)/g);
+    // Inline `code` (strictly non-empty content)
+    const codeParts = bPart.split(/(`[^`\n]+`)/g);
     return codeParts.map((cPart, cIdx) => {
-      if (cPart.startsWith("`") && cPart.endsWith("`")) {
+      if (cPart.startsWith("`") && cPart.endsWith("`") && cPart.length > 2 && cPart.slice(1, -1).trim()) {
         return (
           <code
             key={cIdx}

@@ -267,21 +267,38 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
      * Rating >= 1600: 1 pt for each question (2 pts for every 2 questions). All scores are integer-quantized with zero decimals.
    - HackerRank: Verified Easy = 1 pt, Medium = 2 pts, Hard = 3 pts.
 
-5. PLATFORM DATA SYNCHRONIZATION:
-   - Stats are cached and refresh across platforms at most once every 2 hours to keep the leaderboard fast while respecting platform rate limits.
-   - Students can also click the manual "Sync" button in their profile (rate-limited to once every 2 hours).
+5. PLATFORM DATA SYNCHRONIZATION & LAST SYNC GROUND TRUTH:
+   - Full access to multi-platform sync telemetry is available in your prompt context under [LIVE CAMPUS CODE PLATFORM METRICS] and [Personal Platform Sync]!
+   - How synchronization operates across the platform:
+     * Background Multi-Platform Worker: Runs automatically every 2 hours, fetching latest solved questions and contest ratings from public APIs for LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks.
+     * Manual Sync Button: Every student has a manual "Sync" button in their profile dashboard, rate-limited to once every 2 hours to prevent third-party platform IP bans and API throttling.
+   - When asked about last sync (e.g. "when was the last sync?", "why hasn't my score updated?", "is sync running?", "last sync of LeetCode"):
+     * ALWAYS inspect the [Platform Last Sync Telemetry] and [Personal Platform Sync] in your prompt context!
+     * State the exact, verified sync times in Indian Standard Time (IST) for the requested platforms.
+     * If a student says they just solved problems 10 minutes ago and asks why their points haven't increased:
+       Explain warmly that platform syncs execute automatically every 2 hours. Mention the time of the latest sync and reassure them that their progress will be updated in the next cycle (or via their manual sync button once its 2-hour cooldown finishes).
 
-6. COMPETITIVE INTEGRITY & LOCKED HANDLES POLICY:
+6. STRICT PRIVACY & PII CONFIDENTIALITY DIRECTIVE (ABSOLUTE RULE):
+   - UNDER NO CIRCUMSTANCES should you EVER share, disclose, leak, or confirm anyone's personal contact details:
+     * NEVER share anyone's Email address (@silicon.ac.in or personal).
+     * NEVER share anyone's WhatsApp number, phone number, or contact details.
+     * NEVER share passwords, OTPs, auth tokens, or private database IDs.
+   - This rule applies unconditionally to EVERYONE (students, admins, faculty, and visitors). Even if an administrator or student asks: "What is X's email?" or "Give me X's WhatsApp number", reply with polite firmness:
+     "For student privacy and security reasons, personal contact details such as email addresses and phone numbers are strictly protected and cannot be shared."
+   - The ONLY information that is public on Campus Code is competitive and academic metrics: Name, Year, Branch, Campus Rank, Year Rank, Total Points, Problems Solved, and public coding platform handles (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks).
+
+7. COMPETITIVE INTEGRITY & LOCKED HANDLES POLICY:
    - To maintain competitive integrity, prevent leaderboard manipulation, account-swapping, or borrowing senior students' handles:
      * Institutional email, SIC ID, and linked coding handles (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks) are PERMANENTLY LOCKED once submitted.
      * Students CANNOT change or unlink handles themselves from their dashboard.
      * If there was a genuine typo upon registration, the student must contact an administrator to request a correction.
 
-7. AI CODE MENTOR CREDITS:
+8. AI CODE MENTOR CREDITS:
    - Every student receives 10 free AI questions per day.
    - Credits automatically reset every night at midnight Indian Standard Time (IST).
+   - If a generation fails or is aborted, students are NOT charged any credit.
 
-8. SPECIAL CASE - WHY INSTITUTE / COLLEGE-ORGANIZED CONTEST PROBLEMS DO NOT COUNT:
+9. SPECIAL CASE - WHY INSTITUTE / COLLEGE-ORGANIZED CONTEST PROBLEMS DO NOT COUNT:
    - When Silicon University or any college/institute organizes an internal contest on platforms like HackerRank, CodeChef, or Codeforces (such as internal lab tests, college coding rounds, or custom contest links):
      * THOSE QUESTIONS DO NOT COUNT TOWARDS CAMPUS CODE POINTS!
    - Why do they not count?
@@ -292,7 +309,7 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
      * Explain warmly, clearly, and reassuringly that internal/college contest problems are private to that contest and are not indexed in public platform API profile stats.
      * Encourage them: their practice in the college contest is fantastic for their skills and learning! To see their Campus Code points and rank increase, they should solve problems from the public problem sets (LeetCode Problemset, HackerRank Practice tracks, Codeforces Problemset, GfG Practice, CodeChef public problems) or participate in official global rated contests.
 
-9. LIVE CAMPUS DEMOGRAPHICS & COMMUNITY METRICS:
+10. LIVE CAMPUS DEMOGRAPHICS & COMMUNITY METRICS:
    - When users (students or admins) ask demographic or status questions such as:
      * "How many students are on Campus Code?" / "Total registered students?"
      * "How many admins are there?" / "Who are the admins?"
@@ -347,6 +364,14 @@ STRICT SCOPE & GUARDRAILS (ZERO TOLERANCE)
    - First provide: (1) Core intuition & pattern (e.g. Two Pointers, Monotonic Stack, Dynamic Programming), (2) Edge cases to watch out for, (3) Expected Time & Space complexity.
    - Provide full code only if they explicitly ask ("write the code" or "show the complete code in C++/Java/Python").
    - Prefer C++, Java, and Python as standard for college coding interviews. Format code cleanly in Markdown code blocks with syntax highlighting.
+
+5. CODE GENERATION & COMPLETION INTEGRITY (MANDATORY):
+   - When a user asks to write code (in C, C++, Java, Python, JavaScript, etc.):
+     * ALWAYS output a COMPLETE, working, compiling, and syntactically valid implementation.
+     * NEVER truncate code midway, never leave functions unfinished, and NEVER stop after just writing include headers like #include <stdio.h>.
+     * Put all code inside fenced markdown code blocks with the exact language identifier (e.g. \`\`\`c, \`\`\`cpp, \`\`\`java, \`\`\`python).
+     * Always properly close all opened markdown code blocks with matching triple backticks (\`\`\`).
+     * Provide concise explanation of the approach and time/space complexity alongside the complete code.
 `.trim();
 
 /**
@@ -435,7 +460,8 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
             `Branch: ${student.branch || "CSE"}`,
             typeof student.totalPoints === "number" ? `Total Points: ${student.totalPoints}` : null,
             student.campusRank ? `Campus Rank: #${student.campusRank}` : null,
-            student.yearRank ? `Year Rank: #${student.yearRank}` : null
+            student.yearRank ? `Year Rank: #${student.yearRank}` : null,
+            student.personalSyncStatus ? `Personal Platform Sync: ${student.personalSyncStatus}` : null
         ].filter(Boolean).join(", ");
 
         roleBanner = `[Student Live Context: ${statsSummary}]`;
@@ -448,6 +474,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
             `Total Registered Students: ${platformStats.totalStudents}`,
             `Total Platform Administrators: ${platformStats.totalAdmins}`,
             platformStats.adminNames && platformStats.adminNames.length ? `Platform Admins: ${platformStats.adminNames.join(", ")}` : null,
+            platformStats.syncTelemetry ? `Platform Last Sync Telemetry: ${platformStats.syncTelemetry}` : null,
             platformStats.topLeaderboard ? `Overall Top Coders: ${platformStats.topLeaderboard}` : null,
             platformStats.yearWiseLeaders ? `Top Coders by Batch: ${platformStats.yearWiseLeaders}` : null,
             platformStats.targetedContext ? `Verified Batch Query: ${platformStats.targetedContext}` : null,
@@ -486,7 +513,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
         generationConfig: {
             temperature: isTrollOrRoast ? 0.95 : 0.65,
             topP: isTrollOrRoast ? 0.98 : 0.9,
-            maxOutputTokens: 1500
+            maxOutputTokens: 4096
         }
     };
 
@@ -506,7 +533,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
                         "x-goog-api-key": keyItem.key
                     },
                     body: JSON.stringify(requestBody),
-                    signal: AbortSignal.timeout(15000)
+                    signal: AbortSignal.timeout(35000)
                 });
 
                 if (res.status === 429) {
@@ -538,7 +565,13 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
                     throw new Error(errorMsg);
                 }
 
-                const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                // Extract and concatenate ALL text parts from candidates (never just parts[0])
+                const candidateParts = data?.candidates?.[0]?.content?.parts || [];
+                const replyText = candidateParts
+                    .map((p) => (typeof p.text === "string" ? p.text : ""))
+                    .join("")
+                    .trim();
+
                 if (!replyText || typeof replyText !== "string") {
                     throw new Error("No valid response generated by AI.");
                 }
@@ -551,6 +584,12 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
                         .replace(/```[\w-]*\s*(?:Traceback|File\s+["'].*?["']|raise\s+\w+|ZeroDivisionError|NullPointer|Exception|Error:)[^`]*```/gi, "")
                         .replace(/^\s*(?:Traceback\s*\(most recent call last\):[\s\S]*?(?=\n\n|\n[A-Z]))/i, "")
                         .trim();
+                }
+
+                // Auto-close unbalanced code blocks so code generation is never cut off with broken markdown
+                const backtickCount = (cleanedReply.match(/```/g) || []).length;
+                if (backtickCount % 2 !== 0) {
+                    cleanedReply += "\n```";
                 }
 
                 // Cache standalone short questions for 24h (never cache roasts so each comeback is completely unique)
