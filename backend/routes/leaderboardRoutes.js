@@ -15,7 +15,7 @@ const { fetchWithCoalescing } = require("../services/cacheService");
 // BASE PIPELINE BUILDER
 // ==========================================
 
-const buildMatchFilter = (year = null, search = "", platform = "all") => {
+const buildMatchFilter = (year = null, search = "", platform = "all", branch = "") => {
     const matchFilter = {
         role: { $in: ["student", "admin"] },
         name: { $exists: true, $ne: null },
@@ -24,6 +24,10 @@ const buildMatchFilter = (year = null, search = "", platform = "all") => {
 
     if (year !== null) {
         matchFilter.year = year;
+    }
+
+    if (branch && branch !== "all") {
+        matchFilter.branch = branch;
     }
 
     if (platform === "leetcode") {
@@ -260,9 +264,9 @@ const buildStatsFieldStages = (platform = "all") => [
     }
 ];
 
-const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", platform = "all") => {
+const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", platform = "all", branch = "") => {
     const skip = (page - 1) * limit;
-    const matchFilter = buildMatchFilter(year, search, platform);
+    const matchFilter = buildMatchFilter(year, search, platform, branch);
 
     let pipeline = [];
 
@@ -435,7 +439,7 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
                 gfg: { active: { from: "geeksforgeeksstats", as: "gfg" }, pointField: "geeksforgeeksPoints", hardField: "gfgHard", medField: "gfgMed", addFields: { geeksforgeeksPoints: { $ifNull: [{ $arrayElemAt: ["$gfg.geeksforgeeksPoints", 0] }, 0] }, gfgHard: { $ifNull: [{ $arrayElemAt: ["$gfg.hardSolved", 0] }, 0] }, gfgMed: { $ifNull: [{ $arrayElemAt: ["$gfg.mediumSolved", 0] }, 0] } } }
             };
             const cfg = platformMap[platform] || platformMap.leetcode;
-            const baseMatch = buildMatchFilter(year, "", platform);
+            const baseMatch = buildMatchFilter(year, "", platform, branch);
 
             return Promise.all(
                 leaderboard.map(async (student) => {
@@ -496,8 +500,8 @@ const getLeaderboard = async (year = null, page = 1, limit = 10, search = "", pl
     }));
 };
 
-const getLeaderboardCount = async (year = null, search = "", platform = "all") => {
-    return await User.countDocuments(buildMatchFilter(year, search, platform));
+const getLeaderboardCount = async (year = null, search = "", platform = "all", branch = "") => {
+    return await User.countDocuments(buildMatchFilter(year, search, platform, branch));
 };
 
 const VALID_PLATFORMS = new Set([
@@ -521,16 +525,17 @@ router.get(
         let limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
         let search = req.query.search ? String(req.query.search).trim() : "";
         let platform = req.query.platform ? String(req.query.platform).toLowerCase() : "all";
+        let branch = req.query.branch ? String(req.query.branch).trim() : "";
 
         if (!VALID_PLATFORMS.has(platform)) {
             return res.status(400).json({ message: "Invalid platform specified." });
         }
 
-        const cacheKey = `leaderboard:campus:${platform}:${page}:${limit}:${search}`;
+        const cacheKey = `leaderboard:campus:${platform}:${branch}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
-            const totalStudents = await getLeaderboardCount(null, search, platform);
+            const totalStudents = await getLeaderboardCount(null, search, platform, branch);
             const totalPages = Math.ceil(totalStudents / limit);
-            const leaderboard = await getLeaderboard(null, page, limit, search, platform);
+            const leaderboard = await getLeaderboard(null, page, limit, search, platform, branch);
 
             return {
                 message: "Campus leaderboard fetched successfully.",
@@ -538,6 +543,7 @@ router.get(
                 limit,
                 search,
                 platform,
+                branch,
                 totalStudents,
                 totalPages,
                 leaderboard
@@ -621,16 +627,17 @@ router.get(
         let limit = Math.max(1, Math.min(100, Number(req.query.limit) || 10));
         let search = req.query.search ? String(req.query.search).trim() : "";
         let platform = req.query.platform ? String(req.query.platform).toLowerCase() : "all";
+        let branch = req.query.branch ? String(req.query.branch).trim() : "";
 
         if (!VALID_PLATFORMS.has(platform)) {
             return res.status(400).json({ message: "Invalid platform specified." });
         }
 
-        const cacheKey = `leaderboard:year:${year}:${platform}:${page}:${limit}:${search}`;
+        const cacheKey = `leaderboard:year:${year}:${platform}:${branch}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
-            const totalStudents = await getLeaderboardCount(year, search, platform);
+            const totalStudents = await getLeaderboardCount(year, search, platform, branch);
             const totalPages = Math.ceil(totalStudents / limit);
-            const leaderboard = await getLeaderboard(year, page, limit, search, platform);
+            const leaderboard = await getLeaderboard(year, page, limit, search, platform, branch);
 
             return {
                 message: `Year ${year} leaderboard fetched successfully.`,
@@ -639,6 +646,7 @@ router.get(
                 limit,
                 search,
                 platform,
+                branch,
                 totalStudents,
                 totalPages,
                 leaderboard

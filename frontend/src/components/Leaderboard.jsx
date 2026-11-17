@@ -11,6 +11,16 @@ import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGee
 
 const PAGE_SIZE = 10;
 
+const BRANCH_OPTIONS = [
+  { key: "all", label: "All Branches" },
+  { key: "Computer Science and Engineering", label: "CSE" },
+  { key: "Electronics and Communication Engineering", label: "ECE" },
+  { key: "Electrical and Electronics Engineering", label: "EEE" },
+  { key: "VLSI", label: "VLSI" },
+  { key: "MCA", label: "MCA" },
+  { key: "IMCA", label: "IMCA" }
+];
+
 export function generatePagination(currentPage, totalPages) {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -31,6 +41,7 @@ export function generatePagination(currentPage, totalPages) {
  */
 export default function Leaderboard({ year = null, showPodium = true }) {
   const [platform, setPlatform] = useState("all");
+  const [branch, setBranch] = useState("all");
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -74,8 +85,8 @@ export default function Leaderboard({ year = null, showPodium = true }) {
 
       try {
         const data = year
-          ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE, search, platform })
-          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search, platform });
+          ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE, search, platform, branch })
+          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search, platform, branch });
 
         if (!cancelled) {
           setResult(data);
@@ -100,7 +111,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     return () => {
       cancelled = true;
     };
-  }, [year, page, search, platform, reloadKey]);
+  }, [year, page, search, platform, branch, reloadKey]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || (result?.totalPages && newPage > result.totalPages) || newPage === page) {
@@ -207,29 +218,59 @@ export default function Leaderboard({ year = null, showPodium = true }) {
         ))}
       </div>
 
-      <div className="leaderboard-toolbar">
-        <div className="search-box" style={{ position: "relative" }}>
-          <Search size={16} />
-          <input
+      <div className="leaderboard-toolbar" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", gap: 10, flex: 1, minWidth: 260, flexWrap: "wrap", alignItems: "center" }}>
+          <div className="search-box" style={{ position: "relative", flex: 1, minWidth: 190 }}>
+            <Search size={16} />
+            <input
+              className="input"
+              placeholder="Search by name, SIC ID, or username..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            {searchInput && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={clearSearch}
+                style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", padding: 4 }}
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <select
+            value={branch}
+            onChange={(e) => {
+              setBranch(e.target.value);
+              setPage(1);
+            }}
             className="input"
-            placeholder="Search by name, SIC ID, or username..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          {searchInput && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={clearSearch}
-              style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", padding: 4 }}
-              aria-label="Clear search"
-            >
-              <X size={14} />
-            </button>
-          )}
+            style={{
+              padding: "7px 12px",
+              fontSize: "13px",
+              borderRadius: "8px",
+              cursor: "pointer",
+              border: "1px solid var(--border)",
+              backgroundColor: "var(--bg-elevated)",
+              color: "inherit",
+              minWidth: "130px",
+              height: "40px"
+            }}
+            aria-label="Filter leaderboard by branch"
+          >
+            {BRANCH_OPTIONS.map((b) => (
+              <option key={b.key} value={b.key}>
+                {b.label}
+              </option>
+            ))}
+          </select>
         </div>
-        <span className="text-secondary" style={{ fontSize: 13 }}>
-          {totalStudents} student{totalStudents === 1 ? "" : "s"} {search ? "found" : "ranked"}
+
+        <span className="text-secondary" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
+          {totalStudents} student{totalStudents === 1 ? "" : "s"} {search || branch !== "all" ? "found" : "ranked"}
         </span>
       </div>
 
@@ -245,6 +286,14 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             description={`No student rankings matched "${search}". Try searching by another name, SIC ID, or username.`}
             actionLabel="Clear search"
             onAction={clearSearch}
+          />
+        ) : branch !== "all" ? (
+          <EmptyState
+            icon={Trophy}
+            title={`No students found in ${BRANCH_OPTIONS.find((b) => b.key === branch)?.label || "this branch"}`}
+            description="No coding stats available for this branch yet. Try switching back to All Branches."
+            actionLabel="View All Branches"
+            onAction={() => setBranch("all")}
           />
         ) : (
           <EmptyState

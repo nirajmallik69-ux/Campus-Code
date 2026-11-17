@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
+import { NavLink } from "react-router-dom";
+import { Sparkles, ArrowRight } from "lucide-react";
 import { aiApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -474,9 +476,8 @@ export default function AiMentor() {
     }
   }, [messages, loading, isOpen]);
 
-  if (!isAuthenticated) return null;
-
   const handleSend = async (textToSend) => {
+    if (!isAuthenticated) return;
     const query = (textToSend || input).trim();
     if (!query || loading) return;
 
@@ -740,10 +741,14 @@ export default function AiMentor() {
                   fontFamily: "ui-monospace, monospace"
                 }}
               >
-                {credits.dailyLimit >= 9999 || credits.isAdmin ? "Admin Access" : `${credits.remainingCredits}/${credits.dailyLimit} left`}
+                {!isAuthenticated
+                  ? "AI Mentor"
+                  : credits.dailyLimit >= 9999 || credits.isAdmin
+                  ? "Admin Access"
+                  : `${credits.remainingCredits}/${credits.dailyLimit} left`}
               </span>
 
-              {hasMessages && (
+              {isAuthenticated && hasMessages && (
                 <button
                   onClick={handleClearHistory}
                   title="Clear conversation"
@@ -813,8 +818,8 @@ export default function AiMentor() {
                 flexDirection: "column",
                 alignItems: "flex-start",
                 justifyContent: "center",
-                paddingTop: hasMessages ? "4px" : "105px",
-                paddingBottom: hasMessages ? "4px" : "32px",
+                paddingTop: hasMessages ? "4px" : "80px",
+                paddingBottom: hasMessages ? "4px" : "24px",
                 transition: "all 0.55s cubic-bezier(0.16, 1, 0.3, 1)",
                 borderBottom: hasMessages ? "1px solid rgba(255, 255, 255, 0.05)" : "none",
                 marginBottom: hasMessages ? "6px" : "0"
@@ -831,82 +836,152 @@ export default function AiMentor() {
                     transition: "all 0.5s cubic-bezier(0.16, 1, 0.3, 1)"
                   }}
                 >
-                  Welcome, <strong style={{ color: hasMessages ? "#94a3b8" : "#ffffff", fontWeight: 600 }}>{user?.name ? user.name.split(" ")[0] : "Student"}</strong>. Ask for problem hints, time complexity analysis, or leaderboard guidance.
+                  {isAuthenticated ? (
+                    <>
+                      Welcome, <strong style={{ color: hasMessages ? "#94a3b8" : "#ffffff", fontWeight: 600 }}>{user?.name ? user.name.split(" ")[0] : "Student"}</strong>. Ask for problem hints, time complexity analysis, or leaderboard guidance.
+                    </>
+                  ) : (
+                    "Silicon University's official AI coding & competitive programming mentor."
+                  )}
                 </p>
               </div>
             </div>
 
-            {/* Conversation Messages */}
-            {messages.map((m, idx) => {
-              const isUser = m.role === "user";
-              return (
-                <div
-                  key={idx}
-                  style={{
-                    display: "flex",
-                    flexDirection: isUser ? "row-reverse" : "row",
-                    alignItems: "flex-start",
-                    animation: "campusAiSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both"
-                  }}
-                >
-                  <div
-                    style={{
-                      maxWidth: "85%",
-                      padding: "9px 13px",
-                      borderRadius: "12px",
-                      backgroundColor: isUser ? "#2563eb" : "#141829",
-                      color: isUser ? "#ffffff" : "#f1f5f9",
-                      fontSize: "13px",
-                      lineHeight: "1.5",
-                      border: isUser ? "none" : "1px solid rgba(255, 255, 255, 0.06)",
-                      wordBreak: "break-word"
-                    }}
-                  >
-                    {isUser ? m.text : renderFormattedMessage(m.text)}
-                  </div>
-                </div>
-              );
-            })}
-
-            {loading && (
+            {!isAuthenticated ? (
               <div
                 style={{
+                  position: "relative",
+                  zIndex: 2,
                   display: "flex",
+                  flexDirection: "column",
                   alignItems: "center",
-                  animation: "campusAiSlideIn 0.3s ease both"
+                  textAlign: "center",
+                  padding: "16px 12px 24px",
+                  margin: "10px 0"
                 }}
               >
                 <div
                   style={{
-                    padding: "8px 12px",
-                    borderRadius: "10px",
-                    backgroundColor: "#141829",
-                    border: "1px solid rgba(255, 255, 255, 0.06)",
+                    width: "44px",
+                    height: "44px",
+                    borderRadius: "12px",
+                    background: "linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(56, 189, 248, 0.25))",
+                    border: "1px solid rgba(56, 189, 248, 0.35)",
                     display: "flex",
                     alignItems: "center",
-                    gap: "5px"
+                    justifyContent: "center",
+                    marginBottom: "12px",
+                    color: "#38bdf8"
                   }}
                 >
-                  <span className="campus-ai-pulse-dot" />
-                  <span className="campus-ai-pulse-dot" />
-                  <span className="campus-ai-pulse-dot" />
+                  <Sparkles size={22} />
                 </div>
+                <h3 style={{ margin: "0 0 6px 0", fontSize: "15px", fontWeight: 700, color: "#ffffff" }}>
+                  Campus Code AI Mentor
+                </h3>
+                <p style={{ margin: "0 0 18px 0", fontSize: "12.5px", color: "#94a3b8", lineHeight: 1.55, maxWidth: "290px" }}>
+                  Get step-by-step DSA hints, time & space complexity breakdowns, debugging intuition, and live campus leaderboard stats.
+                </p>
+                <NavLink
+                  to="/auth"
+                  onClick={() => setIsOpen(false)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "9px 20px",
+                    borderRadius: "10px",
+                    background: "#2563eb",
+                    color: "#ffffff",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    boxShadow: "0 4px 14px rgba(37, 99, 235, 0.35)",
+                    transition: "all 0.2s ease"
+                  }}
+                >
+                  <span>Student Login</span>
+                  <ArrowRight size={14} />
+                </NavLink>
+                <span style={{ marginTop: "12px", fontSize: "11px", color: "#64748b" }}>
+                  10 free daily AI credits with your @silicon.ac.in email
+                </span>
               </div>
-            )}
+            ) : (
+              <>
+                {/* Conversation Messages */}
+                {messages.map((m, idx) => {
+                  const isUser = m.role === "user";
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        display: "flex",
+                        flexDirection: isUser ? "row-reverse" : "row",
+                        alignItems: "flex-start",
+                        animation: "campusAiSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both"
+                      }}
+                    >
+                      <div
+                        style={{
+                          maxWidth: "85%",
+                          padding: "9px 13px",
+                          borderRadius: "12px",
+                          backgroundColor: isUser ? "#2563eb" : "#141829",
+                          color: isUser ? "#ffffff" : "#f1f5f9",
+                          fontSize: "13px",
+                          lineHeight: "1.5",
+                          border: isUser ? "none" : "1px solid rgba(255, 255, 255, 0.06)",
+                          wordBreak: "break-word"
+                        }}
+                      >
+                        {isUser ? m.text : renderFormattedMessage(m.text)}
+                      </div>
+                    </div>
+                  );
+                })}
 
-            {errorMsg && (
-              <div
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  backgroundColor: "rgba(239, 68, 68, 0.1)",
-                  border: "1px solid rgba(239, 68, 68, 0.2)",
-                  color: "#fca5a5",
-                  fontSize: "12px"
-                }}
-              >
-                {errorMsg}
-              </div>
+                {loading && (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      animation: "campusAiSlideIn 0.3s ease both"
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: "8px 12px",
+                        borderRadius: "10px",
+                        backgroundColor: "#141829",
+                        border: "1px solid rgba(255, 255, 255, 0.06)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "5px"
+                      }}
+                    >
+                      <span className="campus-ai-pulse-dot" />
+                      <span className="campus-ai-pulse-dot" />
+                      <span className="campus-ai-pulse-dot" />
+                    </div>
+                  </div>
+                )}
+
+                {errorMsg && (
+                  <div
+                    style={{
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      backgroundColor: "rgba(239, 68, 68, 0.1)",
+                      border: "1px solid rgba(239, 68, 68, 0.2)",
+                      color: "#fca5a5",
+                      fontSize: "12px"
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
+              </>
             )}
 
             <div ref={messagesEndRef} />
@@ -921,7 +996,36 @@ export default function AiMentor() {
               zIndex: 3
             }}
           >
-            {credits.dailyLimit < 9999 && !credits.isAdmin && credits.remainingCredits <= 0 ? (
+            {!isAuthenticated ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "10px"
+                }}
+              >
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  Sign in to ask questions & get code hints
+                </span>
+                <NavLink
+                  to="/auth"
+                  onClick={() => setIsOpen(false)}
+                  style={{
+                    fontSize: "12px",
+                    color: "#38bdf8",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px"
+                  }}
+                >
+                  <span>Log in</span>
+                  <ArrowRight size={12} />
+                </NavLink>
+              </div>
+            ) : credits.dailyLimit < 9999 && !credits.isAdmin && credits.remainingCredits <= 0 ? (
               <div
                 style={{
                   textAlign: "center",
