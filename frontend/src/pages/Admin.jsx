@@ -823,19 +823,44 @@ export default function Admin() {
                 <tr key={s._id}>
                   <td>
                     <div className="student-cell">
-                      <Avatar src={s.profilePicture} name={s.name} size={34} />
+                      <Avatar src={s.profilePicture} name={s.name || s.email} size={34} />
                       <div>
-                        <div className="student-name">{s.name}</div>
+                        <div className="student-name">{s.name || "Incomplete Profile"}</div>
                         <div className="student-sic">{s.email}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="mono">{s.sicId}</td>
+                  <td className="mono">
+                    {s.sicId || (
+                      <span style={{ color: "var(--text-muted)", fontStyle: "italic", fontSize: 12 }}>
+                        Pending
+                      </span>
+                    )}
+                  </td>
                   <td>
-                    <div>{Number(s.year) === 5 ? "IMCA Final" : `Year ${s.year}`}</div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", maxWidth: 180, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={s.branch || "Computer Science and Engineering"}>
-                      {s.branch || "Computer Science and Engineering"}
-                    </div>
+                    {!s.year ? (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          padding: "2px 8px",
+                          borderRadius: "6px",
+                          fontSize: "11px",
+                          fontWeight: 500,
+                          backgroundColor: "rgba(234, 179, 8, 0.12)",
+                          color: "#ca8a04",
+                          border: "1px solid rgba(234, 179, 8, 0.3)"
+                        }}
+                      >
+                        Onboarding Incomplete
+                      </span>
+                    ) : (
+                      <>
+                        <div>{Number(s.year) === 5 ? "IMCA Final" : `Year ${s.year}`}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", maxWidth: 180, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }} title={s.branch || "Computer Science and Engineering"}>
+                          {s.branch || "Computer Science and Engineering"}
+                        </div>
+                      </>
+                    )}
                   </td>
                   <td>
                     <div style={{ display: "flex", flexDirection: "column", gap: 3, fontSize: 12.5 }}>

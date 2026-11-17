@@ -322,7 +322,7 @@ export default function AdminStudentDetail() {
           <div style={{ flex: 1 }}>
             <h2 style={{ fontSize: 20 }}>{user.name}</h2>
             <p className="text-secondary" style={{ fontSize: 13.5 }}>
-              {user.sicId} · {Number(user.year) === 5 ? "IMCA Final" : `Year ${user.year}`} · {user.branch || "Computer Science and Engineering"} · {user.role}
+              {user.sicId || "No SIC"} · {user.year ? (Number(user.year) === 5 ? "IMCA Final" : `Year ${user.year}`) : "Onboarding Incomplete"} · {user.branch || "Computer Science and Engineering"} · {user.role}
             </p>
           </div>
           <div style={{ display: "flex", gap: 8 }}>
