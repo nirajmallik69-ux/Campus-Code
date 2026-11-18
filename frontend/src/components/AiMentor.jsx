@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { NavLink } from "react-router-dom";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { aiApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -419,6 +419,7 @@ function AppleHello({ hasMessages, animKey }) {
 }
 
 export default function AiMentor() {
+  const location = useLocation();
   const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState(() => {
@@ -541,6 +542,21 @@ export default function AiMentor() {
   };
 
   const hasMessages = messages.length > 0;
+
+  // Never show Campus Bot on sign-in (/auth) or registration (/onboarding) pages
+  const isAuthOrOnboarding =
+    location.pathname.startsWith("/auth") ||
+    location.pathname.startsWith("/onboarding");
+
+  useEffect(() => {
+    if (isAuthOrOnboarding && isOpen) {
+      setIsOpen(false);
+    }
+  }, [isAuthOrOnboarding, isOpen]);
+
+  if (isAuthOrOnboarding) {
+    return null;
+  }
 
   return (
     <>
@@ -857,26 +873,10 @@ export default function AiMentor() {
                   alignItems: "center",
                   textAlign: "center",
                   padding: "16px 12px 24px",
-                  margin: "10px 0"
+                  margin: "6px 0 10px"
                 }}
               >
-                <div
-                  style={{
-                    width: "44px",
-                    height: "44px",
-                    borderRadius: "12px",
-                    background: "linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(56, 189, 248, 0.25))",
-                    border: "1px solid rgba(56, 189, 248, 0.35)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    marginBottom: "12px",
-                    color: "#38bdf8"
-                  }}
-                >
-                  <Sparkles size={22} />
-                </div>
-                <h3 style={{ margin: "0 0 6px 0", fontSize: "15px", fontWeight: 700, color: "#ffffff" }}>
+                <h3 style={{ margin: "4px 0 8px 0", fontSize: "16px", fontWeight: 700, color: "#ffffff" }}>
                   Campus Code AI Mentor
                 </h3>
                 <p style={{ margin: "0 0 18px 0", fontSize: "12.5px", color: "#94a3b8", lineHeight: 1.55, maxWidth: "290px" }}>
