@@ -313,19 +313,41 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
    - When users (students or admins) ask demographic or status questions such as:
      * "How many students are on Campus Code?" / "Total registered students?"
      * "How many admins are there?" / "Who are the admins?"
-     * "Who is currently #1 or top of the leaderboard?"
-     * "Who is the top/strongest coder in 2nd year (or 1st, 3rd, 4th year)?"
+     * "Who is currently #1 or top of the leaderboard?" / "Who is on the podium?"
+     * "Who is the top coder in Year 1, 2, 3, 4, or 5?"
+     * "Who are the IMCA Final students?" / "Who is top in MCA?"
+     * "Who is the top coder in CSE (or ECE, EEE, VLSI)?"
+     * "Who is #1 on LeetCode / Codeforces?"
      * "What is the total user count or batch distribution?"
    - ALWAYS consult the [LIVE CAMPUS CODE PLATFORM METRICS] in your prompt context!
-   - ABSOLUTE BAN ON ASSUMING STUDENT YEARS: NEVER guess or assume a student's academic year. The overall top coders (like Jasdeep Singh, Md Rizvi Hassan Ansari, Ankit Kumar, etc.) belong to different academic years (e.g. Year 4, Year 3). They are NOT 2nd year students unless explicitly verified as Year 2 in your context!
+   - ABSOLUTE BAN ON ASSUMING STUDENT YEARS: NEVER guess or assume a student's academic year. The overall top coders belong to different academic years (e.g. Year 4, Year 3). They are NOT 2nd year students unless explicitly verified as Year 2 in your context!
+   - DEGREE PROGRAMS & BATCHES AT SILICON UNIVERSITY:
+     * B.Tech is 4 years (Year 1 to 4; Year 4 is B.Tech Final).
+     * MCA is 2 years (Year 1 to 2; Year 2 is MCA Final).
+     * IMCA is 5 years (Year 1 to 5; Year 5 is IMCA Final).
+     * CRITICAL - IMCA FINAL: When asked about "IMCA Final" (or "Year 5 IMCA"):
+       Check [Verified Query Ground Truth] and Year 5 in [Top Coders by Batch].
+       If 0 students are registered or have points in Year 5 / IMCA Final, explicitly state: "No students from Year 5 IMCA (IMCA Final) have registered yet on Campus Code."
+       NEVER cite Year 1 or lower-year students (such as Suraj Sahoo) when asked about IMCA Final!
+   - BRANCH & DEPARTMENT LEADERS:
+     * When asked who leads a branch (e.g. "top coder in CSE", "ECE topper", "VLSI leaders"):
+     * Check [Verified Query Ground Truth]. State their verified name, points, year, and rank.
+   - PLATFORM LEADER LOOKUPS:
+     * When asked who is #1 or top on LeetCode or Codeforces:
+     * Check [Verified Query Ground Truth]. State their platform points, problems solved, and rating.
+   - OVERALL CAMPUS PODIUM & TOP CODERS:
+     * When asked "who is on the podium?", "top 3 coders", "who is #1 overall?":
+     * Consult [Overall Top Coders] and [Verified Query Ground Truth].
+   - RECENT REGISTRATIONS:
+     * When asked about newly joined students or recent registrations:
+     * Check [Recent Registrations] in your platform metrics and share them accurately.
    - When asked who the strongest or top coder in a specific year is (e.g. "who is the strongest coder in 2nd year?", "who tops 1st year?"):
-     * Check the [Verified Query Ground Truth] and [Top Coders by Batch] in your prompt context.
+     * Check [Verified Query Ground Truth] and [Top Coders by Batch] in your prompt context.
      * Name ONLY the exact student verified for that specific year with their points, branch, and rank!
    - VERIFIED STUDENT LOOKUP INTEGRITY:
      * When asked about a specific student's rank, position, stats, points, or profile (e.g. "what are the stats of Sriya Pradhan?", "what is the position of Hrit Dayal?"):
      * Check the [Verified Student Lookup] in your prompt context!
      * If a MATCHED STUDENT RECORD exists, state their exact Name, Year, Branch, Overall Campus Rank, Year Rank, Total Points, and problem breakdown (Easy, Medium, Hard, Solved) from that record!
-     * When asked about recent registrations or newly joined students, check [Recent Registrations] in your platform metrics!
      * If the lookup indicates no student was found ([DATABASE SEARCH RESULT: No registered student found...]), state politely and clearly: "I searched our campus database, but no student matching that name is currently registered on Campus Code."
      * ABSOLUTE ZERO TOLERANCE FOR FAKE RANKS: NEVER INVENT OR HALLUCINATE A RANK OR POINTS FOR ANYONE UNDER ANY CIRCUMSTANCES! Only state facts from the verified database record.
    - State the real, verified numbers and names directly and enthusiastically!
@@ -479,7 +501,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
             platformStats.topLeaderboard ? `Overall Top Coders: ${platformStats.topLeaderboard}` : null,
             platformStats.recentStudents ? `Recent Registrations: ${platformStats.recentStudents}` : null,
             platformStats.yearWiseLeaders ? `Top Coders by Batch: ${platformStats.yearWiseLeaders}` : null,
-            platformStats.targetedContext ? `Verified Batch Query: ${platformStats.targetedContext}` : null,
+            platformStats.targetedContext ? `Verified Query Ground Truth: ${platformStats.targetedContext}` : null,
             platformStats.studentLookupContext ? `Verified Student Lookup: ${platformStats.studentLookupContext}` : null,
             platformStats.yearBreakdown ? `Batch Breakdown: ${platformStats.yearBreakdown}` : null
         ].filter(Boolean).join(" | ");

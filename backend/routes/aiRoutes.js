@@ -104,7 +104,8 @@ async function getLivePlatformStats() {
                 { $match: { role: { $in: ["student", "admin"] } } },
                 { $group: { _id: "$year", count: { $sum: 1 } } }
             ]).catch(() => []),
-            Promise.all([1, 2, 3, 4].map(async (y) => {
+            Promise.all([1, 2, 3, 4, 5].map(async (y) => {
+                const isImcaFinal = y === 5;
                 const leaders = await User.find({
                     role: { $in: ["student", "admin"] },
                     year: y,
@@ -115,9 +116,12 @@ async function getLivePlatformStats() {
                     .select("name totalPoints campusRank yearRank branch year")
                     .lean()
                     .catch(() => []);
+                const yearLabel = isImcaFinal ? "Year 5 (IMCA Final)" : `Year ${y}`;
                 return {
                     year: y,
-                    leaders: leaders.map((s, idx) => `#${idx + 1} in Year ${y}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"})`).join(", ")
+                    leaders: leaders.length > 0
+                        ? leaders.map((s, idx) => `#${idx + 1} in ${yearLabel}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"})`).join(", ")
+                        : `No students with points registered yet in ${yearLabel}`
                 };
             })).catch(() => []),
             LeetCodeStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
@@ -225,7 +229,9 @@ const QUERY_STOP_WORDS = new Set([
     "what", "whats", "what's", "is", "are", "am", "was", "were", "be", "been", "being",
     "the", "a", "an", "of", "in", "at", "on", "to", "for", "from", "with", "by", "about",
     "tell", "me", "show", "give", "find", "search", "check", "lookup", "get", "view",
-    "who", "whos", "who's", "whose", "where", "how", "many", "much", "does", "do", "did",
+    "who", "whos", "who's", "whose", "where", "how", "what", "whats", "what's", "which",
+    "is", "am", "are", "was", "were", "be", "been", "being",
+    "many", "much", "does", "do", "did",
     "have", "has", "had", "can", "could", "would", "should", "will", "shall", "may", "might",
     "please", "kindly", "student", "students", "coder", "coders", "person", "user", "username",
     "profile", "stat", "stats", "statistics", "record", "records", "details", "detail", "info",
@@ -236,7 +242,11 @@ const QUERY_STOP_WORDS = new Set([
     "not", "his", "her", "their", "our", "my", "your", "yours", "yourself", "you", "them",
     "him", "he", "she", "it", "its", "top", "best", "strongest", "highest", "lowest",
     "first", "second", "third", "fourth", "fifth", "1st", "2nd", "3rd", "4th", "5th",
-    "leader", "leaders", "leading"
+    "leader", "leaders", "leading", "final", "imca", "mca", "cse", "ece", "eee", "vlsi",
+    "btech", "degree", "department", "podium", "recent", "recently", "new", "newly",
+    "joined", "join", "registered", "register", "registration", "registrations",
+    "admin", "admins", "administrator", "administrators",
+    "leetcode", "lc", "codeforces", "cf", "hackerrank", "hr", "codechef", "cc", "geeksforgeeks", "gfg"
 ]);
 
 /**
@@ -329,6 +339,178 @@ async function findMentionedStudents(queryText) {
 }
 
 /**
+ * Resolves targeted queries for batches, branches, degrees, platforms, and leaderboard rankings.
+ */
+async function resolveTargetedQueryContext(cleanMsg) {
+    const text = cleanMsg.trim();
+    const targetedParts = [];
+
+    // --- A. Batch, Branch, and Degree Matching ---
+    const isImcaFinal = /\b(imca\s+final|final\s+imca|year\s*5|5th\s*year|fifth\s*year)\b/i.test(text);
+    const isMcaFinal = /\b(mca\s+final|final\s+mca)\b/i.test(text);
+    const isBtechFinal = /\b(b\.?tech\s+final|final\s+b\.?tech|cse\s+final|ece\s+final|eee\s+final|vlsi\s+final)\b/i.test(text);
+
+    // Branch detection
+    let matchedBranch = null;
+    let branchLabel = "";
+    if (/\b(imca|integrated\s+mca)\b/i.test(text)) {
+        matchedBranch = "IMCA";
+        branchLabel = "IMCA";
+    } else if (/\b(mca|master\s+in\s+computer\s+applications?)\b/i.test(text)) {
+        matchedBranch = "MCA";
+        branchLabel = "MCA";
+    } else if (/\b(cse|computer\s+science(?:\s+and\s+engineering)?)\b/i.test(text)) {
+        matchedBranch = "Computer Science and Engineering";
+        branchLabel = "CSE (Computer Science and Engineering)";
+    } else if (/\b(ece|electronics\s+and\s+communication(?:\s+engineering)?)\b/i.test(text)) {
+        matchedBranch = "Electronics and Communication Engineering";
+        branchLabel = "ECE (Electronics and Communication Engineering)";
+    } else if (/\b(eee|electrical\s+and\s+electronics(?:\s+engineering)?)\b/i.test(text)) {
+        matchedBranch = "Electrical and Electronics Engineering";
+        branchLabel = "EEE (Electrical and Electronics Engineering)";
+    } else if (/\bvlsi\b/i.test(text)) {
+        matchedBranch = "VLSI";
+        branchLabel = "VLSI";
+    }
+
+    // Year detection
+    let matchedYear = null;
+    if (isImcaFinal) {
+        matchedYear = 5;
+    } else if (isMcaFinal) {
+        matchedYear = 2;
+    } else if (isBtechFinal) {
+        matchedYear = 4;
+    } else {
+        const yearMatch = text.match(/\b(1st|first|2nd|second|3rd|third|4th|fourth|5th|fifth|[1-5])\s*(?:year|yr)?\b/i);
+        if (yearMatch) {
+            const raw = yearMatch[1].toLowerCase();
+            const yearMap = { "1st": 1, "first": 1, "1": 1, "2nd": 2, "second": 2, "2": 2, "3rd": 3, "third": 3, "3": 3, "4th": 4, "fourth": 4, "4": 4, "5th": 5, "fifth": 5, "5": 5 };
+            matchedYear = yearMap[raw] || null;
+        } else if (/\bfinal\s*(?:year|yr)?\b/i.test(text)) {
+            // General "final year": if IMCA branch, Year 5; if MCA, Year 2; else Year 4
+            if (matchedBranch === "IMCA") matchedYear = 5;
+            else if (matchedBranch === "MCA") matchedYear = 2;
+            else matchedYear = 4;
+        }
+    }
+
+    // If either matchedYear or matchedBranch is identified, fetch the verified ranking
+    if (matchedYear !== null || matchedBranch !== null) {
+        const queryFilter = { role: { $in: ["student", "admin"] } };
+        if (matchedYear !== null) queryFilter.year = matchedYear;
+        if (matchedBranch !== null) queryFilter.branch = matchedBranch;
+
+        let queryLabel = "";
+        if (matchedBranch === "IMCA" && matchedYear === 5) {
+            queryLabel = "IMCA Final (Year 5 IMCA)";
+        } else if (matchedBranch === "MCA" && matchedYear === 2) {
+            queryLabel = "MCA Final (Year 2 MCA)";
+        } else if (matchedYear && matchedBranch) {
+            queryLabel = `Year ${matchedYear} in ${branchLabel}`;
+        } else if (matchedYear) {
+            queryLabel = matchedYear === 5 ? "Year 5 (IMCA Final)" : `Year ${matchedYear}`;
+        } else {
+            queryLabel = `Branch ${branchLabel}`;
+        }
+
+        const topStudents = await User.find(queryFilter)
+            .sort({ totalPoints: -1 })
+            .limit(5)
+            .select("name totalPoints campusRank yearRank branch year")
+            .lean()
+            .catch(() => []);
+
+        if (topStudents.length === 0) {
+            targetedParts.push(`${queryLabel}: 0 students registered yet in this category on Campus Code.`);
+        } else {
+            const listStr = topStudents.map((s, idx) =>
+                `#${idx + 1}: ${s.name} (${s.totalPoints} pts, Year ${s.year || "N/A"}, ${s.branch || "CSE"}, Overall Campus Rank #${s.campusRank || "N/A"})`
+            ).join(", ");
+            targetedParts.push(`${queryLabel} Coders: ${listStr}`);
+        }
+    }
+
+    // --- B. Platform Top Solvers & Leaderboard Lookups ---
+    const isPlatformLeaderQuery = /(?:^|\s)#\s*1\b|\b(top|topper|first|leader|leading|highest|best|most|stats|rank|ranking)\b/i.test(text);
+
+    // LeetCode
+    if (/\b(leetcode|lc)\b/i.test(text) && isPlatformLeaderQuery) {
+        const lcTop = await LeetCodeStats.find({ lastUpdated: { $ne: null } })
+            .sort({ leetcodePoints: -1, totalSolved: -1 })
+            .limit(3)
+            .populate({ path: "userId", select: "name year branch campusRank" })
+            .lean()
+            .catch(() => []);
+
+        const validLc = lcTop.filter(doc => doc.userId);
+        if (validLc.length > 0) {
+            const lcStr = validLc.map((doc, idx) =>
+                `#${idx + 1} LeetCode: ${doc.userId.name} (${doc.leetcodePoints || 0} pts, ${doc.totalSolved || 0} solved [Easy: ${doc.easySolved || 0}, Med: ${doc.mediumSolved || 0}, Hard: ${doc.hardSolved || 0}], Year ${doc.userId.year || "N/A"}, ${doc.userId.branch || "CSE"}, Overall Rank #${doc.userId.campusRank || "N/A"})`
+            ).join(", ");
+            targetedParts.push(`LeetCode Top Coders: ${lcStr}`);
+        }
+    }
+
+    // Codeforces
+    if (/\b(codeforces|cf)\b/i.test(text) && isPlatformLeaderQuery) {
+        const cfTop = await CodeforcesStats.find({ lastUpdated: { $ne: null } })
+            .sort({ rating: -1, problemsSolved: -1 })
+            .limit(3)
+            .populate({ path: "userId", select: "name year branch campusRank" })
+            .lean()
+            .catch(() => []);
+
+        const validCf = cfTop.filter(doc => doc.userId);
+        if (validCf.length > 0) {
+            const cfStr = validCf.map((doc, idx) =>
+                `#${idx + 1} Codeforces: ${doc.userId.name} (Rating: ${doc.rating || "Unrated"}, Rank: ${doc.rank || "Unrated"}, ${doc.problemsSolved || 0} solved, Year ${doc.userId.year || "N/A"}, ${doc.userId.branch || "CSE"})`
+            ).join(", ");
+            targetedParts.push(`Codeforces Top Coders: ${cfStr}`);
+        }
+    }
+
+    // Overall Podium / Top 3 / Top 5 / Leading
+    if (/\b(podium|top\s*(?:3|5|10)|overall\s+top|campus\s+leader|who\s+is\s+(?:leading|#1|number\s+one|rank\s+1|at\s+the\s+top))\b/i.test(text)) {
+        const topCoders = await User.find({
+            role: { $in: ["student", "admin"] },
+            totalPoints: { $gt: 0 }
+        })
+            .sort({ totalPoints: -1 })
+            .limit(5)
+            .select("name totalPoints campusRank branch year")
+            .lean()
+            .catch(() => []);
+
+        if (topCoders.length > 0) {
+            const topStr = topCoders.map((s, idx) =>
+                `#${idx + 1}: ${s.name} (${s.totalPoints} pts, Year ${s.year || "N/A"}, ${s.branch || "CSE"})`
+            ).join(", ");
+            targetedParts.push(`Overall Campus Podium / Top Coders: ${topStr}`);
+        }
+    }
+
+    // Recent Registrations
+    if (/\b(recent(?:ly)?\s+regist\w*|regist\w*\s+recent(?:ly)?|new(?:ly)?\s+join\w*|join\w*\s+recent(?:ly)?|new\s+students?|latest\s+regist\w*)\b/i.test(text)) {
+        const recent = await User.find({ role: "student" })
+            .sort({ createdAt: -1 })
+            .limit(5)
+            .select("name year branch createdAt")
+            .lean()
+            .catch(() => []);
+
+        if (recent.length > 0) {
+            const recentStr = recent.map((s) =>
+                `${s.name} (Year ${s.year || "N/A"}, ${s.branch || "CSE"})`
+            ).join(", ");
+            targetedParts.push(`Recent Registrations: ${recentStr}`);
+        }
+    }
+
+    return targetedParts.join(" | ");
+}
+
+/**
  * POST /api/ai/chat
  * Sends question to Campus Bot AI Mentor.
  */
@@ -411,32 +593,9 @@ router.post(
             }
         }
 
-        // 4. Targeted Academic Year Lookup if question mentions a specific year
-        let targetedContext = "";
+        // 4. Targeted Academic Year, Branch, Platform, and Leaderboard Lookups
         const cleanMsg = message.trim();
-        const yearMatch = cleanMsg.match(/\b(1st|first|2nd|second|3rd|third|4th|fourth|[1-4])\s*(?:year|yr)?\b/i);
-        if (yearMatch) {
-            const raw = yearMatch[1].toLowerCase();
-            const yearMap = { "1st": 1, "first": 1, "1": 1, "2nd": 2, "second": 2, "2": 2, "3rd": 3, "third": 3, "3": 3, "4th": 4, "fourth": 4, "4": 4 };
-            const targetYear = yearMap[raw];
-            if (targetYear) {
-                const yearTop5 = await User.find({
-                    role: { $in: ["student", "admin"] },
-                    year: targetYear,
-                    totalPoints: { $gt: 0 }
-                })
-                    .sort({ totalPoints: -1 })
-                    .limit(5)
-                    .select("name totalPoints campusRank yearRank branch")
-                    .lean()
-                    .catch(() => []);
-
-                if (yearTop5.length > 0) {
-                    targetedContext = `Top Year ${targetYear} Coders: ` +
-                        yearTop5.map((s, idx) => `#${idx + 1} in Year ${targetYear}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"}, Overall Campus Rank #${s.campusRank || "N/A"})`).join(", ");
-                }
-            }
-        }
+        const targetedContext = await resolveTargetedQueryContext(cleanMsg);
 
         // 5. Specific Student Lookup if question mentions or searches for an individual
         let studentLookupContext = "";
@@ -483,7 +642,7 @@ router.post(
                 })
             );
             studentLookupContext = enrichedCandidates.join("\n");
-        } else if (/\b(position|rank|score|points|who\s+is|where\s+is|stats|stat|tell\s+me\s+about|profile\s+of)\b/i.test(cleanMsg) && !yearMatch) {
+        } else if (/\b(position|rank|score|points|who\s+is|where\s+is|stats|stat|tell\s+me\s+about|profile\s+of)\b/i.test(cleanMsg) && !targetedContext) {
             studentLookupContext = `[DATABASE SEARCH RESULT: No registered student found matching query "${cleanMsg}". Do NOT invent a fake rank or points.]`;
         }
 
