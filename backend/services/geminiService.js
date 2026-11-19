@@ -322,10 +322,11 @@ When students ask about Campus Code, ALWAYS provide accurate facts based on this
      * Check the [Verified Query Ground Truth] and [Top Coders by Batch] in your prompt context.
      * Name ONLY the exact student verified for that specific year with their points, branch, and rank!
    - VERIFIED STUDENT LOOKUP INTEGRITY:
-     * When asked about a specific student's rank, position, points, or profile (e.g. "what is the position of Hrit Dayal?", "rank of Debanshu"):
+     * When asked about a specific student's rank, position, stats, points, or profile (e.g. "what are the stats of Sriya Pradhan?", "what is the position of Hrit Dayal?"):
      * Check the [Verified Student Lookup] in your prompt context!
-     * If a MATCHED STUDENT RECORD exists, state their exact Name, Year, Branch, Overall Campus Rank, Year Rank, and Total Points from that record!
-     * If the lookup indicates no student was found, state politely and clearly: "I searched our campus database, but no student matching that name is currently registered on Campus Code."
+     * If a MATCHED STUDENT RECORD exists, state their exact Name, Year, Branch, Overall Campus Rank, Year Rank, Total Points, and problem breakdown (Easy, Medium, Hard, Solved) from that record!
+     * When asked about recent registrations or newly joined students, check [Recent Registrations] in your platform metrics!
+     * If the lookup indicates no student was found ([DATABASE SEARCH RESULT: No registered student found...]), state politely and clearly: "I searched our campus database, but no student matching that name is currently registered on Campus Code."
      * ABSOLUTE ZERO TOLERANCE FOR FAKE RANKS: NEVER INVENT OR HALLUCINATE A RANK OR POINTS FOR ANYONE UNDER ANY CIRCUMSTANCES! Only state facts from the verified database record.
    - State the real, verified numbers and names directly and enthusiastically!
 
@@ -476,6 +477,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
             platformStats.adminNames && platformStats.adminNames.length ? `Platform Admins: ${platformStats.adminNames.join(", ")}` : null,
             platformStats.syncTelemetry ? `Platform Last Sync Telemetry: ${platformStats.syncTelemetry}` : null,
             platformStats.topLeaderboard ? `Overall Top Coders: ${platformStats.topLeaderboard}` : null,
+            platformStats.recentStudents ? `Recent Registrations: ${platformStats.recentStudents}` : null,
             platformStats.yearWiseLeaders ? `Top Coders by Batch: ${platformStats.yearWiseLeaders}` : null,
             platformStats.targetedContext ? `Verified Batch Query: ${platformStats.targetedContext}` : null,
             platformStats.studentLookupContext ? `Verified Student Lookup: ${platformStats.studentLookupContext}` : null,

@@ -10,6 +10,7 @@ const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const { askGeminiMentor, checkGuardrails } = require("../services/geminiService");
+const { getCampusRank, getYearRank } = require("../services/rankService");
 
 const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
 
@@ -86,7 +87,8 @@ async function getLivePlatformStats() {
             cfLatest,
             hrLatest,
             ccLatest,
-            gfgLatest
+            gfgLatest,
+            recentStudentsList
         ] = await Promise.all([
             User.countDocuments().catch(() => 0),
             User.countDocuments({ role: "student" }).catch(() => 0),
@@ -122,7 +124,13 @@ async function getLivePlatformStats() {
             CodeforcesStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
             HackerRankStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
             CodeChefStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
-            GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null)
+            GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
+            User.find({ role: "student", name: { $exists: true, $ne: null } })
+                .sort({ createdAt: -1 })
+                .limit(5)
+                .select("name sicId year branch totalPoints campusRank")
+                .lean()
+                .catch(() => [])
         ]);
 
         const adminNames = adminUsers?.map((a) => a.name).filter(Boolean) || [];
@@ -147,6 +155,7 @@ async function getLivePlatformStats() {
             adminNames,
             syncTelemetry: platformSyncTelemetry,
             topLeaderboard: topLeaderboard?.map((s, i) => `#${i + 1} ${s.name} (${s.totalPoints} pts, Year ${s.year || "N/A"}, ${s.branch || "CSE"})`).join(", ") || "",
+            recentStudents: recentStudentsList?.map((s) => `${s.name} (${s.sicId || "Pending"}, Year ${s.year || "N/A"} ${s.branch || "CSE"}, Rank #${s.campusRank || "N/A"}, ${s.totalPoints || 0} pts)`).join(" | ") || "",
             yearBreakdown: yearDistribution?.map((y) => `Year ${y._id || "N/A"}: ${y.count} students`).join(", ") || "",
             yearWiseLeaders: yearLeadersStr
         };
@@ -208,61 +217,112 @@ router.get(
 );
 
 /**
+ * Comprehensive list of English stop words and conversational filler words
+ * so user queries like "what are the stats of sriya pradhan?" cleanly isolate
+ * the student name ["sriya", "pradhan"].
+ */
+const QUERY_STOP_WORDS = new Set([
+    "what", "whats", "what's", "is", "are", "am", "was", "were", "be", "been", "being",
+    "the", "a", "an", "of", "in", "at", "on", "to", "for", "from", "with", "by", "about",
+    "tell", "me", "show", "give", "find", "search", "check", "lookup", "get", "view",
+    "who", "whos", "who's", "whose", "where", "how", "many", "much", "does", "do", "did",
+    "have", "has", "had", "can", "could", "would", "should", "will", "shall", "may", "might",
+    "please", "kindly", "student", "students", "coder", "coders", "person", "user", "username",
+    "profile", "stat", "stats", "statistics", "record", "records", "details", "detail", "info",
+    "information", "rank", "ranks", "ranking", "rankings", "position", "positions", "standing",
+    "standings", "score", "scores", "point", "points", "marks", "solved", "solve", "question",
+    "questions", "campus", "code", "leaderboard", "year", "branch", "batch", "college",
+    "university", "sir", "boss", "bro", "bhai", "hey", "hello", "hi", "there", "and", "or",
+    "not", "his", "her", "their", "our", "my", "your", "yours", "yourself", "you", "them",
+    "him", "he", "she", "it", "its", "top", "best", "strongest", "highest", "lowest",
+    "first", "second", "third", "fourth", "fifth", "1st", "2nd", "3rd", "4th", "5th",
+    "leader", "leaders", "leading"
+]);
+
+/**
  * Searches MongoDB for students mentioned by name, SIC ID, or handle in the user's message.
  */
 async function findMentionedStudents(queryText) {
     if (!queryText || typeof queryText !== "string") return [];
 
-    const stopWords = new Set([
-        "what", "is", "the", "position", "of", "rank", "score", "points", "standing",
-        "who", "where", "how", "many", "does", "have", "tell", "me", "about",
-        "student", "coder", "in", "campus", "code", "leaderboard", "year", "branch",
-        "and", "or", "for", "a", "an", "at", "on", "to", "from", "with", "status",
-        "check", "show", "give", "find", "search", "details", "info", "information",
-        "sir", "boss", "bro", "hey", "hello", "hi", "can", "you", "please"
-    ]);
+    // 1. Direct check for university SIC ID pattern (e.g. 25BCSH90, 24BCSF13, 23BCSC01)
+    const sicMatch = queryText.match(/\b(\d{2}[A-Za-z]{2,5}\d{1,4})\b/i);
+    if (sicMatch) {
+        const studentBySic = await User.findOne({
+            sicId: new RegExp(`^${sicMatch[1]}$`, "i"),
+            role: { $in: ["student", "admin"] }
+        })
+            .select("name sicId year branch campusRank yearRank totalPoints totalSolved role leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername")
+            .lean()
+            .catch(() => null);
 
-    const words = queryText
+        if (studentBySic) {
+            return [studentBySic];
+        }
+    }
+
+    // 2. Tokenize and filter stop words
+    const tokens = queryText
+        .replace(/['’]s\b/gi, "")
         .replace(/[^a-zA-Z0-9\s]/g, " ")
         .split(/\s+/)
         .map((w) => w.trim())
-        .filter((w) => w.length >= 3 && !stopWords.has(w.toLowerCase()));
+        .filter((w) => w.length >= 2 && !QUERY_STOP_WORDS.has(w.toLowerCase()));
 
-    if (words.length === 0) return [];
-
-    const searchCandidates = [];
-    if (words.length >= 2) {
-        searchCandidates.push(words.join(" "));
-    }
-    words.forEach((w) => searchCandidates.push(w));
+    if (tokens.length === 0) return [];
 
     const found = [];
     const seenIds = new Set();
 
-    for (const term of searchCandidates.slice(0, 3)) {
-        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\\\$&");
-        const regex = new RegExp(escaped, "i");
-        const matches = await User.find({
+    // 3. Multi-token query: If 2 or more tokens (e.g. ["sriya", "pradhan"]), find student whose name contains all tokens
+    if (tokens.length >= 2) {
+        const andFilter = tokens.map((t) => ({ name: new RegExp(t, "i") }));
+        const multiMatches = await User.find({
             role: { $in: ["student", "admin"] },
-            $or: [
-                { name: regex },
-                { sicId: regex },
-                { leetcodeUsername: regex },
-                { codeforcesUsername: regex }
-            ]
+            $and: andFilter
         })
-            .select("name sicId year branch campusRank yearRank totalPoints totalSolved role")
-            .limit(3)
+            .select("name sicId year branch campusRank yearRank totalPoints totalSolved role leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername")
+            .limit(5)
             .lean()
             .catch(() => []);
 
-        for (const u of matches) {
+        for (const u of multiMatches) {
             if (!seenIds.has(String(u._id))) {
                 seenIds.add(String(u._id));
                 found.push(u);
             }
         }
-        if (found.length >= 3) break;
+    }
+
+    // 4. Single-token queries: search across name, sicId, leetcodeUsername, codeforcesUsername
+    if (found.length < 5) {
+        for (const token of tokens) {
+            if (token.length < 3) continue; // skip 2-letter tokens for broad substring search
+            const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const regex = new RegExp(escaped, "i");
+
+            const matches = await User.find({
+                role: { $in: ["student", "admin"] },
+                $or: [
+                    { name: regex },
+                    { sicId: regex },
+                    { leetcodeUsername: regex },
+                    { codeforcesUsername: regex }
+                ]
+            })
+                .select("name sicId year branch campusRank yearRank totalPoints totalSolved role leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername")
+                .limit(5)
+                .lean()
+                .catch(() => []);
+
+            for (const u of matches) {
+                if (!seenIds.has(String(u._id))) {
+                    seenIds.add(String(u._id));
+                    found.push(u);
+                }
+            }
+            if (found.length >= 5) break;
+        }
     }
 
     return found;
@@ -382,20 +442,48 @@ router.post(
         let studentLookupContext = "";
         const candidateStudents = await findMentionedStudents(cleanMsg);
         if (candidateStudents.length > 0) {
-            studentLookupContext = candidateStudents.map((s) => {
-                const parts = [
-                    `Name: ${s.name}`,
-                    s.sicId ? `SIC: ${s.sicId}` : null,
-                    s.year ? `Year: Year ${s.year}` : null,
-                    s.branch ? `Branch: ${s.branch}` : null,
-                    typeof s.campusRank === "number" ? `Overall Campus Rank: #${s.campusRank}` : null,
-                    typeof s.yearRank === "number" ? `Year Rank: #${s.yearRank} in Year ${s.year}` : null,
-                    typeof s.totalPoints === "number" ? `Total Points: ${s.totalPoints}` : null,
-                    typeof s.totalSolved === "number" ? `Problems Solved: ${s.totalSolved}` : null
-                ].filter(Boolean).join(", ");
-                return `[MATCHED STUDENT RECORD: ${parts}]`;
-            }).join("\n");
-        } else if (/\b(position|rank|score|points|who\s+is|where\s+is)\b/i.test(cleanMsg) && !yearMatch) {
+            const enrichedCandidates = await Promise.all(
+                candidateStudents.map(async (s) => {
+                    let campusRank = s.campusRank;
+                    let yearRank = s.yearRank;
+                    if (campusRank == null) {
+                        try {
+                            campusRank = await getCampusRank(s, s);
+                        } catch {
+                            campusRank = null;
+                        }
+                    }
+                    if (yearRank == null) {
+                        try {
+                            yearRank = await getYearRank(s, s);
+                        } catch {
+                            yearRank = null;
+                        }
+                    }
+
+                    // Fetch LeetCode and Codeforces stats for rich question response
+                    const [lc, cf] = await Promise.all([
+                        LeetCodeStats.findOne({ userId: s._id }).select("easySolved mediumSolved hardSolved totalSolved leetcodePoints").lean().catch(() => null),
+                        CodeforcesStats.findOne({ userId: s._id }).select("rating rank problemsSolved codeforcesPoints").lean().catch(() => null)
+                    ]);
+
+                    const parts = [
+                        `Name: ${s.name}`,
+                        s.sicId ? `SIC: ${s.sicId}` : null,
+                        s.year ? `Year: Year ${s.year}` : null,
+                        s.branch ? `Branch: ${s.branch}` : null,
+                        typeof campusRank === "number" ? `Overall Campus Rank: #${campusRank}` : null,
+                        typeof yearRank === "number" ? `Year Rank: #${yearRank} in Year ${s.year}` : null,
+                        typeof s.totalPoints === "number" ? `Total Points: ${s.totalPoints}` : null,
+                        lc ? `LeetCode: @${s.leetcodeUsername || "linked"} (Easy Solved: ${lc.easySolved || 0}, Medium Solved: ${lc.mediumSolved || 0}, Hard Solved: ${lc.hardSolved || 0}, Total Solved: ${lc.totalSolved || 0}, Points: ${lc.leetcodePoints || 0})` : null,
+                        cf ? `Codeforces: @${s.codeforcesUsername || "linked"} (Rating: ${cf.rating || "Unrated"}, Solved: ${cf.problemsSolved || 0})` : null
+                    ].filter(Boolean).join(", ");
+
+                    return `[MATCHED STUDENT RECORD: ${parts}]`;
+                })
+            );
+            studentLookupContext = enrichedCandidates.join("\n");
+        } else if (/\b(position|rank|score|points|who\s+is|where\s+is|stats|stat|tell\s+me\s+about|profile\s+of)\b/i.test(cleanMsg) && !yearMatch) {
             studentLookupContext = `[DATABASE SEARCH RESULT: No registered student found matching query "${cleanMsg}". Do NOT invent a fake rank or points.]`;
         }
 
