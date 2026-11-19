@@ -8,7 +8,7 @@ import Input from "../components/Input";
 import LockedField from "../components/LockedField";
 import Button from "../components/Button";
 import Modal from "../components/Modal";
-import { friendlyErrorMessage, validateProfilePicture } from "../lib/utils";
+import { friendlyErrorMessage, validateProfilePicture, validateIndianMobile } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 import { extractCleanHandle } from "../utils/handleUtils";
@@ -93,6 +93,15 @@ export default function Profile() {
     }
     if (field === "whatsappNumber") {
       value = value.replace(/[^0-9]/g, "");
+      if (value.length > 10) {
+        if (value.length === 12 && value.startsWith("91")) {
+          value = value.slice(2);
+        } else if (value.length === 11 && value.startsWith("0")) {
+          value = value.slice(1);
+        } else {
+          value = value.slice(0, 10);
+        }
+      }
     }
     setForm((f) => ({ ...f, [field]: value }));
   };
@@ -115,7 +124,10 @@ export default function Profile() {
     const y = Number(form.year);
     if (!Number.isInteger(y) || y < 1 || y > maxYear) next.year = "Choose your year.";
     if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
-    if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
+    const phoneCheck = validateIndianMobile(form.whatsappNumber);
+    if (!phoneCheck.valid) {
+      next.whatsappNumber = phoneCheck.message;
+    }
     if (!user?.hackerrankUsername && form.hackerrankUsername && form.hackerrankUsername.trim().length > 0) {
       const cleanHr = extractCleanHandle(form.hackerrankUsername);
       if (!cleanHr) {
@@ -135,7 +147,7 @@ export default function Profile() {
         name: capitalizeName(form.name).trim().replace(/\s+/g, " "),
         year: Number(form.year),
         branch: form.branch || DEFAULT_BRANCH,
-        whatsappNumber: form.whatsappNumber.trim()
+        whatsappNumber: validateIndianMobile(form.whatsappNumber).clean || form.whatsappNumber.trim()
       };
       const cleanHandle = (str) => extractCleanHandle(str) || "";
       if (!user?.leetcodeUsername && cleanHandle(form.leetcodeUsername)) {
@@ -420,11 +432,14 @@ export default function Profile() {
 
             <Input
               label="WhatsApp number"
+              placeholder="e.g. 9876543210"
               value={form.whatsappNumber}
               onChange={update("whatsappNumber")}
               onKeyDown={blockSpaceKey}
               onPaste={handlePasteNoSpace("whatsappNumber")}
               error={errors.whatsappNumber}
+              maxLength={10}
+              hint="10-digit Indian WhatsApp number starting with 6, 7, 8, or 9."
             />
           </div>
 

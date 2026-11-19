@@ -7,7 +7,7 @@ import Input from "../components/Input";
 import LockedField from "../components/LockedField";
 import Button from "../components/Button";
 import Modal from "../components/Modal";
-import { friendlyErrorMessage } from "../lib/utils";
+import { friendlyErrorMessage, validateIndianMobile } from "../lib/utils";
 import { BRANCHES, DEFAULT_BRANCH } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 import { extractCleanHandle } from "../utils/handleUtils";
@@ -114,6 +114,15 @@ export default function Onboarding() {
     }
     if (field === "whatsappNumber") {
       value = value.replace(/[^0-9]/g, "");
+      if (value.length > 10) {
+        if (value.length === 12 && value.startsWith("91")) {
+          value = value.slice(2);
+        } else if (value.length === 11 && value.startsWith("0")) {
+          value = value.slice(1);
+        } else {
+          value = value.slice(0, 10);
+        }
+      }
     }
     if (field === "branch") {
       const detected = deriveYearFromSic(form.sicId, value);
@@ -136,7 +145,10 @@ export default function Onboarding() {
     if (!form.sicId.trim()) next.sicId = "SIC ID is required.";
     if (!["1", "2", "3", "4", "5"].includes(String(form.year))) next.year = "Choose your year.";
     if (!BRANCHES.includes(form.branch)) next.branch = "Select your branch.";
-    if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
+    const phoneCheck = validateIndianMobile(form.whatsappNumber);
+    if (!phoneCheck.valid) {
+      next.whatsappNumber = phoneCheck.message;
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -185,7 +197,7 @@ export default function Onboarding() {
         sicId: form.sicId.trim().toUpperCase(),
         year: Number(form.year),
         branch: form.branch || DEFAULT_BRANCH,
-        whatsappNumber: form.whatsappNumber.trim(),
+        whatsappNumber: validateIndianMobile(form.whatsappNumber).clean || form.whatsappNumber.trim(),
         leetcodeUsername: cleanHandle(form.leetcodeUsername),
         codeforcesUsername: cleanHandle(form.codeforcesUsername),
         hackerrankUsername: cleanHandle(form.hackerrankUsername),
@@ -290,6 +302,8 @@ export default function Onboarding() {
                 onKeyDown={blockSpaceKey}
                 onPaste={handlePasteNoSpace("whatsappNumber")}
                 error={errors.whatsappNumber}
+                maxLength={10}
+                hint="10-digit Indian WhatsApp number starting with 6, 7, 8, or 9."
               />
             </>
           )}

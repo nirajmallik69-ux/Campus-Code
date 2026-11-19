@@ -11,7 +11,7 @@ import Modal, { ConfirmDialog } from "../components/Modal";
 import CampusLoader from "../components/CampusLoader";
 import { ProfileCardSkeleton } from "../components/LoadingSkeleton";
 import { ErrorState } from "../components/EmptyState";
-import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl, codechefProfileUrl, geeksforgeeksProfileUrl } from "../lib/utils";
+import { formatNumber, formatRelativeTime, friendlyErrorMessage, leetcodeProfileUrl, codeforcesProfileUrl, hackerrankProfileUrl, codechefProfileUrl, geeksforgeeksProfileUrl, validateIndianMobile } from "../lib/utils";
 import { BRANCHES } from "../lib/constants";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "../components/PlatformIcons";
 import { extractCleanHandle } from "../utils/handleUtils";
@@ -174,6 +174,15 @@ export default function AdminStudentDetail() {
     }
     if (field === "whatsappNumber") {
       val = val.replace(/[^0-9]/g, "");
+      if (val.length > 10) {
+        if (val.length === 12 && val.startsWith("91")) {
+          val = val.slice(2);
+        } else if (val.length === 11 && val.startsWith("0")) {
+          val = val.slice(1);
+        } else {
+          val = val.slice(0, 10);
+        }
+      }
     }
     setForm((f) => ({ ...f, [field]: val }));
   };
@@ -184,7 +193,10 @@ export default function AdminStudentDetail() {
     const next = {};
     if (form.name.trim().length < 2) next.name = "Name must be at least 2 characters long.";
     if (!["1", "2", "3", "4", "5"].includes(String(form.year))) next.year = "Choose a year between 1 and 5.";
-    if (form.whatsappNumber.trim().length < 10) next.whatsappNumber = "Enter a valid WhatsApp number.";
+    const phoneCheck = validateIndianMobile(form.whatsappNumber);
+    if (!phoneCheck.valid) {
+      next.whatsappNumber = phoneCheck.message;
+    }
     if (form.hackerrankUsername && form.hackerrankUsername.trim().length > 0) {
       const cleanHr = cleanHandle(form.hackerrankUsername);
       if (!cleanHr) {
@@ -215,7 +227,7 @@ export default function AdminStudentDetail() {
         name: form.name.trim(),
         year: Number(form.year),
         branch: form.branch,
-        whatsappNumber: form.whatsappNumber.trim(),
+        whatsappNumber: validateIndianMobile(form.whatsappNumber).clean || form.whatsappNumber.trim(),
         leetcodeUsername: cleanHandle(form.leetcodeUsername),
         codeforcesUsername: cleanHandle(form.codeforcesUsername),
         hackerrankUsername: cleanHandle(form.hackerrankUsername),
@@ -365,11 +377,14 @@ export default function AdminStudentDetail() {
             </div>
             <Input
               label="WhatsApp number"
+              placeholder="e.g. 9876543210"
               value={form.whatsappNumber}
               onChange={updateField("whatsappNumber")}
               onKeyDown={blockSpaceKey}
               onPaste={handlePasteNoSpace("whatsappNumber")}
               error={errors.whatsappNumber}
+              maxLength={10}
+              hint="10-digit Indian WhatsApp number starting with 6, 7, 8, or 9."
             />
             <Input
               label="LeetCode username"
@@ -446,7 +461,43 @@ export default function AdminStudentDetail() {
               <span>
                 <Phone size={13} style={{ marginRight: 6 }} /> WhatsApp
               </span>
-              <span>{user.whatsappNumber || "—"}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span>{user.whatsappNumber || "—"}</span>
+                {user.whatsappNumber && !validateIndianMobile(user.whatsappNumber).valid && (
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      backgroundColor: "rgba(239, 68, 68, 0.12)",
+                      color: "#ef4444",
+                      border: "1px solid rgba(239, 68, 68, 0.3)"
+                    }}
+                    title="Student registered with an absurd or invalid phone number"
+                  >
+                    Invalid / Absurd Number
+                  </span>
+                )}
+                {user.whatsappNumber && validateIndianMobile(user.whatsappNumber).valid && (
+                  <a
+                    href={`https://wa.me/91${validateIndianMobile(user.whatsappNumber).clean}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      fontSize: 11.5,
+                      color: "#10b981",
+                      textDecoration: "none",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 3,
+                      fontWeight: 500
+                    }}
+                  >
+                    Chat <ExternalLink size={11} />
+                  </a>
+                )}
+              </span>
             </div>
             <div className="summary-row">
               <span>

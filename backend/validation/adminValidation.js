@@ -1,5 +1,6 @@
 const z = require("zod");
 const { extractCleanHandle } = require("../utils/handleUtils");
+const { validateIndianMobile } = require("../utils/phoneUtils");
 
 // Coerce because query params always arrive as strings.
 const listStudentsQuerySchema = z.object({
@@ -54,8 +55,13 @@ const adminUpdateStudentSchema = z.object({
     whatsappNumber: z
         .string()
         .trim()
-        .transform((val) => val.replace(/\D/g, ""))
-        .refine((val) => val.length >= 10, { message: "Invalid WhatsApp number" })
+        .transform((val) => {
+            const res = validateIndianMobile(val);
+            return res.valid ? res.clean : val.replace(/\D/g, "");
+        })
+        .refine((val) => validateIndianMobile(val).valid, {
+            message: "Enter a valid 10-digit Indian WhatsApp number (e.g. 9876543210). Absurd or dummy numbers are not allowed."
+        })
         .optional(),
 
     leetcodeUsername: z
