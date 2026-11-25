@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Check, ChevronRight, ChevronLeft, AlertTriangle } from "lucide-react";
+import { Check, ChevronRight, ChevronLeft, AlertTriangle, Info } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import Input from "../components/Input";
@@ -311,9 +311,27 @@ export default function Onboarding() {
           {step === 1 && (
             <>
               <LockedField label="Email" value={user?.email} />
-              <p className="text-secondary" style={{ fontSize: 13, marginBottom: 12 }}>
-                Provide at least one profile to enter the campus leaderboard. Enter usernames only (without "@" or spaces).
-              </p>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  gap: 12,
+                  padding: "14px 16px",
+                  borderRadius: "var(--radius-sm)",
+                  background: "rgba(20, 70, 143, 0.06)",
+                  border: "1.5px solid rgba(20, 70, 143, 0.25)",
+                  borderLeft: "4px solid var(--accent)",
+                  marginBottom: 18,
+                }}
+              >
+                <Info size={18} style={{ color: "var(--accent)", flexShrink: 0, marginTop: 2 }} />
+                <div style={{ fontSize: 13.5, lineHeight: 1.5, color: "var(--text-primary)" }}>
+                  <strong style={{ color: "var(--accent)" }}>
+                    Only at least 1 coding handle is required
+                  </strong>{" "}
+                  — you do <em>not</em> need to fill all 5 platforms. Link whichever platform(s) you use (usernames only, without <code>@</code> or spaces).
+                </div>
+              </div>
               <Input
                 label="LeetCode username"
                 placeholder="e.g. aarav_codes"
@@ -322,7 +340,7 @@ export default function Onboarding() {
                 onKeyDown={blockSpaceKey}
                 onPaste={handlePasteNoSpace("leetcodeUsername")}
                 error={errors.leetcodeUsername}
-                hint="Syncs your solved problems and points (Easy 1, Medium 2, Hard 3)."
+                hint="Optional — syncs your solved problems and points (Easy 1, Medium 2, Hard 3)."
               />
               <Input
                 label="Codeforces username"
