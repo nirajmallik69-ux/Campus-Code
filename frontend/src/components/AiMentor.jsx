@@ -420,7 +420,7 @@ function AppleHello({ hasMessages, animKey }) {
 
 export default function AiMentor() {
   const location = useLocation();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isProfileComplete, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState(() => {
     try {
@@ -543,10 +543,14 @@ export default function AiMentor() {
 
   const hasMessages = messages.length > 0;
 
-  // Never show Campus Bot on sign-in (/auth) or registration (/onboarding) pages
+  // Never show Campus Bot on sign-in (/auth), registration (/onboarding), or while profile setup is incomplete
+  const currentPath = (location.pathname || "").toLowerCase();
   const isAuthOrOnboarding =
-    location.pathname.startsWith("/auth") ||
-    location.pathname.startsWith("/onboarding");
+    currentPath.startsWith("/auth") ||
+    currentPath.startsWith("/onboarding") ||
+    currentPath.startsWith("/login") ||
+    currentPath.startsWith("/register") ||
+    (isAuthenticated && !isProfileComplete);
 
   useEffect(() => {
     if (isAuthOrOnboarding && isOpen) {
