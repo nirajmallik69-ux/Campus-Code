@@ -4,7 +4,12 @@ const crypto = require("crypto");
 // Model & Limits Configuration
 // ---------------------------------------------------------------------------
 const PRIMARY_MODEL = "gemini-3.5-flash-lite";
-const FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-flash-latest"];
+const FALLBACK_MODELS = [
+    "gemini-3.8-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-flash-latest"
+];
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // ---------------------------------------------------------------------------
@@ -557,7 +562,7 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
                         "x-goog-api-key": keyItem.key
                     },
                     body: JSON.stringify(requestBody),
-                    signal: AbortSignal.timeout(35000)
+                    signal: AbortSignal.timeout(45000)
                 });
 
                 if (res.status === 429) {
@@ -568,6 +573,9 @@ async function askGeminiMentor({ message, history = [], student = {}, platformSt
 
                 if (res.status === 404 || res.status === 503) {
                     console.warn(`[geminiService] Model "${model}" returned ${res.status}. Retrying next candidate model.`);
+                    if (res.status === 503) {
+                        await new Promise((resolve) => setTimeout(resolve, 500));
+                    }
                     continue; // try next model
                 }
 
