@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, Trophy, X, ChevronDown } from "lucide-react";
 import { leaderboardApi } from "../lib/api";
 import { friendlyErrorMessage } from "../lib/utils";
@@ -40,34 +41,61 @@ export function generatePagination(currentPage, totalPages) {
  * with server-side pagination, search, podium, and smooth page transitions.
  */
 export default function Leaderboard({ year = null, showPodium = true }) {
-  const [platform, setPlatform] = useState("all");
-  const [branch, setBranch] = useState("all");
-  const [page, setPage] = useState(1);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const platform = searchParams.get("platform") || "all";
+  const branch = searchParams.get("branch") || "all";
+  const rawPage = Number(searchParams.get("page"));
+  const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const search = searchParams.get("q") || "";
+
+  const [searchInput, setSearchInput] = useState(search);
   const [result, setResult] = useState(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
 
-
   const containerRef = useRef(null);
+  const prevYearRef = useRef(year);
+
+  const updateParams = (updates) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if ("platform" in updates) {
+        if (!updates.platform || updates.platform === "all") next.delete("platform");
+        else next.set("platform", updates.platform);
+      }
+      if ("branch" in updates) {
+        if (!updates.branch || updates.branch === "all") next.delete("branch");
+        else next.set("branch", updates.branch);
+      }
+      if ("page" in updates) {
+        if (!updates.page || updates.page <= 1) next.delete("page");
+        else next.set("page", String(updates.page));
+      }
+      if ("q" in updates) {
+        if (!updates.q) next.delete("q");
+        else next.set("q", updates.q);
+      }
+      return next;
+    }, { replace: true });
+  };
 
   // Debounce search input changes so we don't query on every keystroke
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
     const timer = setTimeout(() => {
-      setPage(1);
-      setSearch(searchInput.trim());
+      updateParams({ q: trimmed, page: 1 });
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
-  // Reset page, search, and result when year tab changes so loader appears cleanly
+  // Reset search and result when year tab actually changes so loader appears cleanly
   useEffect(() => {
-    setPage(1);
+    if (prevYearRef.current === year) return;
+    prevYearRef.current = year;
     setSearchInput("");
-    setSearch("");
     setResult(null);
   }, [year]);
 
@@ -92,7 +120,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
           setResult(data);
           // If current page is beyond total pages (e.g. after search filter), clamp to page 1
           if (data.totalPages > 0 && page > data.totalPages) {
-            setPage(1);
+            updateParams({ page: 1 });
           }
         }
       } catch (err) {
@@ -117,7 +145,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     if (newPage < 1 || (result?.totalPages && newPage > result.totalPages) || newPage === page) {
       return;
     }
-    setPage(newPage);
+    updateParams({ page: newPage });
     if (containerRef.current) {
       containerRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -125,8 +153,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
 
   const clearSearch = () => {
     setSearchInput("");
-    setSearch("");
-    setPage(1);
+    updateParams({ q: "", page: 1 });
   };
 
   const topThree = page === 1 && !search && result?.leaderboard?.length ? result.leaderboard.slice(0, 3) : null;
@@ -199,8 +226,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             key={p.key}
             type="button"
             onClick={() => {
-              setPlatform(p.key);
-              setPage(1);
+              updateParams({ platform: p.key, page: 1 });
             }}
             className={`btn btn-sm ${platform === p.key ? "btn-primary" : "btn-secondary"}`}
             style={{
@@ -245,8 +271,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             <select
               value={branch}
               onChange={(e) => {
-                setBranch(e.target.value);
-                setPage(1);
+                updateParams({ branch: e.target.value, page: 1 });
               }}
               className="branch-select"
               aria-label="Filter leaderboard by branch"

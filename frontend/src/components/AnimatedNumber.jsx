@@ -3,15 +3,14 @@ import { useEffect, useRef, useState } from "react";
 const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
 /**
- * Animates counting up from 0 to `value` over `duration` ms when scrolled into view.
- * Handles value updates and viewport re-entry smoothly.
+ * Animates counting up from 0 to `value` over `duration` ms the first time
+ * it enters the viewport, then stays still across subsequent scrolls.
  */
-export default function AnimatedNumber({ value, duration = 1200, formatter, replay = false }) {
+export default function AnimatedNumber({ value, duration = 1200, formatter }) {
   const ref = useRef(null);
   const [display, setDisplay] = useState(0);
-  const isIntersecting = useRef(false);
   const animFrameId = useRef(null);
-  const lastTarget = useRef(null);
+  const animatedForValue = useRef(null);
 
   const numeric =
     typeof value === "number" && Number.isFinite(value)
@@ -23,14 +22,22 @@ export default function AnimatedNumber({ value, duration = 1200, formatter, repl
   useEffect(() => {
     if (numeric === null) return;
 
+    // Already animated for this exact value — keep it still on scroll
+    if (animatedForValue.current === numeric) {
+      setDisplay(numeric);
+      return;
+    }
+
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
+      animatedForValue.current = numeric;
       setDisplay(numeric);
       return;
     }
 
     // Respect reduced motion preference
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      animatedForValue.current = numeric;
       setDisplay(numeric);
       return;
     }
@@ -57,14 +64,9 @@ export default function AnimatedNumber({ value, duration = 1200, formatter, repl
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          isIntersecting.current = true;
+          animatedForValue.current = numeric;
           animateCount(numeric);
-        } else {
-          isIntersecting.current = false;
-          if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
-          if (replay) {
-            setDisplay(0);
-          }
+          observer.disconnect();
         }
       },
       { threshold: 0.1, rootMargin: "0px 0px -20px 0px" }
@@ -72,17 +74,11 @@ export default function AnimatedNumber({ value, duration = 1200, formatter, repl
 
     observer.observe(node);
 
-    // If already in view and value changed from initial (e.g. data loaded from API)
-    if (isIntersecting.current && lastTarget.current !== numeric) {
-      animateCount(numeric);
-    }
-    lastTarget.current = numeric;
-
     return () => {
       observer.disconnect();
       if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
     };
-  }, [numeric, duration, replay]);
+  }, [numeric, duration]);
 
   if (numeric === null) {
     return <span>{value ?? "—"}</span>;

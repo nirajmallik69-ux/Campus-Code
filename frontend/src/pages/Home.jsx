@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Trophy, RefreshCw, Users, LayoutList } from "lucide-react";
 import Leaderboard from "../components/Leaderboard";
 import Reveal from "../components/Reveal";
@@ -109,7 +109,7 @@ function LiveNumbers() {
           {totalStudents === null ? (
             <div className="skeleton" style={{ width: 80, height: 44, margin: "0 auto", background: "rgba(255,255,255,0.25)", borderRadius: "var(--radius-md)" }} />
           ) : (
-            <AnimatedNumber value={totalStudents} replay={true} />
+            <AnimatedNumber value={totalStudents} />
           )}
         </div>
         <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Students Ranked</div>
@@ -119,7 +119,7 @@ function LiveNumbers() {
           {topScore === null ? (
             <div className="skeleton" style={{ width: 80, height: 44, margin: "0 auto", background: "rgba(255,255,255,0.25)", borderRadius: "var(--radius-md)" }} />
           ) : (
-            <AnimatedNumber value={topScore} replay={true} />
+            <AnimatedNumber value={topScore} />
           )}
         </div>
         <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Top Score This Term</div>
@@ -183,7 +183,21 @@ const FEATURES = [
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
-  const [year, setYear] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const yearParam = searchParams.get("year");
+  const year = yearParam && ["1", "2", "3", "4", "5"].includes(yearParam) ? Number(yearParam) : null;
+
+  const handleYearChange = (y) => {
+    const next = new URLSearchParams(searchParams);
+    if (y) {
+      next.set("year", String(y));
+    } else {
+      next.delete("year");
+    }
+    next.delete("page");
+    next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
 
   return (
     <>
@@ -310,7 +324,7 @@ export default function Home() {
                   role="tab"
                   aria-selected={year === y}
                   className={`year-tab ${year === y ? "active" : ""}`}
-                  onClick={() => setYear(y)}
+                  onClick={() => handleYearChange(y)}
                 >
                   {y === null ? "All Years" : y === 5 ? "IMCA Final" : `Year ${y}`}
                 </button>
