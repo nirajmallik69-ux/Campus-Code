@@ -6,9 +6,9 @@ export interface Point {
   y: number;
 }
 
-const DURATION_MS = 950;
-const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const CSS_FADE_S = 0.4;
+const DURATION_MS = 1800;
+const EASING = "cubic-bezier(0.35, 0, 0.25, 1)";
+const CSS_FADE_S = 0.75;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
