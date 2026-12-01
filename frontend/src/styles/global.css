@@ -1143,7 +1143,39 @@ img {
   display: inline-flex;
 }
 
+.theme-toggle-desktop {
+  display: inline-flex;
+}
+
+.theme-toggle-mobile {
+  display: none;
+}
+
 @media (max-width: 860px) {
+  .theme-toggle-desktop {
+    display: none !important;
+  }
+
+  .theme-toggle-mobile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+    view-transition-name: theme-toggle;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .theme-toggle-mobile:active {
+    transform: scale(0.94);
+  }
+
   .nav-logout-btn {
     display: none !important;
   }
