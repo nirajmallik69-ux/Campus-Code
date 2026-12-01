@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { Menu, X, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
+import ThemeToggle from "./ThemeToggle";
 
 const publicLinks = [
   { to: "/", label: "Home", end: true },
@@ -77,6 +78,7 @@ export default function Navbar() {
         </nav>
 
         <div className="nav-actions">
+          <ThemeToggle />
           {isAuthenticated ? (
             <>
               <NavLink to="/profile" className="nav-link" title="My profile" style={{ display: "flex" }}>
