@@ -151,20 +151,28 @@
   color: #6ee7b7;
 }
 
-.ink-canvas {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 9998;
-  opacity: 0;
-  display: block;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+::view-transition-group(theme-toggle) {
+  z-index: 3;
 }
 
 .theme-toggle {
   position: relative;
-  z-index: 9999;
+  z-index: 10;
+  view-transition-name: theme-toggle;
   display: inline-flex;
   align-items: center;
   justify-content: center;
