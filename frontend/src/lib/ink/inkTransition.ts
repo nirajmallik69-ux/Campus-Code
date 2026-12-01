@@ -6,9 +6,9 @@ export interface Point {
   y: number;
 }
 
-const DURATION_MS = 680;
+const DURATION_MS = 950;
 const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const CSS_FADE_S = 0.38;
+const CSS_FADE_S = 0.4;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -39,6 +39,8 @@ export class InkTransition {
     const to = otherTheme(getTheme());
     const center = point ?? this.toggleCenter();
     const maxDist = farthestCorner(center);
+    // Solid inner core radius is 0.365 of SVG size, so 3 * maxDist guarantees full viewport coverage
+    const endSize = Math.ceil(maxDist * 3.0);
 
     const canUseViewTransition =
       typeof document.startViewTransition === "function" && !reducedMotion.matches;
@@ -52,34 +54,42 @@ export class InkTransition {
       applyTheme(to, this.toggleButton);
     });
 
-    if (!reducedMotion.matches) {
-      this.icon?.morphTo(to, {
-        duration: DURATION_MS / 1000,
-        ease: "power3.out",
-        timeScale: 1,
-      });
-    } else {
-      this.icon?.set(to);
-    }
+    this.icon?.morphTo(to, {
+      duration: DURATION_MS / 1000,
+      ease: "power3.out",
+      timeScale: 1,
+    });
 
     transition.ready
       .then(() => {
+        const startPos = `${center.x}px ${center.y}px`;
+        const endPos = `${center.x - endSize / 2}px ${center.y - endSize / 2}px`;
+
         document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${center.x}px ${center.y}px)`,
-              `circle(${maxDist}px at ${center.x}px ${center.y}px)`,
-            ],
-          },
+          [
+            {
+              maskSize: "0px 0px",
+              webkitMaskSize: "0px 0px",
+              maskPosition: startPos,
+              webkitMaskPosition: startPos,
+            },
+            {
+              maskSize: `${endSize}px ${endSize}px`,
+              webkitMaskSize: `${endSize}px ${endSize}px`,
+              maskPosition: endPos,
+              webkitMaskPosition: endPos,
+            },
+          ],
           {
             duration: DURATION_MS,
             easing: EASING,
+            fill: "forwards",
             pseudoElement: "::view-transition-new(root)",
           },
         );
       })
       .catch(() => {
-        // Fallback already applied theme cleanly
+        // Theme is already applied cleanly
       });
   }
 
