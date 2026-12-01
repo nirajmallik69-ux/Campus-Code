@@ -16,6 +16,8 @@ export class InkTransition {
   private toggleButton: HTMLButtonElement | null;
   private icon: ThemeIcon | null;
   private cssFadeTimer = 0;
+  private activeTransition: ViewTransition | null = null;
+  private isFading = false;
 
   constructor(toggleButton: HTMLButtonElement | null) {
     this.toggleButton = toggleButton;
@@ -33,9 +35,16 @@ export class InkTransition {
   destroy(): void {
     this.icon?.kill();
     window.clearTimeout(this.cssFadeTimer);
+    this.activeTransition = null;
+    this.isFading = false;
   }
 
   toggle(point?: Point): void {
+    // Prevent interrupting an active transition when spamming 'T' or rapid-clicking
+    if (this.activeTransition || this.isFading) {
+      return;
+    }
+
     const to = otherTheme(getTheme());
     const center = point ?? this.toggleCenter();
     const maxDist = farthestCorner(center);
@@ -53,6 +62,7 @@ export class InkTransition {
     const transition = document.startViewTransition(() => {
       applyTheme(to, this.toggleButton);
     });
+    this.activeTransition = transition;
 
     this.icon?.morphTo(to, {
       duration: DURATION_MS / 1000,
@@ -91,11 +101,18 @@ export class InkTransition {
       .catch(() => {
         // Theme is already applied cleanly
       });
+
+    transition.finished.finally(() => {
+      if (this.activeTransition === transition) {
+        this.activeTransition = null;
+      }
+    });
   }
 
   private crossFade(to: Theme): void {
     const root = document.documentElement;
     const motion = !reducedMotion.matches;
+    this.isFading = true;
     root.classList.add("theme-fade");
     root.style.setProperty("--theme-fade", `${CSS_FADE_S}s`);
     applyTheme(to, this.toggleButton);
@@ -107,6 +124,7 @@ export class InkTransition {
     window.clearTimeout(this.cssFadeTimer);
     this.cssFadeTimer = window.setTimeout(() => {
       root.classList.remove("theme-fade");
+      this.isFading = false;
     }, CSS_FADE_S * 1000 + 50);
   }
 
