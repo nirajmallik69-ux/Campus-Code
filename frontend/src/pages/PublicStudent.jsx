@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap, ArrowLeft } from "lucide-react";
 import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
+import StudentIdLanyard from "../components/StudentIdLanyard";
 import StatCard from "../components/StatCard";
 import Reveal from "../components/Reveal";
 import CampusLoader from "../components/CampusLoader";
@@ -119,6 +120,16 @@ export default function PublicStudent() {
 
   return (
     <div className="page container" style={{ maxWidth: 860, margin: "0 auto" }}>
+      <StudentIdLanyard
+        name={name}
+        sicId={sicId}
+        year={year}
+        branch={branch}
+        profilePicture={profilePicture}
+        campusRank={ranking?.campusRank}
+        totalPoints={totalPoints}
+        totalSolved={totalSolved}
+      />
       <div
         style={{
           display: "flex",
