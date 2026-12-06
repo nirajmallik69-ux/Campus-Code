@@ -27,16 +27,6 @@ export default function About() {
     <div>
       <Elias
         name={{ first: "CAMPUS", last: "CODE" }}
-        intro={{
-          roles: ["Silicon University", "Competitive Coding", "5 Platforms"],
-          headline: ["Code. Compete.", "Climb."],
-          description:
-            "Tracks registered students across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks — ranked campus-wide and by batch."
-        }}
-        socialLinks={[
-          { label: "Leaderboard", href: "/" },
-          { label: "Terms", href: "/terms" }
-        ]}
         showNavbar={false}
         showSplash={true}
       />

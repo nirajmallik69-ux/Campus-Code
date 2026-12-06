@@ -464,7 +464,7 @@ const InkCursor = () => {
 };
 
 const SWEEP_EASE = [0.76, 0, 0.24, 1] as const;
-const FLOOD = { fromRadius: 70, toRadius: 760 };
+const FLOOD = { fromRadius: 70, toRadius: 920 };
 
 const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
   const { INTRO, NAME, SPLASH } = useElias();
@@ -537,14 +537,14 @@ const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
       </div>
 
       <div className='ea-splash-center'>
-        <svg viewBox='0 23 1000 414' className='ea-splash-name ea-font-display'>
+        <svg viewBox='0 10 1200 440' className='ea-splash-name ea-font-display'>
           <defs>
             <clipPath id={wipeId}>
               <m.rect
                 x={0}
                 y={0}
-                width={1000}
-                height={440}
+                width={1200}
+                height={460}
                 style={{ originX: 0 }}
                 initial={{ scaleX: 0 }}
                 animate={tracing ? { scaleX: 1 } : undefined}
@@ -557,26 +557,26 @@ const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
                 cy={230}
                 r={FLOOD.fromRadius}
                 initial={{ x: -260, scale: 1 }}
-                animate={tracing ? { x: 500, scale: FLOOD.toRadius / FLOOD.fromRadius } : undefined}
+                animate={tracing ? { x: 600, scale: FLOOD.toRadius / FLOOD.fromRadius } : undefined}
                 transition={{ delay: SPLASH.floodAt, duration: SPLASH.floodDuration, ease: SWEEP_EASE }}
               />
             </clipPath>
           </defs>
 
           <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
-            <text x={500} y={255} fontSize={300} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+            <text x={600} y={225} fontSize={215} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
-            <text x={500} y={424} fontSize={196} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={600} y={405} fontSize={185} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
 
           <g clipPath={`url(#${clipId})`} textAnchor='middle'>
-            <text x={500} y={255} fontSize={300} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+            <text x={600} y={225} fontSize={215} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
-            <text x={500} y={424} fontSize={196} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={600} y={405} fontSize={185} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
@@ -1227,12 +1227,12 @@ const HeroSection = () => {
               )}
             </div>
 
-            <AuthorIntro />
+            {(INTRO.headline.length > 0 || INTRO.description) && <AuthorIntro />}
             <OnScreenContext.Provider value={onScreen}>
               {letter.messages.length > 0 && <TomorrowLetter />}
               {BOOKS.length > 0 && <FeaturedBook />}
             </OnScreenContext.Provider>
-            <SocialLinks />
+            {SOCIAL_LINKS.length > 0 && <SocialLinks />}
           </m.div>
         </div>
       </IntroContext.Provider>
@@ -1282,7 +1282,7 @@ const BLOCK_CSS = `
   --ea-gutter: 16px;
   --ea-w: min(100cqw - 2 * var(--ea-gutter), 1320px);
   container-type: inline-size;
-  min-height: clamp(440px, 68svh, 600px);
+  min-height: clamp(220px, 34svh, 360px);
   overflow: clip;
   position: relative;
   background-color: transparent;
@@ -1852,13 +1852,13 @@ const BLOCK_CSS = `
 
   .ea-stage {
     position: relative;
-    min-height: 520px;
+    min-height: 390px;
     padding: 0;
   }
 
   .ea-canvas {
-    --ea-u: max(min(100cqw / 1280, (100cqh - 24px) / 520), 100cqw / 1600);
-    --ea-slack: max(0px, 100cqh - 560 * var(--ea-u));
+    --ea-u: max(min(100cqw / 1280, (100cqh - 24px) / 390), 100cqw / 1600);
+    --ea-slack: max(0px, 100cqh - 420 * var(--ea-u));
     --ea-head: calc(45 * var(--ea-u));
     --ea-portrait-max: max(460 * var(--ea-u), 400px);
     --ea-portrait-left: max(100cqw - 980 * var(--ea-u), 240px);
