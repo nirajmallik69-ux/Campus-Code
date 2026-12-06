@@ -22,21 +22,6 @@ function WhatsAppIcon({ size = 15 }) {
   );
 }
 
-const CODER_LETTER = {
-  eyebrow: "Note to Coders",
-  greeting: "Dear Silicon Coder,",
-  stamp: "VERIFIED",
-  postmark: "SILICON",
-  seal: "CC",
-  sealing: "Dispatching",
-  counter: "Note",
-  messages: [
-    "Every Hard problem you struggle through today builds the intuition that cracks tomorrow's interview.",
-    "Consistency beats intensity. One solved problem a day compounds into 365 steps ahead.",
-    "Don't compare your Day 1 to someone else's Day 300 — keep syncing, keep climbing."
-  ]
-};
-
 export default function About() {
   return (
     <div>
@@ -48,7 +33,6 @@ export default function About() {
           description:
             "Tracks registered students across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks — ranked campus-wide and by batch."
         }}
-        letter={CODER_LETTER}
         socialLinks={[
           { label: "Leaderboard", href: "/" },
           { label: "Terms", href: "/terms" }

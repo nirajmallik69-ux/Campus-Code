@@ -1282,10 +1282,10 @@ const BLOCK_CSS = `
   --ea-gutter: 16px;
   --ea-w: min(100cqw - 2 * var(--ea-gutter), 1320px);
   container-type: inline-size;
-  min-height: clamp(560px, 84svh, 760px);
+  min-height: clamp(440px, 68svh, 600px);
   overflow: clip;
   position: relative;
-  background-color: var(--color-ea-page);
+  background-color: transparent;
   color: var(--color-ea-ink);
   font-family: var(--font-ea-sans);
 }
@@ -1448,7 +1448,17 @@ const BLOCK_CSS = `
 }
 
 .ea-name-first,
-.ea-name-last { letter-spacing: 0.02em; }
+.ea-name-last {
+  letter-spacing: 0.02em;
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+}
+
+[data-theme="dark"] .ea-name-first,
+[data-theme="dark"] .ea-name-last {
+  opacity: 0.9;
+  mix-blend-mode: screen;
+}
 
 .ea-letter-mask {
   clip-path: inset(var(--ea-mask-top) -0.25em var(--ea-mask-bottom) -0.25em);
@@ -1842,17 +1852,17 @@ const BLOCK_CSS = `
 
   .ea-stage {
     position: relative;
-    min-height: 620px;
+    min-height: 520px;
     padding: 0;
   }
 
   .ea-canvas {
-    --ea-u: max(min(100cqw / 1280, (100cqh - 24px) / 620), 100cqw / 1600);
-    --ea-slack: max(0px, 100cqh - 660 * var(--ea-u));
+    --ea-u: max(min(100cqw / 1280, (100cqh - 24px) / 520), 100cqw / 1600);
+    --ea-slack: max(0px, 100cqh - 560 * var(--ea-u));
     --ea-head: calc(45 * var(--ea-u));
     --ea-portrait-max: max(460 * var(--ea-u), 400px);
     --ea-portrait-left: max(100cqw - 980 * var(--ea-u), 240px);
-    --ea-top: max(20 * var(--ea-u) + var(--ea-slack) * 0.12, 100cqh - var(--ea-portrait-max) - var(--ea-head) - 100px);
+    --ea-top: max(20 * var(--ea-u) + var(--ea-slack) * 0.12, 24px);
     --ea-portrait-h: min(var(--ea-portrait-max), 460px);
     --ea-last-top: calc(var(--ea-top) + 215 * var(--ea-u));
     --ea-last-base: calc(var(--ea-top) + 375 * var(--ea-u));
