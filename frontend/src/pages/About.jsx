@@ -2,6 +2,10 @@ import { Link } from "react-router-dom";
 import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe, Info } from "lucide-react";
 import Avatar from "../components/Avatar";
 import Elias from "../components/ui/elias-author-hero";
+import CurvedLoop from "../components/ui/CurvedLoop";
+
+const LEETCODE_PROBLEMS =
+  "Two Sum ✦ Merge Intervals ✦ LRU Cache ✦ Median of Two Sorted Arrays ✦ Word Ladder ✦ Trapping Rain Water ✦ Longest Increasing Subsequence ✦ Serialize Binary Tree";
 
 const DEVELOPER = {
   name: "Niraj Mallik",
@@ -25,11 +29,45 @@ function WhatsAppIcon({ size = 15 }) {
 export default function About() {
   return (
     <div>
-      <Elias
-        name={{ first: "CAMPUS", last: "CODE" }}
-        showNavbar={false}
-        showSplash={true}
-      />
+      <div style={{ position: "relative", overflow: "hidden" }}>
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: 0.42,
+            zIndex: 0
+          }}
+        >
+          <CurvedLoop
+            marqueeText={LEETCODE_PROBLEMS}
+            shape="wave"
+            speed={1.2}
+            curveAmount={180}
+            direction="left"
+            fontSize={26}
+            fontWeight={600}
+            letterSpacing={2}
+            separator="✦"
+            separatorColor="var(--accent)"
+            color="var(--text-muted)"
+            edgeFade={0.22}
+            scrollBoost={0.4}
+            interactive={true}
+            pauseOnHover={true}
+          />
+        </div>
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <Elias
+            name={{ first: "CAMPUS", last: "CODE" }}
+            showNavbar={false}
+            showSplash={true}
+          />
+        </div>
+      </div>
 
       <div className="page container" style={{ maxWidth: 720, margin: "0 auto", paddingTop: "clamp(8px, 2vw, 24px)" }}>
         <div className="page-header">
