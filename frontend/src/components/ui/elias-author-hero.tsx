@@ -1057,7 +1057,7 @@ const DEPTH_SPRING = { stiffness: 50, damping: 18, mass: 0.9 };
 const SPOT_SPRING = { stiffness: 380, damping: 36, mass: 0.6 };
 
 const HeroSection = () => {
-  const { BOOKS, IMAGES, LETTER: letter, MOTION, NAME, REDUCED, SHOW_SPLASH } = useElias();
+  const { BOOKS, IMAGES, INTRO, LETTER: letter, MOTION, NAME, REDUCED, SHOW_SPLASH, SOCIAL_LINKS } = useElias();
   const [opened, setOpened] = useState(!SHOW_SPLASH);
   const [spotReady, setSpotReady] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
