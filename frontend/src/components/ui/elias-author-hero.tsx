@@ -1167,7 +1167,7 @@ const HeroSection = () => {
 
       <IntroContext.Provider value={started}>
         <div className='ea-wrap ea-stage'>
-          <m.div ref={canvasRef} className={cn('ea-canvas', !IMAGES.portrait && 'ea-no-portrait')} style={spotStyle as any}>
+          <m.div ref={canvasRef} className={cn('ea-canvas', !IMAGES.portrait && 'ea-no-portrait', !(INTRO.roles.length || INTRO.headline.length || INTRO.description) && BOOKS.length === 0 && !letter.messages.length && SOCIAL_LINKS.length === 0 && 'ea-figure-only')} style={spotStyle as any}>
             <div className='ea-figure'>
               <div className='ea-layer ea-layer-name ea-layer-base'>
                 <h1 className='ea-name ea-font-display'>
@@ -1282,7 +1282,7 @@ const BLOCK_CSS = `
   --ea-gutter: 16px;
   --ea-w: min(100cqw - 2 * var(--ea-gutter), 1320px);
   container-type: inline-size;
-  min-height: clamp(220px, 34svh, 360px);
+  min-height: 0;
   overflow: clip;
   position: relative;
   background-color: transparent;
@@ -1407,7 +1407,7 @@ const BLOCK_CSS = `
 .ea-cta-arrow-in { transform: translate(-160%, 160%); }
 
 /* Stage & Responsive Layout */
-.ea-stage { padding-block: 20px 44px; }
+.ea-stage { padding-block: 12px 8px; }
 
 .ea-canvas {
   display: grid;
@@ -1419,6 +1419,10 @@ const BLOCK_CSS = `
     'book'
     'socials';
   row-gap: 36px;
+}
+
+.ea-canvas.ea-figure-only {
+  display: block;
 }
 
 .ea-figure {
@@ -1848,6 +1852,7 @@ const BLOCK_CSS = `
   .ea-hero {
     display: grid;
     grid-template-rows: 1fr;
+    min-height: clamp(220px, 34svh, 360px);
   }
 
   .ea-stage {

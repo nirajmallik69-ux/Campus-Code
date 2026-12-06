@@ -31,7 +31,7 @@ export default function About() {
         showSplash={true}
       />
 
-      <div className="page container" style={{ maxWidth: 720, margin: "0 auto", paddingTop: 32 }}>
+      <div className="page container" style={{ maxWidth: 720, margin: "0 auto", paddingTop: "clamp(8px, 2vw, 24px)" }}>
         <div className="page-header">
           <span className="eyebrow">About</span>
           <h2>What is Campus Code?</h2>
