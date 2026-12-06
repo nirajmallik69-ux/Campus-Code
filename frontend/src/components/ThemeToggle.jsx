@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "@phosphor-icons/react";
 import { useInkTheme } from "./InkThemeProvider";
 import Switch from "./ui/sky-toggle";
 

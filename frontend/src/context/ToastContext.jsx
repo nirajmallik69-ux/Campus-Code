@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { CheckCircle2, XCircle, Info, X } from "lucide-react";
+import { CheckCircle as CheckCircle2, XCircle, Info, X } from "@phosphor-icons/react";
 
 const ToastContext = createContext(null);
 

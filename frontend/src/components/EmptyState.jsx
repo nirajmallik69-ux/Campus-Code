@@ -1,4 +1,4 @@
-import { Inbox, AlertTriangle } from "lucide-react";
+import { Tray as Inbox, Warning as AlertTriangle } from "@phosphor-icons/react";
 import Button from "./Button";
 
 export default function EmptyState({

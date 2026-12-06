@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, LogOut } from "lucide-react";
+import { List as Menu, X, SignOut as LogOut } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe, Info } from "lucide-react";
+import { Trophy, Lightning as Zap, ShieldCheck, LinkedinLogo as Linkedin, GithubLogo as Github, Globe, Info } from "@phosphor-icons/react";
 import Avatar from "../components/Avatar";
 import Elias from "../components/ui/elias-author-hero";
 import CurvedLoop from "../components/ui/CurvedLoop";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Check, ChevronRight, ChevronLeft, AlertTriangle, Info } from "lucide-react";
+import { Check, CaretRight as ChevronRight, CaretLeft as ChevronLeft, Warning as AlertTriangle, Info } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import Input from "../components/Input";

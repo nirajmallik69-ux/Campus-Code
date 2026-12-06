@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw, Trophy, Mail, Phone, Code2, Pencil, Trash2, X, Save, ShieldCheck, ExternalLink, Zap, ListChecks, Layers, Globe2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, ArrowsClockwise as RefreshCw, Trophy, Envelope as Mail, Phone, Code as Code2, PencilSimple as Pencil, Trash as Trash2, X, FloppyDisk as Save, ShieldCheck, ArrowSquareOut as ExternalLink, Lightning as Zap, ListChecks, Stack as Layers, Globe as Globe2, Warning as AlertTriangle } from "@phosphor-icons/react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import Avatar from "../components/Avatar";

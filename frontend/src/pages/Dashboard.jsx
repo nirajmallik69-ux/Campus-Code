@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Trophy, Users, Zap, ListChecks, RefreshCw, Globe2, Trash2, AlertTriangle, HelpCircle, Shield, Mail } from "lucide-react";
+import { Trophy, Users, Lightning as Zap, ListChecks, ArrowsClockwise as RefreshCw, Globe as Globe2, Trash as Trash2, Warning as AlertTriangle, Question as HelpCircle, Shield, Envelope as Mail } from "@phosphor-icons/react";
 import { studentApi } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/Avatar";

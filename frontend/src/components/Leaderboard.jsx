@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search, Trophy, X, ChevronDown } from "lucide-react";
+import { MagnifyingGlass as Search, Trophy, X, CaretDown as ChevronDown } from "@phosphor-icons/react";
 import { leaderboardApi } from "../lib/api";
 import { friendlyErrorMessage } from "../lib/utils";
 import LeaderboardRow, { StudentCardRow } from "./LeaderboardRow";

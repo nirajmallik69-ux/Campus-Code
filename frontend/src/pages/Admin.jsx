@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { Users, CheckCircle2, Layers, Clock, Search, RefreshCw, Eye, History, AlertTriangle, ExternalLink, Phone, Mail, Shield } from "lucide-react";
+import { Users, CheckCircle as CheckCircle2, Stack as Layers, Clock, MagnifyingGlass as Search, ArrowsClockwise as RefreshCw, Eye, ClockCounterClockwise as History, Warning as AlertTriangle, ArrowSquareOut as ExternalLink, Phone, Envelope as Mail, Shield } from "@phosphor-icons/react";
 import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Save, AlertTriangle } from "lucide-react";
+import { Camera, FloppyDisk as Save, Warning as AlertTriangle } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { studentApi } from "../lib/api";

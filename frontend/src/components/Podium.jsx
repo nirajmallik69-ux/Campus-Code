@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Crown, Medal } from "lucide-react";
+import { Crown, Medal } from "@phosphor-icons/react";
 import Avatar from "./Avatar";
 import AnimatedNumber from "./AnimatedNumber";
 import Reveal from "./Reveal";

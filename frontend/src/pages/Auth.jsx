@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, ShieldCheck, ArrowLeft } from "lucide-react";
+import { Envelope as Mail, ShieldCheck, ArrowLeft } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import Input from "../components/Input";

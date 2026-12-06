@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Trophy, RefreshCw, Users, LayoutList } from "lucide-react";
+import { ArrowRight, Trophy, ArrowsClockwise as RefreshCw, Users, ListBullets as LayoutList } from "@phosphor-icons/react";
 import Leaderboard from "../components/Leaderboard";
 import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";

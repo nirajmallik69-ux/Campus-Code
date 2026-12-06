@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { Trophy, Users, Globe2, ExternalLink, ListChecks, Code2, Award, Zap, ArrowLeft } from "lucide-react";
+import { Trophy, Users, Globe as Globe2, ArrowSquareOut as ExternalLink, ListChecks, Code as Code2, MedalMilitary as Award, Lightning as Zap, ArrowLeft } from "@phosphor-icons/react";
 import { studentApi } from "../lib/api";
 import Avatar from "../components/Avatar";
 import StatCard from "../components/StatCard";

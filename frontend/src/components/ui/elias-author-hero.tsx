@@ -2,7 +2,7 @@
 
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { animate, AnimatePresence, domAnimation, LazyMotion, m, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
-import { ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react';
+import { ArrowRight as ArrowRightIcon, ArrowUpRight as ArrowUpRightIcon } from '@phosphor-icons/react';
 
 const cn = (...classes: Array<string | false | null | undefined>) => classes.filter(Boolean).join(' ');
 
