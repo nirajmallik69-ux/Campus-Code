@@ -589,7 +589,7 @@ const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
             </text>
           </g>
           <g clipPath={`url(#${wipeId}-last)`} filter='url(#ea-ink-outline)' textAnchor='middle'>
-            <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--ea-splash-last, var(--color-ea-page))'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
@@ -600,7 +600,7 @@ const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
             </text>
           </g>
           <g clipPath={`url(#${clipId}-last)`} textAnchor='middle'>
-            <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--ea-splash-last, var(--color-ea-page))'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
@@ -1372,6 +1372,7 @@ const BLOCK_CSS = `
 
 [data-theme="dark"] .ea-splash {
   background: #070a0f;
+  --ea-splash-last: var(--text-primary, #f1f5f9);
 }
 
 .ea-splash-top {
