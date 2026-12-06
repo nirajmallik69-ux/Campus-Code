@@ -564,19 +564,19 @@ const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
           </defs>
 
           <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
-            <text x={600} y={225} fontSize={215} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+            <text x={600} y={210} fontSize={175} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
-            <text x={600} y={405} fontSize={185} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
 
           <g clipPath={`url(#${clipId})`} textAnchor='middle'>
-            <text x={600} y={225} fontSize={215} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
+            <text x={600} y={210} fontSize={175} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
-            <text x={600} y={405} fontSize={185} letterSpacing='0.02em' fill='var(--color-ea-page)'>
+            <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
@@ -1465,14 +1465,14 @@ const BLOCK_CSS = `
 }
 
 .ea-name-first {
-  font-size: 24cqw;
-  margin-left: -0.039em;
+  font-size: 18cqw;
+  margin-left: 0;
 }
 
 .ea-name-last {
   align-self: flex-end;
-  font-size: 20cqw;
-  margin-right: -0.05em;
+  font-size: 18cqw;
+  margin-right: 0;
 }
 
 .ea-figure::after {
@@ -1916,17 +1916,17 @@ const BLOCK_CSS = `
   .ea-name-last { position: absolute; white-space: nowrap; }
 
   .ea-name-first {
-    top: calc(var(--ea-top) - 0.136em);
-    left: -0.039em;
+    top: var(--ea-top);
+    left: 0;
     margin: 0;
-    font-size: calc(250 * var(--ea-u));
+    font-size: calc(185 * var(--ea-u));
   }
 
   .ea-name-last {
-    top: calc(var(--ea-last-top) - 0.136em);
-    right: -0.05em;
+    top: calc(var(--ea-top) + 175 * var(--ea-u));
+    right: 0;
     margin: 0;
-    font-size: calc(205 * var(--ea-u));
+    font-size: calc(185 * var(--ea-u));
   }
 
   .ea-figure::after { display: none; }
