@@ -99,13 +99,13 @@ const DEFAULT_MOTION: EliasMotion = {
 };
 
 const DEFAULT_SPLASH: EliasSplash = {
-  drawAt: 0.05,
-  drawDuration: 0.45,
-  floodAt: 0.35,
-  floodDuration: 0.45,
-  openAt: 0.8,
-  openDuration: 0.6,
-  fontTimeout: 0.8
+  drawAt: 0.1,
+  drawDuration: 0.75,
+  floodAt: 0.65,
+  floodDuration: 0.7,
+  openAt: 1.45,
+  openDuration: 0.85,
+  fontTimeout: 1.2
 };
 
 const MEDIA = {
