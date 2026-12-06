@@ -539,43 +539,67 @@ const InkSplash = ({ onOpen }: { onOpen: () => void }) => {
       <div className='ea-splash-center'>
         <svg viewBox='0 10 1200 440' className='ea-splash-name ea-font-display'>
           <defs>
-            <clipPath id={wipeId}>
+            <clipPath id={`${wipeId}-first`}>
               <m.rect
                 x={0}
                 y={0}
                 width={1200}
-                height={460}
-                style={{ originX: 0 }}
-                initial={{ scaleX: 0 }}
-                animate={tracing ? { scaleX: 1 } : undefined}
+                height={240}
+                initial={{ x: -1200 }}
+                animate={tracing ? { x: 0 } : undefined}
                 transition={{ delay: SPLASH.drawAt, duration: SPLASH.drawDuration, ease: EASE }}
               />
             </clipPath>
-            <clipPath id={clipId}>
+            <clipPath id={`${wipeId}-last`}>
+              <m.rect
+                x={0}
+                y={240}
+                width={1200}
+                height={220}
+                initial={{ x: 1200 }}
+                animate={tracing ? { x: 0 } : undefined}
+                transition={{ delay: SPLASH.drawAt, duration: SPLASH.drawDuration, ease: EASE }}
+              />
+            </clipPath>
+            <clipPath id={`${clipId}-first`}>
               <m.circle
                 cx={0}
-                cy={230}
+                cy={160}
                 r={FLOOD.fromRadius}
                 initial={{ x: -260, scale: 1 }}
                 animate={tracing ? { x: 600, scale: FLOOD.toRadius / FLOOD.fromRadius } : undefined}
                 transition={{ delay: SPLASH.floodAt, duration: SPLASH.floodDuration, ease: SWEEP_EASE }}
               />
             </clipPath>
+            <clipPath id={`${clipId}-last`}>
+              <m.circle
+                cx={0}
+                cy={340}
+                r={FLOOD.fromRadius}
+                initial={{ x: 1460, scale: 1 }}
+                animate={tracing ? { x: 600, scale: FLOOD.toRadius / FLOOD.fromRadius } : undefined}
+                transition={{ delay: SPLASH.floodAt, duration: SPLASH.floodDuration, ease: SWEEP_EASE }}
+              />
+            </clipPath>
           </defs>
 
-          <g clipPath={`url(#${wipeId})`} filter='url(#ea-ink-outline)' textAnchor='middle'>
+          <g clipPath={`url(#${wipeId}-first)`} filter='url(#ea-ink-outline)' textAnchor='middle'>
             <text x={600} y={210} fontSize={175} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
+          </g>
+          <g clipPath={`url(#${wipeId}-last)`} filter='url(#ea-ink-outline)' textAnchor='middle'>
             <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
           </g>
 
-          <g clipPath={`url(#${clipId})`} textAnchor='middle'>
+          <g clipPath={`url(#${clipId}-first)`} textAnchor='middle'>
             <text x={600} y={210} fontSize={175} letterSpacing='0.02em' fill='var(--color-ea-accent)'>
               {NAME.first.toUpperCase()}
             </text>
+          </g>
+          <g clipPath={`url(#${clipId}-last)`} textAnchor='middle'>
             <text x={600} y={390} fontSize={165} letterSpacing='0.02em' fill='var(--color-ea-page)'>
               {NAME.last.toUpperCase()}
             </text>
