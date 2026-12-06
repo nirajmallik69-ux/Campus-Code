@@ -1,62 +1,26 @@
 import { Link } from "react-router-dom";
-import { Trophy, Zap, ShieldCheck, Info } from "lucide-react";
+import { Trophy, Zap, ShieldCheck, Linkedin, Github, Globe, Info } from "lucide-react";
+import Avatar from "../components/Avatar";
 import Elias from "../components/ui/elias-author-hero";
 
 const DEVELOPER = {
   name: "Niraj Mallik",
   role: "Full-stack Developer",
-  bio: "Built Campus Code end-to-end — backend, frontend, Redis caching, multi-platform sync, and the ranking engine in between.",
+  bio: "Built Campus Code end-to-end — backend, frontend, and the leaderboard logic in between.",
   photo: "https://img.magnific.com/free-vector/young-man-traditional-attire_1308-173539.jpg?semt=ais_hybrid&w=740&q=80",
   linkedin: "https://linkedin.com/in/nirajmallik",
-  whatsapp: "https://wa.me/+919337237089"
+  whatsapp: "https://wa.me/+919337237089",
+  github: "",
+  website: ""
 };
 
-const CAMPUS_BOOKS = [
-  {
-    label: "Scoring Engine",
-    title: "1 / 2 / 3 Points",
-    coverLines: ["DIFFICULTY", "WEIGHTED", "SCORING"],
-    topics: ["LeetCode", "Codeforces", "GfG"],
-    art: "sunrise",
-    colors: { cover: "#14468f", type: "#ffffff", spine: "#0d3568" },
-    chapter: "Pillar 01",
-    chapterTitle: "Merit-First Points",
-    text: "Easy problems earn 1 pt, Medium 2 pts, and Hard 3 pts across all 5 platforms — rewarding real algorithmic depth."
-  },
-  {
-    label: "Auto Sync",
-    title: "2-Hour Cycle",
-    coverLines: ["CHUNKED", "2-HOUR", "SYNC"],
-    topics: ["GraphQL", "Rate-Safe", "Cron"],
-    art: "lamp",
-    colors: { cover: "#0f172a", type: "#f8fafc", spine: "#14468f" },
-    chapter: "Pillar 02",
-    chapterTitle: "Zero Scrape Lag",
-    text: "Bounded background workers refresh stats every 2 hours while respecting strict platform rate limits."
-  },
-  {
-    label: "Redis Cache",
-    title: "Sub-10ms Reads",
-    coverLines: ["REDIS", "SINGLE", "FLIGHT"],
-    topics: ["TTL Cache", "MongoDB", "Coalesce"],
-    art: "path",
-    colors: { cover: "#1e3a8a", type: "#ffffff", spine: "#e08c1f" },
-    chapter: "Pillar 03",
-    chapterTitle: "High Concurrency",
-    text: "Fault-tolerant Redis TTL caching with single-flight request coalescing and instant invalidation on rank updates."
-  },
-  {
-    label: "Campus Integrity",
-    title: "Locked Handles",
-    coverLines: ["SILICON", "VERIFIED", "ARENA"],
-    topics: ["@silicon.ac.in", "OTP", "Fair Play"],
-    art: "days",
-    colors: { cover: "#172554", type: "#f1f5f9", spine: "#14468f" },
-    chapter: "Pillar 04",
-    chapterTitle: "Locked Profiles",
-    text: "OTP authentication locked to @silicon.ac.in emails ensures every rank on the leaderboard is earned fairly."
-  }
-];
+function WhatsAppIcon({ size = 15 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    </svg>
+  );
+}
 
 const CODER_LETTER = {
   eyebrow: "Note to Coders",
@@ -77,37 +41,25 @@ export default function About() {
   return (
     <div>
       <Elias
-        name={{ first: "NIRAJ", last: "MALLIK" }}
+        name={{ first: "CAMPUS", last: "CODE" }}
         intro={{
-          roles: ["Full-stack Developer", "Silicon University", "Creator of Campus Code"],
-          headline: ["Building Silicon's", "Coding Arena."],
-          description: DEVELOPER.bio
-        }}
-        portrait={{
-          src: DEVELOPER.photo,
-          alt: DEVELOPER.name,
-          width: 740,
-          height: 740
-        }}
-        books={CAMPUS_BOOKS}
-        bookCard={{
-          href: "#scoring-rules",
-          open: "Open",
-          close: "Close and view next pillar",
-          folio: "Campus Code"
+          roles: ["Silicon University", "Competitive Coding", "5 Platforms"],
+          headline: ["Code. Compete.", "Climb."],
+          description:
+            "Tracks registered students across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks — ranked campus-wide and by batch."
         }}
         letter={CODER_LETTER}
         socialLinks={[
-          { label: "LinkedIn", href: DEVELOPER.linkedin },
-          { label: "WhatsApp", href: DEVELOPER.whatsapp }
+          { label: "Leaderboard", href: "/" },
+          { label: "Terms", href: "/terms" }
         ]}
         showNavbar={false}
         showSplash={true}
       />
 
-      <div id="scoring-rules" className="page container" style={{ maxWidth: 760, margin: "0 auto", paddingTop: 40 }}>
+      <div className="page container" style={{ maxWidth: 720, margin: "0 auto", paddingTop: 32 }}>
         <div className="page-header">
-          <span className="eyebrow">Platform Guide</span>
+          <span className="eyebrow">About</span>
           <h2>What is Campus Code?</h2>
           <p>
             Campus Code is Silicon University's competitive coding leaderboard. It tracks registered students'
@@ -169,6 +121,64 @@ export default function About() {
                 </li>
               </ul>
             </div>
+          </div>
+        </div>
+
+        <h2 className="section-title">Meet the developer</h2>
+        <p className="section-subtitle">The person behind Campus Code.</p>
+
+        <div className="card card-padded" style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+          <Avatar src={DEVELOPER.photo} name={DEVELOPER.name} size={64} />
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <strong style={{ fontSize: 16 }}>{DEVELOPER.name}</strong>
+            <p className="text-secondary" style={{ fontSize: 13.5, marginTop: 2 }}>{DEVELOPER.role}</p>
+            <p className="text-secondary" style={{ fontSize: 14, marginTop: 8 }}>{DEVELOPER.bio}</p>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {DEVELOPER.linkedin && (
+              <a
+                href={DEVELOPER.linkedin}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary btn-sm"
+                aria-label="LinkedIn profile"
+              >
+                <Linkedin size={15} /> LinkedIn
+              </a>
+            )}
+            {DEVELOPER.whatsapp && (
+              <a
+                href={DEVELOPER.whatsapp}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary btn-sm"
+                aria-label="WhatsApp chat"
+              >
+                <WhatsAppIcon size={15} /> WhatsApp
+              </a>
+            )}
+            {DEVELOPER.github && (
+              <a
+                href={DEVELOPER.github}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-ghost btn-sm"
+                aria-label="GitHub profile"
+              >
+                <Github size={15} />
+              </a>
+            )}
+            {DEVELOPER.website && (
+              <a
+                href={DEVELOPER.website}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-ghost btn-sm"
+                aria-label="Personal website"
+              >
+                <Globe size={15} />
+              </a>
+            )}
           </div>
         </div>
 

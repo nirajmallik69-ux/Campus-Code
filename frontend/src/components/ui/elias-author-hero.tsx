@@ -1167,7 +1167,7 @@ const HeroSection = () => {
 
       <IntroContext.Provider value={started}>
         <div className='ea-wrap ea-stage'>
-          <m.div ref={canvasRef} className='ea-canvas' style={spotStyle as any}>
+          <m.div ref={canvasRef} className={cn('ea-canvas', !IMAGES.portrait && 'ea-no-portrait')} style={spotStyle as any}>
             <div className='ea-figure'>
               <div className='ea-layer ea-layer-name ea-layer-base'>
                 <h1 className='ea-name ea-font-display'>
@@ -1473,6 +1473,10 @@ const BLOCK_CSS = `
   margin: 3cqw 0 0 auto;
   border-radius: 12px 12px 0 0;
   background: var(--color-ea-paper);
+}
+
+.ea-no-portrait .ea-figure::after {
+  display: none;
 }
 
 .ea-portrait {
@@ -1916,6 +1920,15 @@ const BLOCK_CSS = `
   }
 
   .ea-figure::after { display: none; }
+
+  .ea-no-portrait .ea-pad {
+    left: calc(460 * var(--ea-u));
+    width: calc(100% - 460 * var(--ea-u));
+  }
+
+  .ea-no-portrait .ea-pad-inner {
+    padding-left: calc(24 * var(--ea-u));
+  }
 
   .ea-pad {
     position: absolute;
