@@ -89,13 +89,13 @@ export default function About() {
       <div style={{ position: "relative", overflow: "hidden" }}>
         <div
           aria-hidden="true"
+          className="about-curved-loop"
           style={{
             position: "absolute",
             inset: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            opacity: 0.42,
             zIndex: 0
           }}
         >
@@ -110,7 +110,7 @@ export default function About() {
             letterSpacing={2}
             separator="✦"
             separatorColor="var(--accent)"
-            color="var(--text-muted)"
+            color="var(--text-secondary)"
             edgeFade={0.22}
             scrollBoost={0.4}
             interactive={true}
