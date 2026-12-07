@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { LazyMotion, domAnimation, m } from "motion/react";
-import { ArrowRight, Trophy, ArrowsClockwise as RefreshCw, Users, ListBullets as LayoutList, Code } from "@phosphor-icons/react";
+import { ArrowRight, Trophy, ArrowsClockwise as RefreshCw, Users, ListBullets as LayoutList } from "@phosphor-icons/react";
 import Leaderboard from "../components/Leaderboard";
 import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
-import CardDeal from "../components/ui/card-deal";
-import IrisScroll from "../components/ui/iris-scroll";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
 
@@ -181,121 +178,14 @@ const FEATURES = [
         </div>
       </div>
     )
-  },
-  {
-    icon: Code,
-    index: "04",
-    title: "5 platforms, one unified score",
-    body: "LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks combined into one live leaderboard for Silicon University.",
-    badge: "LC · CF · HR · CC · GFG"
   }
 ];
-
-const HOW_CARDS = FEATURES.map((feature) => {
-  const Icon = feature.icon;
-  return {
-    label: `${feature.index} ${feature.title}: ${feature.body}`,
-    content: (
-      <div
-        style={{
-          height: "100%",
-          width: "100%",
-          background: "var(--deal-bg, var(--surface))",
-          color: "var(--deal-ink, var(--text-primary))",
-          border: "1px solid var(--border)",
-          borderRadius: "inherit",
-          boxShadow: "var(--shadow-sm)",
-          containerType: "size"
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            height: "100%",
-            padding: "clamp(16px, 6cqw, 28px)"
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <span
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "clamp(12px, 3.2cqw, 14px)",
-                fontWeight: 700,
-                letterSpacing: "0.08em",
-                color: "var(--deal-mute, var(--accent))"
-              }}
-            >
-              {feature.index}
-            </span>
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "clamp(30px, 8cqw, 38px)",
-                height: "clamp(30px, 8cqw, 38px)",
-                borderRadius: 10,
-                border: "1px solid color-mix(in srgb, var(--deal-ink, var(--border)) 18%, transparent)",
-                color: "var(--deal-ink, var(--accent))"
-              }}
-            >
-              <Icon size={18} />
-            </span>
-          </div>
-
-          <div>
-            <h3
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(17px, 5.2cqw, 24px)",
-                fontWeight: 700,
-                lineHeight: 1.15,
-                letterSpacing: "-0.02em",
-                margin: "0 0 clamp(6px, 2cqw, 10px)"
-              }}
-            >
-              {feature.title}
-            </h3>
-            <p
-              style={{
-                fontSize: "clamp(12.5px, 3.3cqw, 14.5px)",
-                lineHeight: 1.5,
-                color: "var(--deal-mute, var(--text-secondary))",
-                margin: 0
-              }}
-            >
-              {feature.body}
-            </p>
-          </div>
-        </div>
-      </div>
-    )
-  };
-});
 
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [howVisible, setHowVisible] = useState(false);
-  const [campusArrived, setCampusArrived] = useState(false);
-  const howRef = useRef(null);
   const yearParam = searchParams.get("year");
   const year = yearParam && ["1", "2", "3", "4", "5"].includes(yearParam) ? Number(yearParam) : null;
-
-  useEffect(() => {
-    const el = howRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        setHowVisible(entry.isIntersecting);
-      },
-      { threshold: 0.05 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   const handleYearChange = (y) => {
     const next = new URLSearchParams(searchParams);
@@ -350,166 +240,69 @@ export default function Home() {
         </div>
       </section>
 
-      <IrisScroll
-        text="See where the whole campus stands."
-        at={4}
-        fill="var(--amber)"
-        length={1.6}
-        ground="transparent"
-        ink="var(--text-primary)"
-        weight={700}
-        onArrivedChange={setCampusArrived}
-      >
-        <div className="iris-campus-wrap">
-          <div className="container" style={{ width: "100%", marginBlock: "auto" }}>
-            <div style={{ textAlign: "center", marginBottom: 16 }}>
-              <LazyMotion features={domAnimation}>
-                <h2
-                  className="iris-campus-heading"
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "clamp(1.75rem, 4.2vw, 2.85rem)",
-                    fontWeight: 900,
-                    lineHeight: 1.02,
-                    letterSpacing: "-0.02em",
-                    textTransform: "uppercase",
-                    margin: "0 0 8px",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "0.04em",
-                    color: "#ffffff"
-                  }}
-                >
-                  <m.span
-                    style={{ display: "inline-block", color: "rgba(255, 255, 255, 0.86)" }}
-                    initial={{ clipPath: "inset(0 100% 0 0)" }}
-                    animate={campusArrived ? { clipPath: "inset(0 0% 0 0)" } : { clipPath: "inset(0 100% 0 0)" }}
-                    transition={
-                      campusArrived
-                        ? { duration: 1.4, delay: 0.15, ease: [0.22, 1, 0.36, 1] }
-                        : { duration: 0.2, delay: 0 }
-                    }
-                  >
-                    Campus
-                  </m.span>
-                  <m.span
-                    style={{ display: "inline-block", color: "#ffffff" }}
-                    initial={{ clipPath: "inset(0 0 0 100%)" }}
-                    animate={campusArrived ? { clipPath: "inset(0 0 0 0%)" } : { clipPath: "inset(0 0 0 100%)" }}
-                    transition={
-                      campusArrived
-                        ? { duration: 1.4, delay: 0.4, ease: [0.22, 1, 0.36, 1] }
-                        : { duration: 0.2, delay: 0 }
-                    }
-                  >
-                    Numbers
-                  </m.span>
-                </h2>
-              </LazyMotion>
-              <p style={{ margin: "0 auto", color: "rgba(255, 255, 255, 0.92)", maxWidth: "60ch" }}>
-                A live snapshot of where the whole campus stands right now.
+      <div className="container">
+        <div className="diagonal-divider" />
+      </div>
+
+      <div className="diagonal-band">
+        <div className="container">
+          <div className="flag-heading">
+            <h2>
+              <strong>Campus</strong> Numbers
+            </h2>
+          </div>
+          <p style={{ marginBottom: 32 }}>
+            A live snapshot of where the whole campus stands right now.
+          </p>
+          <LiveNumbers />
+        </div>
+      </div>
+
+      <section className="container" style={{ paddingTop: 64, paddingBottom: 64 }}>
+        <Reveal>
+          <div className="contrast-section">
+            <div className="contrast-panel is-problem">
+              <div className="contrast-kicker">The old way</div>
+              <h3>Progress scattered across disconnected coding profiles</h3>
+              <p>
+                No shared view of who's actually solving problems, no unified sense of where you stand
+                against your classmates, and no single place to track effort across different coding judges.
               </p>
             </div>
-            <LiveNumbers />
-            <div className="contrast-section" style={{ marginTop: 18 }}>
-              <div className="contrast-panel is-problem">
-                <div className="contrast-kicker">The old way</div>
-                <h3>Progress scattered across disconnected coding profiles</h3>
-                <p>
-                  No shared view of who's actually solving problems, no unified sense of where you stand
-                  against your classmates, and no single place to track effort across different coding judges.
-                </p>
-              </div>
-              <div className="contrast-panel is-solution">
-                <div className="contrast-kicker">With Campus Code</div>
-                <h3>One live leaderboard, ranked campus-wide and by year</h3>
-                <p>
-                  Every registered student's stats across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks in one place, scored by
-                  difficulty — so effort is visible and rank is something worth checking back for.
-                </p>
-              </div>
+            <div className="contrast-panel is-solution">
+              <div className="contrast-kicker">With Campus Code</div>
+              <h3>One live leaderboard, ranked campus-wide and by year</h3>
+              <p>
+                Every registered student's stats across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks in one place, scored by
+                difficulty — so effort is visible and rank is something worth checking back for.
+              </p>
             </div>
           </div>
-        </div>
-      </IrisScroll>
+        </Reveal>
+      </section>
 
-      <div id="how-it-works" ref={howRef}>
-        <CardDeal
-          cards={HOW_CARDS}
-          columns={2}
-          aspect={0.56}
-          radius={20}
-          length={2.6}
-          tint="var(--accent)"
-          tintInk="#ffffff"
-          curl={100}
-        >
-          <div
-            className="container"
-            style={{
-              position: "relative",
-              height: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              pointerEvents: "none"
-            }}
-          >
-            <div
-              style={{
-                textAlign: "center",
-                opacity: "clamp(0, 1 - (var(--p) - 0.06) * 6, 1)",
-                translate: "0 calc(clamp(0, var(--p) - 0.06, 0.16) * -32svh)",
-                filter: "blur(calc(clamp(0, var(--p) - 0.06, 0.16) * 24px))"
-              }}
-            >
-              <LazyMotion features={domAnimation}>
-                <h2
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "clamp(2rem, 5.5vw, 4rem)",
-                    fontWeight: 900,
-                    lineHeight: 1.04,
-                    letterSpacing: "-0.02em",
-                    textTransform: "uppercase",
-                    margin: 0,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "0.06em"
-                  }}
-                >
-                  <m.span
-                    style={{ display: "inline-block", color: "var(--accent)" }}
-                    initial={{ clipPath: "inset(0 100% 0 0)" }}
-                    animate={howVisible ? { clipPath: "inset(0 0% 0 0)" } : { clipPath: "inset(0 100% 0 0)" }}
-                    transition={
-                      howVisible
-                        ? { duration: 1.4, delay: 0.15, ease: [0.22, 1, 0.36, 1] }
-                        : { duration: 0.2, delay: 0 }
-                    }
-                  >
-                    How Campus
-                  </m.span>
-                  <m.span
-                    style={{ display: "inline-block", color: "var(--text-primary)" }}
-                    initial={{ clipPath: "inset(0 0 0 100%)" }}
-                    animate={howVisible ? { clipPath: "inset(0 0 0 0%)" } : { clipPath: "inset(0 0 0 100%)" }}
-                    transition={
-                      howVisible
-                        ? { duration: 1.4, delay: 0.4, ease: [0.22, 1, 0.36, 1] }
-                        : { duration: 0.2, delay: 0 }
-                    }
-                  >
-                    Code Works
-                  </m.span>
-                </h2>
-              </LazyMotion>
-            </div>
+      <section className="container" style={{ paddingBottom: 40 }}>
+        <Reveal>
+          <div className="flag-heading">
+            <h2>
+              <strong>How Campus</strong> Code Works
+            </h2>
           </div>
-        </CardDeal>
-      </div>
+        </Reveal>
+
+        {FEATURES.map((feature, i) => (
+          <Reveal key={feature.index} as="div">
+            <div className={`feature-row ${i % 2 === 1 ? "reverse" : ""}`}>
+              <div className="feature-copy">
+                <div className="feature-index">{feature.index}</div>
+                <h3>{feature.title}</h3>
+                <p>{feature.body}</p>
+              </div>
+              <div className="feature-visual">{feature.visual}</div>
+            </div>
+          </Reveal>
+        ))}
+      </section>
 
       <section
         className="container"
