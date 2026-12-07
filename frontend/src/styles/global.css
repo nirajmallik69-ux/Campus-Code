@@ -1222,7 +1222,10 @@ img {
 /* ---------------- Hero ---------------- */
 
 .hero {
-  padding: 64px 0 40px;
+  min-height: calc(100svh - var(--nav-height));
+  display: flex;
+  align-items: center;
+  padding: 40px 0 56px;
 }
 
 .hero-grid {
@@ -2853,14 +2856,20 @@ img {
 
   .nav-actions .nav-login-btn,
   .btn.nav-login-btn {
-    padding: 6px 11px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    height: 32px;
-    line-height: 1;
-    border-radius: 6px;
-    white-space: nowrap;
+    display: none;
+  }
+
+  .hero {
+    padding: 0 0 40px;
+    align-items: flex-start;
+  }
+
+  .hero-grid > div:first-child {
+    min-height: calc(100svh - var(--nav-height));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 16px 32px;
   }
 
   .nav-toggle {

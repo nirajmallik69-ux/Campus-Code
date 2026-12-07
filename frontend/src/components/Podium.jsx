@@ -1,122 +1,98 @@
 import { useNavigate } from "react-router-dom";
-import { Crown, Medal } from "@phosphor-icons/react";
-import Avatar from "./Avatar";
-import AnimatedNumber from "./AnimatedNumber";
-import Reveal from "./Reveal";
+import { Crown, Medal, Trophy } from "@phosphor-icons/react";
+import SpinRingStats from "./ui/spin-ring-stats";
 import { formatNumber } from "../lib/utils";
 
-// Stagger ascending by rank (1 -> 2 -> 3), which reads naturally
-// both for the desktop 3-column podium and the mobile single-column
-// stack (top to bottom).
-const REVEAL_DELAY_BY_RANK = { 1: 0, 2: 120, 3: 240 };
+const RANK_THEMES = [
+  {
+    detail: "meter",
+    icon: Crown,
+    tones: ["#eab308", "#d97706", "#b45309", "#78350f"],
+    light: {
+      angle: 168,
+      glow: "linear-gradient(64deg, transparent 30%, rgba(255,255,255,0.22) 48%, transparent 64%)"
+    },
+    glow: "#d97706"
+  },
+  {
+    detail: "meter",
+    icon: Medal,
+    tones: ["#94a3b8", "#64748b", "#475569", "#334155"],
+    light: {
+      angle: 205,
+      glow: "linear-gradient(20deg, rgba(255,255,255,0.24) 0%, transparent 40%)"
+    },
+    glow: "#64748b"
+  },
+  {
+    detail: "meter",
+    icon: Medal,
+    tones: ["#ea580c", "#c2410c", "#9a3412", "#7c2d12"],
+    light: {
+      angle: 180,
+      glow: "linear-gradient(180deg, transparent 52%, rgba(255,237,213,0.26) 78%, transparent 100%)"
+    },
+    glow: "#c2410c"
+  },
+  {
+    detail: "ticks",
+    icon: Trophy,
+    tones: ["#3b82f6", "#2563eb", "#1d4ed8", "#1e3a8a"],
+    light: {
+      angle: 145,
+      glow: "linear-gradient(325deg, rgba(191,219,254,0.3) 0%, transparent 46%)"
+    },
+    glow: "#2563eb"
+  },
+  {
+    detail: "dots",
+    icon: Trophy,
+    tones: ["#6366f1", "#4f46e5", "#4338ca", "#312e81"],
+    light: {
+      angle: 190,
+      glow: "linear-gradient(232deg, transparent 18%, rgba(224,231,255,0.22) 34%, transparent 50%)"
+    },
+    glow: "#4f46e5"
+  }
+];
 
-const RANK_ACCENT = { 1: "var(--gold)", 2: "var(--silver)", 3: "var(--bronze)" };
-
-// ---------- Decorative overlay (butterflies, planes, watermark) ----------
-// Lives OUTSIDE .podium as a sibling, absolutely positioned, so it can
-// never be picked up as a grid item and never affects layout.
-
-function Butterfly({ className, color }) {
-  return (
-    <svg className={`deco-butterfly ${className}`} viewBox="0 0 40 32" width="26" height="21">
-      <g className="wing-flap">
-        <path d="M18 16 C10 2, -2 4, 2 14 C4 20, 12 20, 18 16 Z" fill={color} opacity="0.85" />
-        <path d="M22 16 C30 2, 42 4, 38 14 C36 20, 28 20, 22 16 Z" fill={color} opacity="0.85" />
-        <path d="M18 16 C12 24, 4 26, 6 30 C10 30, 16 24, 18 16 Z" fill={color} opacity="0.55" />
-        <path d="M22 16 C28 24, 36 26, 34 30 C30 30, 24 24, 22 16 Z" fill={color} opacity="0.55" />
-      </g>
-      <line x1="19" y1="12" x2="21" y2="20" stroke={color} strokeWidth="1.4" />
-    </svg>
-  );
-}
-
-function PaperPlane({ className, color }) {
-  return (
-    <svg className={`deco-plane ${className}`} viewBox="0 0 24 24" width="18" height="18">
-      <path d="M2 12 L21 3 L14 21 L11 13 L2 12 Z" fill={color} stroke={color} strokeLinejoin="round" opacity="0.85" />
-    </svg>
-  );
-}
-
-function PodiumDecorations() {
-  return (
-    <div className="podium-decorations" aria-hidden="true">
-      <span className="podium-watermark">SWITCH</span>
-      <Butterfly className="fly-path-1" color="var(--gold)" />
-      <Butterfly className="fly-path-2" color="var(--bronze)" />
-      <Butterfly className="fly-path-3" color="var(--silver)" />
-      <PaperPlane className="fly-path-4" color="var(--silver)" />
-      <PaperPlane className="fly-path-5" color="var(--gold)" />
-      <span className="sparkle sparkle-1" />
-      <span className="sparkle sparkle-2" />
-      <span className="sparkle sparkle-3" />
-    </div>
-  );
-}
-
-// ---------- Card ----------
-
-function PodiumCard({ student, rank }) {
+export default function Podium({ topFive, topThree }) {
   const navigate = useNavigate();
+  const list = (topThree || topFive || []).slice(0, 3);
 
-  return (
-    <Reveal delay={REVEAL_DELAY_BY_RANK[rank]} className={`podium-card rank-${rank}`}>
-      <div
-        role="button"
-        tabIndex={0}
-        style={{ outline: "none" }}
-        onClick={() => navigate(`/student/${student.sicId}`)}
-        onKeyDown={(e) => e.key === "Enter" && navigate(`/student/${student.sicId}`)}
-      >
-        {rank === 1 && (
-          <div className="podium-crown">
-            <Crown size={26} color="var(--gold)" fill="var(--gold)" />
-          </div>
-        )}
+  if (list.length === 0) return null;
 
-        {/* Only visible in the mobile stacked layout (see CSS) */}
-        <div className="podium-rank-badge">
-          {rank === 1 ? (
-            <Crown size={15} color={RANK_ACCENT[1]} fill={RANK_ACCENT[1]} />
-          ) : (
-            <Medal size={14} color={RANK_ACCENT[rank]} fill={RANK_ACCENT[rank]} />
-          )}
-          <span>#{rank}</span>
-        </div>
-
-        <div className="podium-avatar">
-          <Avatar src={student.profilePicture} name={student.name} />
-        </div>
-
-        <div className="podium-info">
-          <div className="podium-name">{student.name}</div>
-          <div className="podium-sic">{student.sicId}</div>
-        </div>
-
-        <div className="podium-stats">
-          <div className="podium-points">
-            <AnimatedNumber value={student.totalPoints ?? student.points ?? student.leetcodePoints ?? 0} /> pts
-          </div>
-          <div className="podium-solved">
-            <AnimatedNumber value={student.totalSolved ?? 0} /> solved
-          </div>
-        </div>
-      </div>
-    </Reveal>
+  const maxPts = list.reduce(
+    (max, s) => Math.max(max, s.totalPoints ?? s.points ?? s.leetcodePoints ?? 0),
+    0
   );
-}
 
-export default function Podium({ topThree }) {
-  if (!topThree || topThree.length < 3) return null;
+  const items = list.map((student, idx) => {
+    const rank = student.rank || idx + 1;
+    const theme = RANK_THEMES[idx] || RANK_THEMES[RANK_THEMES.length - 1];
+    const pts = student.totalPoints ?? student.points ?? student.leetcodePoints ?? 0;
+    const solved = student.totalSolved ?? 0;
+
+    return {
+      id: student.userId || student.sicId || String(rank),
+      sicId: student.sicId,
+      title: `#${rank} · ${student.name}`,
+      subtitle: `${student.sicId} · ${Number(student.year) === 5 ? "IMCA Final" : `Year ${student.year}`}`,
+      value: formatNumber(pts),
+      unit: "pts",
+      note: `${formatNumber(solved)} solved`,
+      progress: maxPts > 0 ? Math.max(0.25, pts / maxPts) : 1,
+      ...theme,
+      detail: "meter"
+    };
+  });
 
   return (
-    <div className="podium-wrap">
-      <PodiumDecorations />
-      <div className="podium">
-        <PodiumCard student={topThree[0]} rank={1} />
-        <PodiumCard student={topThree[1]} rank={2} />
-        <PodiumCard student={topThree[2]} rank={3} />
-      </div>
-    </div>
+    <SpinRingStats
+      items={items}
+      onFrontClick={(item) => {
+        if (item.sicId) navigate(`/student/${item.sicId}`);
+      }}
+    />
   );
 }
