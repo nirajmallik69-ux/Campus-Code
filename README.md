@@ -76,12 +76,12 @@ Follow the [development guide](docs/DEVELOPMENT.md) to start the Express API and
 
 ## Contributing
 
-Read the [contribution guide](.github/CONTRIBUTING.md) before opening a pull request.
+Want to send a fix? Read [CONTRIBUTING](.github/CONTRIBUTING.md).
 
-> [!IMPORTANT]
-> AI-assisted contributions are welcome. Review every change, run it locally and explain how you verified it.
+> [!WARNING]
+> AI written code is fine, blind AI slop is not. Read it, run it and understand it before you send it.
 
-[Report a bug](https://github.com/nirajmallik69-ux/Campus-Code/issues/new) with your browser, device, steps to reproduce and expected result. For ranking issues, include the platform and active filters. Remove student details from screenshots and logs.
+Found a bug? Report it on [issues](https://github.com/nirajmallik69-ux/Campus-Code/issues) with your browser version, device, the page you were on and what went wrong. A screenshot or screen recording helps. Hide any personal details first.
 
 ## Projects behind Campus Code
 
