@@ -1,85 +1,78 @@
-<p align="center">
-  <a href="https://campus-code-switch.vercel.app/"><img src="frontend/public/campus-code-logo.png" width="390" alt="Campus Code — Code. Compete. Climb."></a>
-</p>
+<a href="https://campus-code-switch.vercel.app/"><img width="100%" src="docs/images/campus-code.png" alt="Campus Code homepage with sample rankings"></a>
 
-<p align="center">
-  <a href="https://campus-code-switch.vercel.app/#leaderboard">View leaderboard</a> ·
-  <a href="https://campus-code-switch.vercel.app/auth">Student login</a> ·
-  <a href="https://campus-code-switch.vercel.app/about">About</a> ·
-  <a href="#local-development">Local development</a>
-</p>
+<div align="center">
 
-# Campus Code
+  <sub>Campus Code brings five coding platforms into one leaderboard for Silicon University students.</sub>
 
-Campus Code combines results from five coding platforms into one leaderboard for Silicon University. Check the top three, compare your campus and year ranks, or open a student's public profile to see where their points came from.
+  <p>
+    <a href="https://campus-code-switch.vercel.app/#leaderboard"><img alt="View leaderboard" src="https://img.shields.io/badge/View_leaderboard-2146b6?style=flat-square" height="24"></a>
+    <a href="https://campus-code-switch.vercel.app/auth"><img alt="Student login" src="https://img.shields.io/badge/Student_login-202739?style=flat-square" height="24"></a>
+    <a href="https://github.com/nirajmallik69-ux/Campus-Code/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/nirajmallik69-ux/Campus-Code?style=flat-square&amp;color=2146b6&amp;labelColor=202739" height="24"></a>
+  </p>
+</div>
 
-## Getting ranked
+> [!NOTE]
+> Anyone can [browse the leaderboard](https://campus-code-switch.vercel.app/#leaderboard). You need a Silicon University email to join.
 
-1. Sign in with your `@silicon.ac.in` email and the one-time code sent to your inbox.
-2. Complete your profile with your SIC ID and at least one coding handle. **Check the spelling before confirming.** An administrator must correct a locked handle.
-3. Open your dashboard to review your stats. The server schedules a sync every two hours, so a new solve may take time to appear.
-4. Use **All Years**, **Year 1–4** or **IMCA Final** on the leaderboard. Share your profile at `/student/<sicId>`.
+---
 
-**Campus Bot** is the AI mentor. Signed-in students can ask about their coding progress. The default allowance is 10 questions per day and resets at midnight in India.
+## How do I join?
 
-## How points work
+1. Open [Student Login](https://campus-code-switch.vercel.app/auth) and enter your `@silicon.ac.in` email.
+2. Enter the one-time code from your inbox.
+3. Complete your profile with your SIC ID and at least one coding handle.
 
-The leaderboard adds points from all linked accounts. The same solve count can produce different scores depending on the platform and difficulty.
+> [!TIP]
+> Check each username before you confirm. Only an administrator can change a linked handle.
 
-| Platform | Scoring |
-| --- | --- |
-| LeetCode | Easy earns 1 point, Medium 2 and Hard 3. |
-| Codeforces | Each distinct accepted problem earns 1 point up to rating 1200, 2 for 1201–1699 and 3 from 1700. For unrated problems, the index determines the tier (A/B, C, or other). |
-| HackerRank | Easy, Medium and Hard earn 1, 2 and 3 points. If only a total is available, the server estimates the split. It rounds 60% up for Easy and 30% down for Medium, then assigns the remainder to Hard. |
-| CodeChef | Below rating 700 or unrated, every 10 solves earn 1 point. At 700–1599, every 4 earn 1 point. At 1600 or above, each solve earns 1 point. Only complete groups count. |
-| GeeksforGeeks | Easy, Medium and Hard earn 1, 2 and 3 points. School and Basic earn zero. |
+## Screenshots
 
-For example, 19 CodeChef solves at a rating of 1100 earn **4 points**. Three more Medium solves on LeetCode add **6 points**, for a total of **10**.
+Filter the leaderboard by year, branch or platform. Select a student to see their public profile.
 
-When scores tie, [the ranking service](backend/services/rankService.js) compares Hard counts, then Medium counts, highest first. It breaks remaining ties by name and then SIC ID, both in ascending order without regard to case.
+<img width="100%" src="docs/images/rankings.png" alt="Dark mode leaderboard showing the top three students, platform filters and scores">
 
-## Local development
+<sub>Both screenshots use sample profiles and scores.</sub>
 
-Use Node.js 20 or later, npm and a separate development MongoDB database. The [Express server](backend/server.js) requires Brevo and Cloudinary settings at startup. Use development credentials for email and photo uploads.
+## FAQ
 
-### 1. Prepare the API
+<details>
+  <summary>Which platforms can I link?</summary>
 
-```sh
-git clone https://github.com/nirajmallik69-ux/Campus-Code.git
-cd Campus-Code/backend
-npm ci
-```
+LeetCode, Codeforces, HackerRank, CodeChef and GeeksforGeeks. You can join with just one account.
 
-Copy [backend/.env.example](backend/.env.example) to `backend/.env`. In PowerShell use `Copy-Item .env.example .env`. On macOS or Linux use `cp .env.example .env`. Replace the example values before starting the server.
+</details>
 
-| Setting | Purpose |
-| --- | --- |
-| `MONGO_URI`, `JWT_SECRET` | Development database URI and a unique signing secret |
-| `EMAIL_USER`, `BREVO_API_KEY` | Verified sender and Brevo key for sign-in codes |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Profile photo uploads |
-| `PORT`, `FRONTEND_URL` | The API defaults to port 5000. The server already allows `http://localhost:5173`. Set additional origins as a comma-separated list. |
-| `REDIS_URL` | Optional shared cache. Leave blank for in-memory caching. |
-| `GEMINI_API_KEY`, `AI_DAILY_LIMIT` | Configure Campus Bot. Remove unused example keys, including numbered backup keys. |
+<details>
+  <summary>How is my rank calculated?</summary>
 
-Run `npm run dev` in `backend/`. Open [the health endpoint](http://localhost:5000/api/health) to check the API and database connection.
+Campus Code adds the points from your linked profiles. For example, three Medium problems on LeetCode earn six points. CodeChef uses your contest rating and solve count. See the [scoring rules and tie-breakers](docs/SCORING.md).
 
-### 2. Start the web app
+</details>
 
-In a second terminal, from the repository root, run the following commands.
+<details>
+  <summary>Why hasn't my latest solve appeared?</summary>
 
-```sh
-cd frontend
-npm ci
-npm run dev
-```
+Campus Code checks for updates every two hours. If a solve is still missing after the next sync, check the username on your profile.
 
-Open [localhost:5173](http://localhost:5173). The web app uses `http://localhost:5000/api` by default. See the [frontend guide](frontend/README.md) for a different API URL, production builds and logo assets.
+</details>
 
-## Explore the code
+<details>
+  <summary>What does Campus Bot do?</summary>
 
-- [App routes](frontend/src/App.jsx) cover public pages, onboarding, student accounts and administration.
-- [Scheduled jobs](backend/services/scheduler.js) handle profile syncs and academic year progression.
-- [Platform services](backend/services/) collect stats and calculate scores. [AI routes](backend/routes/aiRoutes.js) manage mentor requests and daily credits.
-- [Architecture notes](docs/SCALABILITY_AND_MONGODB_OPTIMIZATIONS.md) cover MongoDB queries, ranking and caching.
+Campus Bot is an AI mentor that answers questions about your coding progress. Students get 10 questions a day by default. Credits reset at midnight IST.
+
+</details>
+
+## How do I run Campus Code locally?
+
+Follow the [development guide](docs/DEVELOPMENT.md) to start the Express API and React app. The [architecture notes](docs/SCALABILITY_AND_MONGODB_OPTIMIZATIONS.md) explain how rankings, caching and background updates work.
+
+## Contributing
+
+[Report a bug](https://github.com/nirajmallik69-ux/Campus-Code/issues/new) with the steps to reproduce it, your browser and what you expected to happen. Remove personal information from screenshots.
+
+For a code change, open a pull request explaining what changed and how you tested it. Include before and after screenshots for visual changes.
+
+---
 
 Built by [Niraj Mallik](https://linkedin.com/in/nirajmallik) · Powered by [SWITCH](https://switchclub.netlify.app/)

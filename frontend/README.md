@@ -1,6 +1,6 @@
 # Campus Code frontend
 
-The React 18 app uses Vite and React Router. Follow the [local setup guide](../README.md#local-development) to start the Express API first.
+The React 18 app uses Vite and React Router. Follow the [local setup guide](../docs/DEVELOPMENT.md) to start the Express API first.
 
 Run these commands from `frontend/`.
 

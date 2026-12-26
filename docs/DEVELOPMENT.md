@@ -1,0 +1,43 @@
+# Local development
+
+Use Node.js 20 or later, npm and a separate development MongoDB database. The [Express server](../backend/server.js) requires Brevo and Cloudinary settings at startup. Use development credentials for email and photo uploads.
+
+### 1. Prepare the API
+
+```sh
+git clone https://github.com/nirajmallik69-ux/Campus-Code.git
+cd Campus-Code/backend
+npm ci
+```
+
+Copy [backend/.env.example](../backend/.env.example) to `backend/.env`. In PowerShell use `Copy-Item .env.example .env`. On macOS or Linux use `cp .env.example .env`. Replace the example values before starting the server.
+
+| Setting | Purpose |
+| --- | --- |
+| `MONGO_URI`, `JWT_SECRET` | Development database URI and a unique signing secret |
+| `EMAIL_USER`, `BREVO_API_KEY` | Verified sender and Brevo key for sign-in codes |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Profile photo uploads |
+| `PORT`, `FRONTEND_URL` | The API defaults to port 5000. The server already allows `http://localhost:5173`. Set additional origins as a comma-separated list. |
+| `REDIS_URL` | Optional shared cache. Leave blank for in-memory caching. |
+| `GEMINI_API_KEY`, `AI_DAILY_LIMIT` | Configure Campus Bot. Remove unused example keys, including numbered backup keys. |
+
+Run `npm run dev` in `backend/`. Open [the health endpoint](http://localhost:5000/api/health) to check the API and database connection.
+
+### 2. Start the web app
+
+In a second terminal, from the repository root, run the following commands.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [localhost:5173](http://localhost:5173). The web app uses `http://localhost:5000/api` by default. See the [frontend guide](../frontend/README.md) for a different API URL, production builds and logo assets.
+
+## Explore the code
+
+- [App routes](../frontend/src/App.jsx) cover public pages, onboarding, student accounts and administration.
+- [Scheduled jobs](../backend/services/scheduler.js) handle profile syncs and academic year progression.
+- [Platform services](../backend/services/) collect stats and calculate scores. [AI routes](../backend/routes/aiRoutes.js) manage mentor requests and daily credits.
+- [Architecture notes](../docs/SCALABILITY_AND_MONGODB_OPTIMIZATIONS.md) cover MongoDB queries, ranking and caching.
