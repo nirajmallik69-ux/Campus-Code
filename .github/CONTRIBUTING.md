@@ -77,6 +77,8 @@ const points = Math.floor(solved / 4);
 
 We skip `/* ... */` and `/** ... */`. If you need a grand opening and a closing ceremony to explain division by four, the comment might be getting a little carried away. 😁
 
+Using an LLM? You have to tell it the `//` rule too. Left unsupervised, it’ll thank you for the feedback and write a three-line apology inside `/** ... */`.
+
 ```js
 /**
  * This line divides the number of solved problems by four
