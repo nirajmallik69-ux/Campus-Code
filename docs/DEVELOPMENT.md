@@ -41,3 +41,11 @@ Open [localhost:5173](http://localhost:5173). The web app uses `http://localhost
 - [Scheduled jobs](../backend/services/scheduler.js) handle profile syncs and academic year progression.
 - [Platform services](../backend/services/) collect stats and calculate scores. [AI routes](../backend/routes/aiRoutes.js) manage mentor requests and daily credits.
 - [Architecture notes](../docs/SCALABILITY_AND_MONGODB_OPTIMIZATIONS.md) cover MongoDB queries, ranking and caching.
+
+## Daily rank history
+
+The API saves a snapshot at midnight India time and checks for a missing snapshot when it starts. If the server is asleep, the first successful run that day records the available ranks. Days when the server never runs stay blank. An hourly check retries failed writes.
+
+Each record holds the internal user ID, date, academic year, campus rank, year rank and total points. The first record for a student on a given day is kept. Account deletion also removes that student's history. This collection grows by one document per ranked student per day. Monitor database storage as participation grows.
+
+From `backend/`, run `node --test` to run the backend tests. The snapshot integration test requires `TEST_MONGO_PORT` pointing to a local test MongoDB instance on the loopback interface. It creates and removes a uniquely named test database.

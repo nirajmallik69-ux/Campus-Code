@@ -2,6 +2,7 @@ const cron = require("node-cron");
 const { syncStaleStudentsChunk } = require("./syncService");
 const { runYearProgression } = require("./yearProgressionService");
 const { refreshAllCampusRanks } = require("./rankService");
+const { recordDailyRanks, timeZone } = require("./rankSnapshotService");
 
 // Automatically keeps LeetCode stats fresh in the background, so
 // students don't have to manually click "Sync LeetCode" and admins
@@ -104,12 +105,21 @@ const runYearJob = async (trigger) => {
     }
 };
 
+const saveRankHistory = () => recordDailyRanks().catch(error => {
+    console.error("[rank-history] Could not save daily rankings:", error.message);
+});
+
 const startSchedules = () => {
     // Catch up immediately on startup - covers every wake-up, not
     // just ones that happen to land on an exact scheduled boundary.
     runSync("startup");
     runYearJob("startup");
-    refreshAllCampusRanks().catch((e) => console.error("[Startup] Ranking refresh error:", e.message));
+    refreshAllCampusRanks().then(saveRankHistory)
+        .catch((e) => console.error("[Startup] Ranking refresh error:", e.message));
+
+    // Midnight IST, with hourly retries after a database outage or a sleeping host.
+    // Once the day's write succeeds, later ticks return without querying MongoDB.
+    cron.schedule("0 * * * *", saveRankHistory, { timezone: timeZone });
 
     // All platforms auto-sync (LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks): every 2 hours.
     cron.schedule("0 */2 * * *", () => runSync("scheduled"));

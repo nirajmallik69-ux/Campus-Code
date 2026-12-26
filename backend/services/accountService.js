@@ -5,6 +5,7 @@ const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const RefreshToken = require("../models/RefreshToken");
+const RankSnapshot = require("../models/RankSnapshot");
 const cloudinary = require("../config/cloudinary");
 
 const OTP = require("../models/OTP");
@@ -106,6 +107,7 @@ const permanentlyDeleteStudent = async (userOrId) => {
             ]
         }),
         RefreshToken.deleteMany({ userId: user._id }),
+        RankSnapshot.deleteMany({ userId: user._id }),
         User.deleteOne({ _id: user._id })
     ];
 
