@@ -95,6 +95,9 @@ Found a bug? Report it on [issues](https://github.com/nirajmallik69-ux/Campus-Co
 
 ### APIs and services
 
+> [!NOTE]
+> Campus Code is an independent project. We have no affiliation with LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks or any other third-party service listed below. None of these services sponsors or endorses Campus Code.
+
 | Source | What Campus Code uses |
 | --- | --- |
 | [LeetCode](backend/services/leetcodeService.js) | GraphQL profile data and accepted problems by difficulty |

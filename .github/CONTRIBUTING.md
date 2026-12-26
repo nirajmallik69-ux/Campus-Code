@@ -68,21 +68,26 @@ You can use AI tools. Read the diff, run the code and make sure you can explain 
 
 ## How we write comments in the code
 
-Use `//` in JavaScript and TypeScript. Explain the rule behind a calculation.
+We use `//` in JavaScript and TypeScript. Tell us why the rule exists.
 
 ```js
 // For CodeChef ratings of 700–1599, Campus Code counts complete groups of four solves.
 const points = Math.floor(solved / 4);
 ```
 
-A comment that repeats the expression adds little.
+We skip `/* ... */` and `/** ... */`. If you need a grand opening and a closing ceremony to explain division by four, the comment might be getting a little carried away. 😁
 
 ```js
-// Divide solved by four and round down.
+/**
+ * This line divides the number of solved problems by four
+ * and then rounds the result down to the nearest integer.
+ */
 const points = Math.floor(solved / 4);
 ```
 
 ## Disclaimer
+
+Campus Code is independent of LeetCode, Codeforces, HackerRank, CodeChef, GeeksforGeeks and every other third-party service it connects to. We have no affiliation with these providers, and none of them sponsors or endorses Campus Code.
 
 Campus Code displays the most recently synced data. A coding platform may change its profile format or delay an update, so scores can differ from the source temporarily. Check the original profile when investigating a discrepancy.
 
