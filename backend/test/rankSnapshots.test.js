@@ -4,7 +4,59 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Snapshot = require('../models/RankSnapshot');
 const servicePath = require.resolve('../services/rankSnapshotService');
-const { recordDailyRanks } = require(servicePath);
+const { recordDailyRanks, addDailyMovement } = require(servicePath);
+
+test("open leaderboards receive new revisions and reconnect to the latest one", { timeout: 5000 }, async t => {
+    const { subscribe, getRevision, notifyLeaderboard } = require("../services/leaderboardUpdates");
+    const app = require("express")();
+    app.get("/events", subscribe);
+    const server = app.listen(0, "127.0.0.1");
+    t.after(() => {
+        server.closeAllConnections();
+        server.close();
+    });
+    await require("node:events").once(server, "listening");
+    async function connect() {
+        const response = await fetch("http://127.0.0.1:" + server.address().port + "/events");
+        assert.match(response.headers.get("content-type"), /text\/event-stream/);
+        return response.body.pipeThrough(new TextDecoderStream()).getReader();
+    }
+    async function readVersion(reader) {
+        let message = "";
+        while (!message.includes("\n\n")) {
+            const { value, done } = await reader.read();
+            assert.equal(done, false);
+            message += value;
+        }
+        return Number(message.match(/data: (\d+)/)[1]);
+    }
+    const reader = await connect();
+    const initial = await readVersion(reader);
+    notifyLeaderboard();
+    const next = await readVersion(reader);
+    assert.ok(next > initial);
+    await reader.cancel();
+    notifyLeaderboard();
+    const reconnected = await connect();
+    assert.equal(await readVersion(reconnected), getRevision());
+    await reconnected.cancel();
+});
+
+test("daily movement compares matching ranks and skips missing baselines", async t => {
+    const now = new Date("2026-12-25T18:30:00Z");
+    const rows = [{ userId: "a", rank: 2 }, { userId: "b", rank: 6 }, { userId: "c", rank: 1 }];
+    t.mock.method(Snapshot, "find", filter => {
+        assert.deepEqual(filter._id.$in, ["2026-12-26:a", "2026-12-26:b", "2026-12-26:c"]);
+        return { lean: async () => [
+            { _id: "2026-12-26:a", campusRank: 5, year: 2, yearRank: 2 },
+            { _id: "2026-12-26:b", campusRank: 4, year: 3, yearRank: 3 }
+        ] };
+    });
+    const changes = async year => (await addDailyMovement(rows, year, now)).map(row => row.rankChange);
+    assert.deepEqual(await changes(null), [3, -2, null]);
+    assert.deepEqual(await changes(2), [0, null, null]);
+    assert.deepEqual(await changes(3), [null, -3, null]);
+});
 
 test('daily ranks preserve the first reading per IST day and follow account deletion',
     {skip: !process.env.TEST_MONGO_PORT}, async t => {

@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import Avatar from "./Avatar";
+import RankMovement from "./RankMovement";
 import AnimatedNumber from "./AnimatedNumber";
 import { formatNumber } from "../lib/utils";
 import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGeeksIcon } from "./PlatformIcons";
@@ -24,7 +25,10 @@ export default function LeaderboardRow({ student, index = 0 }) {
       style={{ "--i": index }}
     >
       <td className="rank-cell">
-        <RankBadge rank={student.rank} />
+        <span className="rank-with-movement">
+          <RankBadge rank={student.rank} />
+          <RankMovement change={student.rankChange} />
+        </span>
       </td>
       <td>
         <div className="student-cell">
@@ -71,8 +75,9 @@ export function StudentCardRow({ student, index = 0 }) {
       onKeyDown={(e) => e.key === "Enter" && go()}
       style={{ "--i": index }}
     >
-      <span className={`rank-pill ${student.rank <= 3 ? `top-${student.rank}` : ""}`}>
-        {student.rank}
+      <span className="rank-with-movement">
+        <RankBadge rank={student.rank} />
+        <RankMovement change={student.rankChange} />
       </span>
       <Avatar src={student.profilePicture} name={student.name} size={44} />
       <div className="student-card-body">

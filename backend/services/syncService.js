@@ -931,7 +931,7 @@ const syncAllStudents = async ({ force = false, ...context } = {}) => {
     }
 
     // Refresh precomputed campus and year rankings based on newly synced scores
-    await refreshAllCampusRanks().catch((e) => console.error("[Sync All] Ranking refresh error:", e.message));
+    await refreshAllCampusRanks({ notify: true }).catch((e) => console.error("[Sync All] Ranking refresh error:", e.message));
 
     return {
         summary: summarize(allResults),
@@ -997,7 +997,7 @@ const syncStaleStudentsChunk = async (context = { actorType: "system", actorName
     const allResults = [...lcResults, ...cfResults, ...hrResults, ...ccResults, ...gfgResults];
 
     // Refresh precomputed campus and year rankings after auto-sync chunk
-    await refreshAllCampusRanks().catch((e) => console.error("[Sync Auto] Ranking refresh error:", e.message));
+    await refreshAllCampusRanks({ notify: true }).catch((e) => console.error("[Sync Auto] Ranking refresh error:", e.message));
 
     return {
         summary: summarize(allResults),

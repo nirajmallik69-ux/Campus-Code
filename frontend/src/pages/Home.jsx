@@ -6,6 +6,8 @@ import Reveal from "../components/Reveal";
 import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
+import useLeaderboardUpdates from "../lib/useLeaderboardUpdates";
+import RankMovement from "../components/RankMovement";
 
 function HeroPreview({ summary, retry }) {
   const navigate = useNavigate();
@@ -48,7 +50,7 @@ function HeroPreview({ summary, retry }) {
           <div key={student.userId} className={`preview-row rank-${student.rank || i + 1}`} style={{ "--i": i }} onClick={() => navigate(`/student/${student.sicId}`)}>
             <span className="preview-rank">{String(student.rank || i + 1).padStart(2, "0")}</span>
             <div className="preview-info">
-              <div className="preview-name">{student.name}</div>
+              <div className="preview-name">{student.name} <RankMovement change={student.rankChange} /></div>
             </div>
             <span className="preview-points">
               <AnimatedNumber value={student.totalPoints ?? student.points ?? student.leetcodePoints} /> pts
@@ -155,6 +157,7 @@ export default function Home() {
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [summary, setSummary] = useState();
+  const refresh = useLeaderboardUpdates(summary?.revision);
   const [attempt, setAttempt] = useState(0);
   const retry = () => {
     setSummary(previous => previous === null ? undefined : previous);
@@ -163,11 +166,19 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    leaderboardApi.campus()
-      .then(data => { if (active) setSummary(data); })
-      .catch(() => { if (active) setSummary(null); });
-    return () => { active = false; };
-  }, [attempt]);
+    let timer;
+    function load() {
+      leaderboardApi.campus({ refresh })
+        .then(data => { if (active) setSummary(data); })
+        .catch(() => {
+          if (!active) return;
+          setSummary(previous => previous ?? null);
+          if (refresh) timer = setTimeout(load, 30000);
+        });
+    }
+    load();
+    return () => { active = false; clearTimeout(timer); };
+  }, [attempt, refresh]);
 
   const yearParam = searchParams.get("year");
   const year = yearParam && ["1", "2", "3", "4", "5"].includes(yearParam) ? Number(yearParam) : null;
@@ -318,7 +329,7 @@ export default function Home() {
           </div>
         </Reveal>
 
-        <Leaderboard year={year} attempt={attempt} onRetry={retry} />
+        <Leaderboard year={year} attempt={attempt} refresh={refresh} onRetry={retry} />
       </section>
     </>
   );

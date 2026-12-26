@@ -1,8 +1,10 @@
 const User = require("../models/User");
 const { clearLeaderboardCache } = require("./cacheService");
+const { notifyLeaderboard } = require("./leaderboardUpdates");
 
 let isRankingRecalculating = false;
 let pendingRecalculation = false;
+let notifyAfterRefresh = false;
 
 // Recalculates and precomputes `campusRank`, `yearRank`, and `totalPoints`
 // for all active students in a single fast, batched pass.
@@ -11,7 +13,8 @@ let pendingRecalculation = false;
 //   2. Exact same tie-break rules: totalPoints DESC, totalHard DESC, totalMed DESC, name ASC (case-insensitive), sicId ASC (case-insensitive).
 //   3. Safe against concurrent hits (coalesces parallel requests with a lock/debounce flag).
 //   4. Single bulkWrite update to MongoDB (~20-30ms).
-const refreshAllCampusRanks = async () => {
+const refreshAllCampusRanks = async ({ notify = false } = {}) => {
+    notifyAfterRefresh ||= notify;
     if (isRankingRecalculating) {
         pendingRecalculation = true;
         return;
@@ -194,6 +197,8 @@ const refreshAllCampusRanks = async () => {
             // Immediately purge stale leaderboard Redis cache on every rank recalculation
             await clearLeaderboardCache();
         } while (pendingRecalculation);
+        if (notifyAfterRefresh) notifyLeaderboard();
+        notifyAfterRefresh = false;
     } catch (err) {
         console.error("[Rank Service] Error refreshing campus ranks:", err.message);
     } finally {

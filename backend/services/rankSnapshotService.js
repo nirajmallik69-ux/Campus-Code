@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const RankSnapshot = require("../models/RankSnapshot");
+const { notifyLeaderboard } = require("./leaderboardUpdates");
 
 const timeZone = "Asia/Kolkata";
 const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone });
@@ -38,9 +39,27 @@ async function recordDailyRanks(now = new Date()) {
             whenMatched: "keepExisting",
             whenNotMatched: "insert"
         } }
-    ]).exec().then(() => { completedDay = day; })
+    ]).exec().then(() => {
+        completedDay = day;
+        notifyLeaderboard();
+    })
         .finally(() => { pending = null; });
     return pending;
 }
 
-module.exports = { recordDailyRanks, timeZone };
+async function addDailyMovement(rows, year, now = new Date()) {
+    if (!rows.length) return rows;
+    const day = calendar.format(now);
+    const ids = rows.map(row => day + ":" + row.userId);
+    const snapshots = await RankSnapshot.find({ _id: { $in: ids } }).lean();
+    const byId = new Map(snapshots.map(snapshot => [snapshot._id, snapshot]));
+    return rows.map((row, i) => {
+        const snapshot = byId.get(ids[i]);
+        const previous = year == null ? snapshot?.campusRank
+            : snapshot?.year === year ? snapshot.yearRank : null;
+        const rankChange = previous > 0 && row.rank > 0 ? previous - row.rank : null;
+        return { ...row, rankChange };
+    });
+}
+
+module.exports = { recordDailyRanks, addDailyMovement, timeZone };

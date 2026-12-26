@@ -48,4 +48,12 @@ The API saves a snapshot at midnight India time and checks for a missing snapsho
 
 Each record holds the internal user ID, date, academic year, campus rank, year rank and total points. The first record for a student on a given day is kept. Account deletion also removes that student's history. This collection grows by one document per ranked student per day. Monitor database storage as participation grows.
 
+The overall and year leaderboards compare each rank with its matching daily snapshot. An upward arrow means the rank number decreased. A dash means no change. Missing snapshots and platform or branch rankings have no indicator.
+
+### Automatic leaderboard updates
+
+The homepage listens to `GET /api/leaderboard/events` while visible. The API sends a revision after scheduled and admin bulk syncs finish recalculating ranks, and after a daily snapshot is saved. The browser refreshes the active results and campus summary on a new revision. A repeated heartbeat leaves the table alone. After 90 seconds without a heartbeat, the browser fetches updated data and reconnects.
+
+The event stream is local to each API process. Use an unbuffered proxy for this route. If the scheduler moves to a separate worker or the API scales to multiple replicas, broadcast revisions across processes using a shared message channel.
+
 From `backend/`, run `node --test` to run the backend tests. The snapshot integration test requires `TEST_MONGO_PORT` pointing to a local test MongoDB instance on the loopback interface. It creates and removes a uniquely named test database.

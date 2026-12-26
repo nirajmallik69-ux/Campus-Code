@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Crown, Medal } from "@phosphor-icons/react";
 import Avatar from "./Avatar";
+import RankMovement from "./RankMovement";
 import AnimatedNumber from "./AnimatedNumber";
 import Reveal from "./Reveal";
 import { formatNumber } from "../lib/utils";
@@ -92,7 +93,7 @@ function PodiumCard({ student, rank }) {
 
         <div className="podium-info">
           <div className="podium-name">{student.name}</div>
-          <div className="podium-sic">{student.sicId}</div>
+          <div className="podium-sic">{student.sicId}<RankMovement change={student.rankChange} /></div>
         </div>
 
         <div className="podium-stats">

@@ -1,0 +1,32 @@
+.rank-with-movement {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rank-movement {
+  display: inline-block;
+  font: 700 12px/1.4 var(--font-mono);
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.movement-up { color: #137442; }
+.movement-down { color: #b42333; }
+[data-theme="dark"] .movement-up { color: #65e2a5; }
+[data-theme="dark"] .movement-down { color: #ff8790; }
+
+.student-card .rank-with-movement {
+  flex-direction: column;
+  gap: 1px;
+}
+
+.podium-sic .rank-movement {
+  margin-left: 6px;
+}
+
+.movement-guide {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}

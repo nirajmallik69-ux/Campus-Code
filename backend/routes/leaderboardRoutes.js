@@ -10,6 +10,10 @@ const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
 const { getCampusRank, getYearRank } = require("../services/rankService");
 const { fetchWithCoalescing } = require("../services/cacheService");
+const { addDailyMovement } = require("../services/rankSnapshotService");
+const { subscribe, getRevision } = require("../services/leaderboardUpdates");
+
+router.get("/events", subscribe);
 
 // ==========================================
 // BASE PIPELINE BUILDER
@@ -531,14 +535,18 @@ router.get(
             return res.status(400).json({ message: "Invalid platform specified." });
         }
 
-        const cacheKey = `leaderboard:campus:${platform}:${branch}:${page}:${limit}:${search}`;
+        const revision = getRevision();
+        const cacheKey = `leaderboard:campus:${revision}:${platform}:${branch}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
             const totalStudents = await getLeaderboardCount(null, search, platform, branch);
             const totalPages = Math.ceil(totalStudents / limit);
-            const leaderboard = await getLeaderboard(null, page, limit, search, platform, branch);
+            const rows = await getLeaderboard(null, page, limit, search, platform, branch);
+            const leaderboard = platform === "all" && (!branch || branch === "all")
+                ? await addDailyMovement(rows, null) : rows;
 
             return {
                 message: "Campus leaderboard fetched successfully.",
+                revision,
                 page,
                 limit,
                 search,
@@ -633,14 +641,18 @@ router.get(
             return res.status(400).json({ message: "Invalid platform specified." });
         }
 
-        const cacheKey = `leaderboard:year:${year}:${platform}:${branch}:${page}:${limit}:${search}`;
+        const revision = getRevision();
+        const cacheKey = `leaderboard:year:${revision}:${year}:${platform}:${branch}:${page}:${limit}:${search}`;
         const responsePayload = await fetchWithCoalescing(cacheKey, async () => {
             const totalStudents = await getLeaderboardCount(year, search, platform, branch);
             const totalPages = Math.ceil(totalStudents / limit);
-            const leaderboard = await getLeaderboard(year, page, limit, search, platform, branch);
+            const rows = await getLeaderboard(year, page, limit, search, platform, branch);
+            const leaderboard = platform === "all" && (!branch || branch === "all")
+                ? await addDailyMovement(rows, year) : rows;
 
             return {
                 message: `Year ${year} leaderboard fetched successfully.`,
+                revision,
                 year,
                 page,
                 limit,

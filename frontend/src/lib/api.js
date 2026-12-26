@@ -193,16 +193,17 @@ export const leetcodeApi = {
 const campusRequests = new Map();
 
 export const leaderboardApi = {
-  campus: ({ page = 1, limit = 10, search = "", platform = "all", branch = "all" } = {}) => {
+  campus: ({ page = 1, limit = 10, search = "", platform = "all", branch = "all", refresh = 0 } = {}) => {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set("search", search);
     if (platform && platform !== "all") params.set("platform", platform);
     if (branch && branch !== "all") params.set("branch", branch);
     const path = `/leaderboard/campus?${params.toString()}`;
-    if (!campusRequests.has(path)) {
-      campusRequests.set(path, request(path, { auth: false }).finally(() => campusRequests.delete(path)));
+    const key = refresh + ":" + path;
+    if (!campusRequests.has(key)) {
+      campusRequests.set(key, request(path, { auth: false }).finally(() => campusRequests.delete(key)));
     }
-    return campusRequests.get(path);
+    return campusRequests.get(key);
   },
 
   year: (year, { page = 1, limit = 10, search = "", platform = "all", branch = "all" } = {}) => {

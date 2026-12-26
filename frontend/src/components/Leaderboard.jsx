@@ -38,7 +38,7 @@ export function generatePagination(currentPage, totalPages) {
 // The heart of Campus Code. Fetches either the overall campus
 // leaderboard or a single year's leaderboard from the backend
 // with server-side pagination, search, podium, and smooth page transitions.
-export default function Leaderboard({ year = null, showPodium = true, attempt, onRetry }) {
+export default function Leaderboard({ year = null, showPodium = true, attempt, refresh, onRetry }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const platform = searchParams.get("platform") || "all";
   const branch = searchParams.get("branch") || "all";
@@ -52,6 +52,8 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState(null);
 
+  const [stale, setStale] = useState(false);
+  const lastQuery = useRef("");
   const containerRef = useRef(null);
   const prevYearRef = useRef(year);
 
@@ -99,9 +101,14 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
   // Fetch leaderboard data from API
   useEffect(() => {
     let cancelled = false;
+    let timer;
+    const query = JSON.stringify([year, page, search, platform, branch, attempt]);
+    const background = result && lastQuery.current === query;
 
     async function load() {
-      if (result) {
+      if (background) {
+        setIsUpdating(false);
+      } else if (result) {
         setIsUpdating(true);
       } else {
         setInitialLoading(true);
@@ -111,9 +118,11 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
       try {
         const data = year
           ? await leaderboardApi.year(year, { page, limit: PAGE_SIZE, search, platform, branch })
-          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search, platform, branch });
+          : await leaderboardApi.campus({ page, limit: PAGE_SIZE, search, platform, branch, refresh });
 
         if (!cancelled) {
+          lastQuery.current = query;
+          setStale(false);
           setResult(data);
           // If current page is beyond total pages (e.g. after search filter), clamp to page 1
           if (data.totalPages > 0 && page > data.totalPages) {
@@ -121,7 +130,10 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
           }
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && background) {
+          setStale(true);
+          timer = setTimeout(load, 30000);
+        } else if (!cancelled) {
           setError(friendlyErrorMessage(err, "Something went wrong while loading the leaderboard."));
         }
       } finally {
@@ -135,8 +147,9 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
     load();
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [year, page, search, platform, branch, attempt]);
+  }, [year, page, search, platform, branch, attempt, refresh]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || (result?.totalPages && newPage > result.totalPages) || newPage === page) {
@@ -288,6 +301,12 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
         </span>
       </div>
 
+      {stale && <p role="status">Showing previous rankings. Retrying shortly…</p>}
+      {!isUpdating && students.some(student => Number.isInteger(student.rankChange)) && (
+        <p className="movement-guide">
+          {year ? "Year" : "Campus"} rank since today’s first snapshot (IST) · ↑ up · ↓ down · – unchanged
+        </p>
+      )}
       {isUpdating ? (
         <CampusLoader
           message={search ? `Searching for "${search}"...` : "Updating leaderboard..."}
@@ -307,7 +326,7 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, o
             title={`No students found in ${BRANCH_OPTIONS.find((b) => b.key === branch)?.label || "this branch"}`}
             description="No coding stats available for this branch yet. Try switching back to All Branches."
             actionLabel="View All Branches"
-            onAction={() => setBranch("all")}
+            onAction={() => updateParams({ branch: "all", page: 1 })}
           />
         ) : (
           <EmptyState
