@@ -18,8 +18,8 @@ test("Contributor visibility is admin-only, persistent across syncs and reversib
     const hidden = new Set();
     const events = [];
     const people = [
-        { id: 1, login: "nirajmallik69-ux", type: "User" },
         { id: 2, login: "sample", type: "User" },
+        { id: 253758925, login: "nirajmallik69-ux", type: "User" },
         { id: 3, login: "robot", type: "Bot" }
     ];
     const request = global.fetch;
@@ -49,21 +49,25 @@ test("Contributor visibility is admin-only, persistent across syncs and reversib
     };
     const path = "/admin/contributors/2";
     const visible = async () => (await call("/contributors")).json();
-    assert.deepEqual((await visible()).map(u => u.id), [2]);
+    const initial = await visible();
+    assert.deepEqual(initial.map(u => u.id), [253758925, 2]);
+    assert.deepEqual(initial.map(u => u.isAuthor), [true, false]);
     assert.equal((await call(path, null, { hidden: true })).status, 401);
     assert.equal((await call(path, "student", { hidden: true })).status, 403);
     assert.equal((await call("/admin/contributors", "student")).status, 403);
     assert.equal((await call(path, "admin", { hidden: "false" })).status, 400);
     assert.equal((await call(path, "admin", { hidden: true })).status, 200);
-    assert.deepEqual(await visible(), []);
+    assert.deepEqual((await visible()).map(u => u.id), [253758925]);
     const now = Date.now();
     t.mock.method(Date, "now", () => now + 3600000);
-    people[1].login = "renamed";
-    assert.deepEqual(await visible(), []);
+    people[0].login = "renamed";
+    people[1].login = "renamed-author";
+    assert.deepEqual((await visible()).map(u => u.isAuthor), [true]);
     const list = await (await call("/admin/contributors", "admin")).json();
-    assert.equal(list[0].hidden, true);
-    assert.equal(list[0].login, "renamed");
+    assert.equal(list[0].isAuthor, true);
+    assert.equal(list[1].hidden, true);
+    assert.equal(list[1].login, "renamed");
     assert.equal((await call(path, "admin", { hidden: false })).status, 200);
-    assert.equal((await visible())[0].login, "renamed");
+    assert.equal((await visible())[1].login, "renamed");
     assert.deepEqual(events, ["hide_contributor", "restore_contributor"]);
 });

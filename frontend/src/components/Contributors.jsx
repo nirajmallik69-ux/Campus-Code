@@ -42,6 +42,7 @@ function Contributor({ user }) {
             alt="" onError={() => setFailed(true)} />
         )}
         <span>
+          {user.isAuthor && <span className="contributor-author">DEV/AUTHOR</span>}
           <strong>{name || "@" + user.login}</strong>
           <small><GithubLogo size={15} /> {name ? "@" + user.login : "GitHub profile"}</small>
         </span>

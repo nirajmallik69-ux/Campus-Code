@@ -51,7 +51,7 @@ function ContributorList({ close }) {
             <div style={{ flex: 1, minWidth: 90, overflowWrap: "anywhere" }}>
               <strong>@{user.login}</strong>
               <div className="text-secondary" style={{ fontSize: 13 }}>
-                {user.hidden ? "Hidden" : "Visible"}
+                {user.isAuthor && "DEV/AUTHOR · "}{user.hidden ? "Hidden" : "Visible"}
               </div>
             </div>
             <Button variant="secondary" size="sm" disabled={busy !== null}

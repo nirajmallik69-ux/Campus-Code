@@ -4,6 +4,7 @@ const HiddenContributor = require("../models/HiddenContributor");
 const AuditLog = require("../models/AuditLog");
 
 const owner = "nirajmallik69-ux";
+const authorId = 253758925;
 const repo = "https://api.github.com/repos/" + owner + "/Campus-Code";
 let cached;
 let expires = 0;
@@ -17,8 +18,8 @@ async function fetchRoster() {
         if (!response.ok) throw new Error("GitHub unavailable");
         const rows = response.status === 204 ? [] : await response.json();
         for (const { id, login, type, avatar_url, html_url } of rows) {
-            if (type === "User" && login.toLowerCase() !== owner) {
-                roster.set(id, { id, login, avatar_url, html_url });
+            if (type === "User") {
+                roster.set(id, { id, login, avatar_url, html_url, isAuthor: id === authorId });
             }
         }
         if (rows.length < 100) return roster;
@@ -45,7 +46,7 @@ function list(includeHidden) {
         const roster = await getRoster();
         if (!roster) return res.status(503).json({ message: "GitHub is unavailable. Try again shortly." });
         const hidden = new Set(await HiddenContributor.distinct("_id"));
-        const rows = [...roster.values()];
+        const rows = [...roster.values()].sort((a, b) => Number(b.isAuthor) - Number(a.isAuthor));
         res.json(includeHidden
             ? rows.map(user => ({ ...user, hidden: hidden.has(user.id) }))
             : rows.filter(user => !hidden.has(user.id)));
