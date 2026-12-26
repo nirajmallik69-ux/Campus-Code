@@ -1,6 +1,10 @@
-<a href="https://campus-code-switch.vercel.app/"><img width="100%" src="docs/images/campus-code.png" alt="Campus Code homepage with sample rankings"></a>
-
 <div align="center">
+
+  <a href="https://campus-code-switch.vercel.app/">
+    <img src="frontend/public/campus-code-logo.png" width="390" alt="Campus Code — Code. Compete. Climb.">
+  </a>
+
+  <br>
 
   <sub>Campus Code brings five coding platforms into one leaderboard for Silicon University students.</sub>
 
@@ -8,6 +12,7 @@
     <a href="https://campus-code-switch.vercel.app/#leaderboard"><img alt="View leaderboard" src="https://img.shields.io/badge/View_leaderboard-2146b6?style=flat-square" height="24"></a>
     <a href="https://campus-code-switch.vercel.app/auth"><img alt="Student login" src="https://img.shields.io/badge/Student_login-202739?style=flat-square" height="24"></a>
     <a href="https://github.com/nirajmallik69-ux/Campus-Code/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/nirajmallik69-ux/Campus-Code?style=flat-square&amp;color=2146b6&amp;labelColor=202739" height="24"></a>
+    <a href="LICENSE"><img alt="GPL v3.0" src="https://img.shields.io/badge/License-GPL%20v3-2146b6?style=flat-square&amp;labelColor=202739" height="24"></a>
   </p>
 </div>
 
@@ -28,6 +33,8 @@
 ## Screenshots
 
 Filter the leaderboard by year, branch or platform. Select a student to see their public profile.
+
+<img width="100%" src="docs/images/campus-code.png" alt="Campus Code homepage in light mode with sample rankings">
 
 <img width="100%" src="docs/images/rankings.png" alt="Dark mode leaderboard showing the top three students, platform filters and scores">
 
@@ -69,10 +76,52 @@ Follow the [development guide](docs/DEVELOPMENT.md) to start the Express API and
 
 ## Contributing
 
-[Report a bug](https://github.com/nirajmallik69-ux/Campus-Code/issues/new) with the steps to reproduce it, your browser and what you expected to happen. Remove personal information from screenshots.
+Read the [contribution guide](.github/CONTRIBUTING.md) before opening a pull request.
 
-For a code change, open a pull request explaining what changed and how you tested it. Include before and after screenshots for visual changes.
+> [!IMPORTANT]
+> AI-assisted contributions are welcome. Review every change, run it locally and explain how you verified it.
 
----
+[Report a bug](https://github.com/nirajmallik69-ux/Campus-Code/issues/new) with your browser, device, steps to reproduce and expected result. For ranking issues, include the platform and active filters. Remove student details from screenshots and logs.
+
+## Projects behind Campus Code
+
+| Project | Used for |
+| --- | --- |
+| [React](https://react.dev/) and [Vite](https://vite.dev/) | Building the web app |
+| [Express](https://expressjs.com/) and [Node.js](https://nodejs.org/) | API requests and scheduled updates |
+| [MongoDB](https://www.mongodb.com/) and [Mongoose](https://mongoosejs.com/) | Profiles, scores and ranks |
+| [Redis](https://redis.io/) | Leaderboard caching |
+| [GSAP](https://gsap.com/), [Motion](https://motion.dev/) and [Phosphor](https://phosphoricons.com/) | Animations and interface icons |
+
+### APIs and services
+
+| Source | What Campus Code uses |
+| --- | --- |
+| [LeetCode](backend/services/leetcodeService.js) | GraphQL profile data and accepted problems by difficulty |
+| [Codeforces](backend/services/codeforcesService.js) | User profiles, accepted submissions and problem ratings |
+| [HackerRank](backend/services/hackerrankService.js) | Public profiles, badges, challenge history and [HackerRank Stats](https://hackerrank-stats.tashif.codes/) |
+| [CodeChef](backend/services/codechefService.js) | Public profile pages and [CP Rating API](https://cp-rating-api.vercel.app/) for fallback lookups |
+| [GeeksforGeeks](backend/services/geeksforgeeksService.js) | Profile and practice endpoints for solved problems by difficulty |
+| [Google Gemini](backend/services/geminiService.js) | Campus Bot responses |
+| [Brevo and Resend](backend/config/email.js) | Sign-in codes and email notifications |
+| [Cloudinary](backend/routes/studentRoutes.js) | Profile photo uploads and removal |
+
+## License
+
+Campus Code is licensed under the [GNU General Public License v3.0](LICENSE).
 
 Built by [Niraj Mallik](https://linkedin.com/in/nirajmallik) · Powered by [SWITCH](https://switchclub.netlify.app/)
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=nirajmallik69-ux%2FCampus-Code&amp;type=date&amp;legend=top-left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nirajmallik69-ux/Campus-Code&amp;type=date&amp;theme=dark&amp;legend=top-left">
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nirajmallik69-ux/Campus-Code&amp;type=date&amp;legend=top-left">
+    <img width="100%" alt="Campus Code GitHub stars over time" src="https://api.star-history.com/chart?repos=nirajmallik69-ux/Campus-Code&amp;type=date&amp;legend=top-left">
+  </picture>
+</a>
+
+<div align="center">
+  <sub>If Campus Code helps you track your progress, consider starring the repository.</sub>
+</div>
