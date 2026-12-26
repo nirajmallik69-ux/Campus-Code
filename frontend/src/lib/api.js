@@ -229,6 +229,7 @@ export const studentApi = {
   deleteAccount: () => request("/students/me", { method: "DELETE" }),
 
   publicProfile: (sicId) => request(`/students/${encodeURIComponent(sicId)}`, { auth: false }),
+  comparisonProfile: (sicId) => request(`/students/compare/${encodeURIComponent(sicId)}`),
 
   uploadProfilePicture: (sicId, file) => {
     const formData = new FormData();

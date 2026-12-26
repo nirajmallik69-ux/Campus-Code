@@ -402,9 +402,7 @@ router.get(
 // GET /api/students/:sicId
 // ======================================================
 
-router.get(
-    "/:sicId",
-    asyncHandler(async (req, res) => {
+const sendStudentProfile = asyncHandler(async (req, res) => {
         const { sicId } = req.params;
 
         // Find student
@@ -551,7 +549,23 @@ router.get(
                 lastUpdated: gfgStats.lastUpdated
             } : null
         });
-    })
+    });
+
+router.get("/:sicId", sendStudentProfile);
+
+router.get(
+    "/compare/:sicId",
+    authenticateToken,
+    asyncHandler(async (req, res, next) => {
+        const viewer = await User.findById(req.user.userId).select("sicId").lean();
+        if (!viewer) return res.status(401).json({ message: "Please sign in again." });
+        if (!viewer.sicId) {
+            return res.status(403).json({ message: "Complete your profile before comparing students." });
+        }
+        res.set("Cache-Control", "private, no-store");
+        next();
+    }),
+    sendStudentProfile
 );
 
 // ======================================================

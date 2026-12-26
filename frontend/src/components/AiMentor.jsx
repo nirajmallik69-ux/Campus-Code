@@ -424,10 +424,16 @@ function AppleHello({ hasMessages, animKey }) {
   );
 }
 
-export default function AiMentor() {
+export default function AiMentor({ isOpen, setIsOpen }) {
   const location = useLocation();
   const { isAuthenticated, isProfileComplete, user } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
+  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 860px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 860px)");
+    const resize = () => setCompact(query.matches);
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
   const [messages, setMessages] = useState(() => {
     try {
       const saved = sessionStorage.getItem("campuscode_ai_messages");
@@ -575,7 +581,7 @@ export default function AiMentor() {
     document.addEventListener("visibilitychange", updateVideo);
     updateVideo();
     return () => document.removeEventListener("visibilitychange", updateVideo);
-  }, [isOpen, isAuthOrOnboarding]);
+  }, [isOpen, isAuthOrOnboarding, compact]);
 
   if (isAuthOrOnboarding) {
     return null;
@@ -676,7 +682,7 @@ export default function AiMentor() {
       {
         // Floating Robot Launcher Button
       }
-      {!isOpen && (
+      {!isOpen && !compact && (
         <button
           onClick={() => setIsOpen(true)}
           aria-label="Open AI Mentor"
@@ -741,12 +747,12 @@ export default function AiMentor() {
           aria-label="Campus Bot"
           style={{
             position: "fixed",
-            bottom: "20px",
-            right: "20px",
+            bottom: compact ? "12px" : "20px",
+            right: compact ? "16px" : "20px",
             width: "410px",
             maxWidth: "calc(100vw - 32px)",
             height: "640px",
-            maxHeight: "calc(100vh - 40px)",
+            maxHeight: "calc(100dvh - 32px)",
             backgroundColor: "#0e111f",
             borderRadius: "20px",
             border: "1px solid rgba(255, 255, 255, 0.08)",

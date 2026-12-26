@@ -17,7 +17,7 @@ function useProfile(id) {
   useEffect(() => {
     if (!id) return;
     let active = true;
-    studentApi.publicProfile(id).then(data => {
+    studentApi.comparisonProfile(id).then(data => {
       if (active) setResult(data?.sicId ? { id, data } : { id, error: "Profile not found" });
     }).catch(err => {
       if (active) setResult({ id, error: err.status === 404 ? "Profile not found" : "Profile unavailable" });

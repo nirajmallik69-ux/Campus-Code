@@ -22,7 +22,7 @@ export default function ProtectedRoute({ requireCompleteProfile = true }) {
   }
 
   if (requireCompleteProfile && !isProfileComplete && location.pathname !== "/onboarding") {
-    return <Navigate to="/onboarding" replace />;
+    return <Navigate to="/onboarding" state={{ from: location }} replace />;
   }
 
   return <Outlet />;
@@ -48,11 +48,13 @@ export function AdminRoute() {
 // the OTP form again; sends them wherever they belong instead.
 export function GuestOnlyRoute() {
   const { isCheckingSession, isAuthenticated, isProfileComplete } = useAuth();
+  const { state } = useLocation();
 
   if (isCheckingSession) return <CheckingSession />;
 
   if (isAuthenticated) {
-    return <Navigate to={isProfileComplete ? "/dashboard" : "/onboarding"} replace />;
+    const destination = state?.from?.pathname === "/compare" ? state.from : "/dashboard";
+    return <Navigate to={isProfileComplete ? destination : "/onboarding"} state={isProfileComplete ? null : state} replace />;
   }
 
   return <Outlet />;
@@ -62,15 +64,16 @@ export function GuestOnlyRoute() {
 // completed their profile yet.
 export function OnboardingRoute() {
   const { isCheckingSession, isAuthenticated, isProfileComplete } = useAuth();
+  const { state } = useLocation();
 
   if (isCheckingSession) return <CheckingSession />;
 
   if (!isAuthenticated) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to="/auth" state={state} replace />;
   }
 
   if (isProfileComplete) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={state?.from?.pathname === "/compare" ? state.from : "/dashboard"} replace />;
   }
 
   return <Outlet />;

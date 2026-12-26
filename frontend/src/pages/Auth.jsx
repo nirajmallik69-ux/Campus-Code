@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Envelope as Mail, ShieldCheck, ArrowLeft } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -13,7 +13,7 @@ const RESEND_COOLDOWN = 60;
 export default function Auth() {
   const { sendOtp, verifyOtp } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
+  const comparing = useLocation().state?.from?.pathname === "/compare";
 
   const [step, setStep] = useState("email"); // "email" | "otp"
   const [email, setEmail] = useState("");
@@ -81,10 +81,8 @@ export default function Auth() {
 
     setVerifying(true);
     try {
-      const data = await verifyOtp(email, otp);
+      await verifyOtp(email, otp);
       toast.success("Signed in successfully");
-      const complete = Boolean(data?.user?.sicId);
-      navigate(complete ? "/dashboard" : "/onboarding", { replace: true });
     } catch (err) {
       setOtpError(friendlyErrorMessage(err, "That code didn't work."));
     } finally {
@@ -98,7 +96,9 @@ export default function Auth() {
         {step === "email" ? (
           <>
             <h1>Student Login</h1>
-            <p className="auth-subtitle">Sign in with your Silicon University email to view your rank.</p>
+            <p className="auth-subtitle">{comparing
+              ? "Sign in with your Silicon University email and complete your profile to compare students."
+              : "Sign in with your Silicon University email to view your rank."}</p>
 
             <form onSubmit={handleSendOtp}>
               <Input

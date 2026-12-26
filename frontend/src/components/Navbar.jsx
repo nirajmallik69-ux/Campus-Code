@@ -10,10 +10,10 @@ const publicLinks = [
   { to: "/about", label: "About" }
 ];
 
-export default function Navbar() {
+export default function Navbar({ onOpenMentor }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { isAuthenticated, isAdmin, user, logout, isCheckingSession } = useAuth();
+  const { isAuthenticated, isAdmin, isProfileComplete, user, logout, isCheckingSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isAuthPage = location.pathname === "/auth";
@@ -106,7 +106,7 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="mobile-menu">
+        <div className="mobile-menu" style={{ maxHeight: "calc(100dvh - var(--nav-height))", overflowY: "auto" }}>
           {publicLinks.map((link) => (
             <NavLink
               key={link.to}
@@ -127,6 +127,12 @@ export default function Navbar() {
               {link.label}
             </NavLink>
           ))}
+          {!isAuthPage && location.pathname !== "/onboarding" && (!isAuthenticated || isProfileComplete) && (
+            <button type="button" className="nav-link" style={{ textAlign: "left", background: "none", border: 0 }}
+              onClick={() => { closeMenu(); onOpenMentor(); }}>
+              Campus Bot
+            </button>
+          )}
           {isAuthenticated && (
             <NavLink to="/dashboard" className="nav-link" onClick={closeMenu}>
               Dashboard

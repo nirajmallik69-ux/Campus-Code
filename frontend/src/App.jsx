@@ -25,7 +25,7 @@ const About = lazy(() => import("./pages/About"));
 const Terms = lazy(() => import("./pages/Terms"));
 const AiMentor = lazy(() => import("./components/AiMentor"));
 
-function DeferredMentor() {
+function DeferredMentor({ isOpen, setIsOpen }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const start = () => setReady(true);
@@ -36,10 +36,11 @@ function DeferredMentor() {
     const timer = setTimeout(start, 500);
     return () => clearTimeout(timer);
   }, []);
-  return ready ? <Suspense fallback={null}><AiMentor /></Suspense> : null;
+  return ready || isOpen ? <Suspense fallback={null}><AiMentor isOpen={isOpen} setIsOpen={setIsOpen} /></Suspense> : null;
 }
 
 export default function App() {
+  const [mentorOpen, setMentorOpen] = useState(false);
   return (
     <InkThemeProvider>
       <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", position: "relative" }}>
@@ -47,7 +48,7 @@ export default function App() {
       <SplashScreen />
       <NavigationSplashOverlay />
       <ScrollToTop />
-      <Navbar />
+      <Navbar onOpenMentor={() => setMentorOpen(true)} />
 
       <main style={{ flex: 1, position: "relative", zIndex: 1 }}>
         <Suspense fallback={<CampusLoader message="Loading page…" />}>
@@ -59,7 +60,6 @@ export default function App() {
             <Route path="/about" element={<About />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/student/:sicId" element={<PublicStudent />} />
-            <Route path="/compare" element={<Compare />} />
 
             {
               // Guest-only
@@ -79,6 +79,7 @@ export default function App() {
               // Authenticated + onboarded students
             }
             <Route element={<ProtectedRoute />}>
+              <Route path="/compare" element={<Compare />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
             </Route>
@@ -97,7 +98,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <DeferredMentor />
+      <DeferredMentor isOpen={mentorOpen} setIsOpen={setMentorOpen} />
       <Footer />
     </div>
     </InkThemeProvider>

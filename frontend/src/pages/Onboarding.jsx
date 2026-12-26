@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Check, CaretRight as ChevronRight, CaretLeft as ChevronLeft, Warning as AlertTriangle, Info } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -17,7 +17,6 @@ const STEPS = ["Your Identity", "Your Coding Profile", "Finish"];
 export default function Onboarding() {
   const { user, completeProfile } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -206,7 +205,6 @@ export default function Onboarding() {
         termsAccepted: true
       });
       toast.success("Profile created successfully");
-      navigate("/dashboard", { replace: true });
     } catch (err) {
       setApiError(friendlyErrorMessage(err, "Unable to complete your profile right now."));
     } finally {
