@@ -189,13 +189,20 @@ export const leetcodeApi = {
 // LEADERBOARD
 // ------------------------------------------------------------
 
+// The hero, campus totals and unfiltered table can share the same in-flight page.
+const campusRequests = new Map();
+
 export const leaderboardApi = {
   campus: ({ page = 1, limit = 10, search = "", platform = "all", branch = "all" } = {}) => {
     const params = new URLSearchParams({ page, limit });
     if (search) params.set("search", search);
     if (platform && platform !== "all") params.set("platform", platform);
     if (branch && branch !== "all") params.set("branch", branch);
-    return request(`/leaderboard/campus?${params.toString()}`, { auth: false });
+    const path = `/leaderboard/campus?${params.toString()}`;
+    if (!campusRequests.has(path)) {
+      campusRequests.set(path, request(path, { auth: false }).finally(() => campusRequests.delete(path)));
+    }
+    return campusRequests.get(path);
   },
 
   year: (year, { page = 1, limit = 10, search = "", platform = "all", branch = "all" } = {}) => {

@@ -38,7 +38,7 @@ export function generatePagination(currentPage, totalPages) {
 // The heart of Campus Code. Fetches either the overall campus
 // leaderboard or a single year's leaderboard from the backend
 // with server-side pagination, search, podium, and smooth page transitions.
-export default function Leaderboard({ year = null, showPodium = true }) {
+export default function Leaderboard({ year = null, showPodium = true, attempt, onRetry }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const platform = searchParams.get("platform") || "all";
   const branch = searchParams.get("branch") || "all";
@@ -51,7 +51,6 @@ export default function Leaderboard({ year = null, showPodium = true }) {
   const [initialLoading, setInitialLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   const containerRef = useRef(null);
   const prevYearRef = useRef(year);
@@ -87,7 +86,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
       updateParams({ q: trimmed, page: 1 });
     }, 300);
     return () => clearTimeout(timer);
-  }, [searchInput, search]);
+  }, [searchInput, search, searchParams]);
 
   // Reset search and result when year tab actually changes so loader appears cleanly
   useEffect(() => {
@@ -137,7 +136,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
     return () => {
       cancelled = true;
     };
-  }, [year, page, search, platform, branch, reloadKey]);
+  }, [year, page, search, platform, branch, attempt]);
 
   const handlePageChange = (newPage) => {
     if (newPage < 1 || (result?.totalPages && newPage > result.totalPages) || newPage === page) {
@@ -196,7 +195,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
   }
 
   if (error) {
-    return <ErrorState description={error} onRetry={() => setReloadKey((k) => k + 1)} />;
+    return <ErrorState description={error} onRetry={onRetry} />;
   }
 
   return (
@@ -224,7 +223,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             key={p.key}
             type="button"
             onClick={() => {
-              updateParams({ platform: p.key, page: 1 });
+              updateParams({ platform: p.key, q: searchInput.trim(), page: 1 });
             }}
             className={`btn btn-sm ${platform === p.key ? "btn-primary" : "btn-secondary"}`}
             style={{
@@ -269,7 +268,7 @@ export default function Leaderboard({ year = null, showPodium = true }) {
             <select
               value={branch}
               onChange={(e) => {
-                updateParams({ branch: e.target.value, page: 1 });
+                updateParams({ branch: e.target.value, q: searchInput.trim(), page: 1 });
               }}
               className="branch-select"
               aria-label="Filter leaderboard by branch"

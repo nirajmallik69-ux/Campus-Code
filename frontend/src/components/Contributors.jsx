@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { GithubLogo, ArrowUpRight } from "@phosphor-icons/react";
 import Avatar from "./Avatar";
-import "./Contributors.css";
-
 import { request } from "../lib/api";
+import "./Contributors.css";
 
 const github = "https://github.com/nirajmallik69-ux/Campus-Code";
 
-async function getJSON(path) {
-  const response = await fetch("https://api.github.com" + path, {
-    signal: AbortSignal.timeout(8000),
+const names = new Map();
+
+function getProfileName(login) {
+  const hit = names.get(login);
+  if (hit && hit.expires > Date.now()) return hit.promise;
+  const promise = fetch("https://api.github.com/users/" + encodeURIComponent(login), {
+    signal: AbortSignal.timeout(8000)
+  }).then(response => {
+    if (!response.ok) throw new Error("Profile unavailable");
+    return response.json();
+  }).then(profile => profile.name?.trim() || "").catch(() => {
+    names.delete(login);
+    return "";
   });
-  if (!response.ok) throw new Error("GitHub unavailable");
-  return response.status === 204 ? [] : response.json();
+  names.set(login, { promise, expires: Date.now() + 30 * 60 * 1000 });
+  return promise;
 }
 
 function Contributor({ user }) {
@@ -23,15 +32,14 @@ function Contributor({ user }) {
   // The contributors endpoint only returns handles. Look up names as cards enter view.
   useEffect(() => {
     if (!window.IntersectionObserver) return;
+    let active = true;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      getJSON("/users/" + encodeURIComponent(user.login))
-        .then(profile => setName(profile.name?.trim() || ""))
-        .catch(() => {});
+      getProfileName(user.login).then(value => { if (active) setName(value); });
     });
     observer.observe(card.current);
-    return () => observer.disconnect();
+    return () => { active = false; observer.disconnect(); };
   }, [user.login]);
 
   return (

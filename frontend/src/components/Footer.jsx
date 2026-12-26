@@ -5,7 +5,7 @@ const FOOTER_COLUMNS = [
   {
     heading: "Campus Code",
     links: [
-      { to: "/", label: "Leaderboard" },
+      { to: "/#leaderboard", label: "Leaderboard" },
       { to: "/about", label: "About" },
       { to: "/terms", label: "Terms & Conditions" }
     ]
@@ -27,6 +27,15 @@ export default function Footer() {
   const handleLinkClick = (e, link) => {
     e.preventDefault();
     const { to, label } = link;
+
+    if (to === "/#leaderboard") {
+      if (location.pathname === "/") {
+        document.getElementById("leaderboard")?.scrollIntoView({ block: "start" });
+      } else {
+        navigate(to);
+      }
+      return;
+    }
 
     const isReducedMotion =
       typeof window !== "undefined" &&

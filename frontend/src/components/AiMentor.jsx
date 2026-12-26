@@ -333,9 +333,15 @@ function SnakeCanvas({ hasMessages }) {
       animId = requestAnimationFrame(render);
     };
 
-    animId = requestAnimationFrame(render);
+    const updateAnimation = () => {
+      cancelAnimationFrame(animId);
+      if (!document.hidden) animId = requestAnimationFrame(render);
+    };
+    document.addEventListener("visibilitychange", updateAnimation);
+    updateAnimation();
 
     return () => {
+      document.removeEventListener("visibilitychange", updateAnimation);
       window.removeEventListener("resize", handleResize);
       cancelAnimationFrame(animId);
     };
@@ -558,6 +564,19 @@ export default function AiMentor() {
     }
   }, [isAuthOrOnboarding, isOpen]);
 
+  const robot = useRef(null);
+  useEffect(() => {
+    const video = robot.current;
+    if (!video) return;
+    const updateVideo = () => {
+      if (document.hidden) video.pause();
+      else video.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", updateVideo);
+    updateVideo();
+    return () => document.removeEventListener("visibilitychange", updateVideo);
+  }, [isOpen, isAuthOrOnboarding]);
+
   if (isAuthOrOnboarding) {
     return null;
   }
@@ -696,7 +715,7 @@ export default function AiMentor() {
           >
             <video
               src="/robot.webm"
-              autoPlay
+              ref={robot}
               loop
               muted
               playsInline

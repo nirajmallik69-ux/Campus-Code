@@ -113,7 +113,7 @@ export function TerrainErosionCarve({
     let raf = 0;
     let last = 0;
     let elapsed = 0;
-    let visible = true;
+    let visible = !document.hidden;
 
     // Ambient floating sediment particles
     const P = reduced ? 0 : 36;
@@ -296,6 +296,11 @@ export function TerrainErosionCarve({
     };
 
     const loop = (now: number) => {
+      // Limit decorative redraws without slowing down the simulation.
+      if (last && now - last < 1000 / 30 - 1) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
       const dt = last === 0 ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
       last = now;
       elapsed += dt;
@@ -312,7 +317,7 @@ export function TerrainErosionCarve({
     };
 
     const wake = () => {
-      if (reduced) return;
+      if (reduced || !visible) return;
       if (!raf) {
         last = 0;
         raf = requestAnimationFrame(loop);

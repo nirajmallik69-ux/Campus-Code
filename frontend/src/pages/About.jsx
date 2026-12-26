@@ -134,7 +134,7 @@ export default function About() {
           <p>
             Campus Code is Silicon University's competitive coding leaderboard. It tracks registered students'
             progress across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks, combining them into live campus-wide and
-            year-wise rankings — by composite points, by platform, and head-to-head.
+            year-wise rankings — by total points or by platform.
           </p>
         </div>
 
@@ -144,14 +144,14 @@ export default function About() {
             <div>
               <strong>Points that reward genuine problem-solving</strong>
               <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-                Scored on a clean 1, 2, and 3 point model across all 5 platforms to reflect real algorithmic capability:
+                Your score is the sum of points from each linked account.
               </p>
               <ul className="text-secondary" style={{ fontSize: 13, marginTop: 8, paddingLeft: 18, lineHeight: 1.6 }}>
                 <li><strong>LeetCode:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
                 <li><strong>Codeforces:</strong> Rating &le; 1200 (1 pt), 1201–1699 (2 pts), &ge; 1700 (3 pts).</li>
                 <li><strong>GeeksforGeeks:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts). Basic &amp; School award 0 pts.</li>
-                <li><strong>CodeChef:</strong> Quantized integer scoring based on the student's public <strong>Profile Contest Rating</strong>: Profile Contest Rating &lt; 700 (or unrated practice) awards 1 pt for every 10 solved problems. Profile Contest Rating 700–1599 awards 1 pt for every 4 solved problems. Profile Contest Rating &ge; 1600 awards 1 pt for each question (2 pts for every 2 questions). All scores are strictly integer-quantized with zero decimals.</li>
-                <li><strong>HackerRank:</strong> Verified Easy (1 pt), Medium (2 pts), Hard (3 pts).</li>
+                <li><strong>CodeChef:</strong> Below rating 700 or unrated, earn 1 point per 10 solves. At 700–1599, earn 1 per 4 solves. At 1600 or above, earn 1 per solve. Only complete groups count.</li>
+                <li><strong>HackerRank:</strong> Easy (1 pt), Medium (2 pts), Hard (3 pts). When only a total is available, the estimated split is roughly 60% Easy, 30% Medium and 10% Hard.</li>
               </ul>
             </div>
           </div>
@@ -160,8 +160,7 @@ export default function About() {
             <div>
               <strong>Synced, not scraped live</strong>
               <p className="text-secondary" style={{ fontSize: 14, marginTop: 4 }}>
-                Stats refresh across all platforms at most once every 2 hours, keeping the leaderboard
-                accurate while respecting platform rate limits.
+                Every two hours, the server refreshes a batch of profiles, starting with the oldest stats. Some profiles may take longer to update.
               </p>
             </div>
           </div>

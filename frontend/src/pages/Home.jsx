@@ -7,27 +7,10 @@ import AnimatedNumber from "../components/AnimatedNumber";
 import { useAuth } from "../context/AuthContext";
 import { leaderboardApi } from "../lib/api";
 
-function HeroPreview() {
+function HeroPreview({ summary, retry }) {
   const navigate = useNavigate();
-  const [rows, setRows] = useState(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    leaderboardApi
-      .campus({ page: 1, limit: 3 })
-      .then((data) => {
-        if (!cancelled) setRows(data.leaderboard || []);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const failed = summary === null;
+  const rows = summary?.leaderboard?.slice(0, 3) ?? null;
 
   return (
     <div className="card card-glass hero-preview-card">
@@ -36,7 +19,7 @@ function HeroPreview() {
       </span>
 
       <div className="preview-label">
-        <span>This term's leaders</span>
+        <span>Campus leaders</span>
         <span>Top 3</span>
       </div>
 
@@ -50,7 +33,7 @@ function HeroPreview() {
 
       {failed && (
         <div className="preview-empty" style={{ minHeight: 198, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          Couldn't load rankings — try again shortly.
+          <button type="button" className="btn btn-secondary btn-sm" onClick={retry}>Retry rankings</button>
         </div>
       )}
 
@@ -76,31 +59,18 @@ function HeroPreview() {
   );
 }
 
-function LiveNumbers() {
-  const [totalStudents, setTotalStudents] = useState(null);
-  const [topScore, setTopScore] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    leaderboardApi
-      .campus({ page: 1, limit: 1 })
-      .then((data) => {
-        if (cancelled) return;
-        setTotalStudents(data.totalStudents ?? 0);
-        setTopScore(data.leaderboard?.[0]?.totalPoints ?? data.leaderboard?.[0]?.points ?? data.leaderboard?.[0]?.leetcodePoints ?? 0);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setTotalStudents(0);
-          setTopScore(0);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+function LiveNumbers({ summary, retry }) {
+  if (summary === null) {
+    return (
+      <div className="numbers-strip" role="status">
+        <span style={{ color: "white" }}>Campus numbers are unavailable.</span>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={retry}>Retry</button>
+      </div>
+    );
+  }
+  const top = summary?.leaderboard?.[0];
+  const totalStudents = summary?.totalStudents ?? null;
+  const topScore = summary ? top?.totalPoints ?? top?.points ?? top?.leetcodePoints ?? 0 : null;
 
   return (
     <div className="numbers-strip numbers-strip-2">
@@ -122,7 +92,7 @@ function LiveNumbers() {
             <AnimatedNumber value={topScore} />
           )}
         </div>
-        <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Top Score This Term</div>
+        <div className="numbers-strip-label" style={{ color: "rgba(255,255,255,0.85)" }}>Top Score</div>
       </div>
     </div>
   );
@@ -133,7 +103,7 @@ const FEATURES = [
     icon: LayoutList,
     index: "01",
     title: "Points that reward difficulty",
-    body: "Easy problems are worth 1 point, Medium 2, and Hard 3 — so grinding harder problems actually moves your rank, not just padding a solved count.",
+    body: "Most platforms award 1 point for Easy, 2 for Medium and 3 for Hard. CodeChef uses your contest rating and solve count. See About for the full rules.",
     visual: (
       <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 260 }}>
         {[
@@ -184,6 +154,21 @@ const FEATURES = [
 export default function Home() {
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [summary, setSummary] = useState();
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setSummary(previous => previous === null ? undefined : previous);
+    setAttempt(value => value + 1);
+  };
+
+  useEffect(() => {
+    let active = true;
+    leaderboardApi.campus()
+      .then(data => { if (active) setSummary(data); })
+      .catch(() => { if (active) setSummary(null); });
+    return () => { active = false; };
+  }, [attempt]);
+
   const yearParam = searchParams.get("year");
   const year = yearParam && ["1", "2", "3", "4", "5"].includes(yearParam) ? Number(yearParam) : null;
 
@@ -235,7 +220,7 @@ export default function Home() {
           </div>
 
           <Reveal delay={150}>
-            <HeroPreview />
+            <HeroPreview summary={summary} retry={retry} />
           </Reveal>
         </div>
       </section>
@@ -254,7 +239,7 @@ export default function Home() {
           <p style={{ marginBottom: 32 }}>
             A live snapshot of where the whole campus stands right now.
           </p>
-          <LiveNumbers />
+          <LiveNumbers summary={summary} retry={retry} />
         </div>
       </div>
 
@@ -333,7 +318,7 @@ export default function Home() {
           </div>
         </Reveal>
 
-        <Leaderboard year={year} />
+        <Leaderboard year={year} attempt={attempt} onRetry={retry} />
       </section>
     </>
   );

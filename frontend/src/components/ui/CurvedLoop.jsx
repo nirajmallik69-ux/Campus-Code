@@ -207,6 +207,7 @@ const CurvedLoop = ({
   useEffect(() => {
     if (!ready) return;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduceMotion) return;
     let frame = 0;
     let last = 0;
     let visible = true;
@@ -223,7 +224,7 @@ const CurvedLoop = ({
       if (!dragRef.current.active) {
         const { speed: base, pauseOnHover: pause, scrollBoost: boost } = settingsRef.current;
         const sign = directionRef.current === 'right' ? 1 : -1;
-        const halted = reduceMotion || (pause && hoverRef.current);
+        const halted = pause && hoverRef.current;
         const target = halted ? 0 : sign * base * 60;
         const extra = halted ? 0 : sign * scroll.level * boost * 0.3;
         velocityRef.current += (target - velocityRef.current) * (1 - Math.exp(-dt * 3));
@@ -236,21 +237,25 @@ const CurvedLoop = ({
       frame = requestAnimationFrame(tick);
     };
 
-    const observer =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(([entry]) => {
-            visible = entry.isIntersecting;
-            if (visible && !frame) {
-              last = 0;
-              scrollRef.current.level = 0;
-              frame = requestAnimationFrame(tick);
-            }
-          })
-        : null;
+    const updateLoop = () => {
+      cancelAnimationFrame(frame);
+      last = 0;
+      scrollRef.current.level = 0;
+      scrollRef.current.distance = 0;
+      if (visible && !document.hidden) frame = requestAnimationFrame(tick);
+    };
+    const observer = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+          updateLoop();
+        })
+      : null;
     if (observer && jacketRef.current) observer.observe(jacketRef.current);
-    frame = requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', updateLoop);
+    updateLoop();
 
     return () => {
+      document.removeEventListener('visibilitychange', updateLoop);
       cancelAnimationFrame(frame);
       observer?.disconnect();
     };
