@@ -7,10 +7,8 @@ const inflightQueries = new Map();
 // Incremented on cache invalidation to prevent in-flight queries from writing stale data
 let cacheGeneration = 0;
 
-/**
- * Safely fetch a cached JSON value from Redis.
- * Returns null if Redis is not configured, down, or on key miss.
- */
+// Safely fetch a cached JSON value from Redis.
+// Returns null if Redis is not configured, down, or on key miss.
 const getCache = async (key) => {
     try {
         const client = getRedisClient();
@@ -26,9 +24,7 @@ const getCache = async (key) => {
     }
 };
 
-/**
- * Safely set a cached JSON value with a TTL in seconds (default 60s).
- */
+// Safely set a cached JSON value with a TTL in seconds (default 60s).
 const setCache = async (key, value, ttlSeconds = 60) => {
     try {
         const client = getRedisClient();
@@ -40,9 +36,7 @@ const setCache = async (key, value, ttlSeconds = 60) => {
     }
 };
 
-/**
- * Delete a specific key.
- */
+// Delete a specific key.
 const deleteCache = async (key) => {
     try {
         const client = getRedisClient();
@@ -54,14 +48,12 @@ const deleteCache = async (key) => {
     }
 };
 
-/**
- * Fetch or compute with request coalescing (Singleflight).
- * 1. Checks Redis cache. If hit -> returns immediately.
- * 2. If an identical query is ALREADY running right now, attaches to that exact promise.
- * 3. Otherwise, executes fetchFn(), saves to Redis with TTL, and answers all waiting requests.
- *
- * Guarantees MongoDB never sees more than 1 simultaneous query per leaderboard key.
- */
+// Fetch or compute with request coalescing (Singleflight).
+// 1. Checks Redis cache. If hit -> returns immediately.
+// 2. If an identical query is ALREADY running right now, attaches to that exact promise.
+// 3. Otherwise, executes fetchFn(), saves to Redis with TTL, and answers all waiting requests.
+//
+// Guarantees MongoDB never sees more than 1 simultaneous query per leaderboard key.
 const fetchWithCoalescing = async (cacheKey, fetchFn, ttlSeconds = 60) => {
     // 1. Try cache first
     const cached = await getCache(cacheKey);
@@ -96,10 +88,8 @@ const fetchWithCoalescing = async (cacheKey, fetchFn, ttlSeconds = 60) => {
     return await promise;
 };
 
-/**
- * Invalidate all leaderboard cache entries across campus and year views.
- * Called immediately whenever user ranks or stats are updated.
- */
+// Invalidate all leaderboard cache entries across campus and year views.
+// Called immediately whenever user ranks or stats are updated.
 const clearLeaderboardCache = async () => {
     cacheGeneration++;
     inflightQueries.clear();

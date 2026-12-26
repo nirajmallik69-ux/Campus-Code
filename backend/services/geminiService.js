@@ -106,10 +106,8 @@ const JAILBREAK_REGEX = /\b(ignore\s+(all\s+|any\s+|previous\s+|prior\s+)*(instr
 
 const OFF_TOPIC_REGEX = /\b(write\s+(an?|a)\s+(essay|love letter|romantic poem|song)\s+(on|about)|who\s+is\s+the\s+(prime minister|president|king|queen|governor)|cricket score|who\s+won\s+(the\s+)?.*(match|ipl|world cup|election|game)|dating advice|celebrity gossip|tell me a joke about|movie review)\b/i;
 
-/**
- * Fast pre-filter to block blatant off-topic spam and prompt injections locally
- * without wasting Gemini API quota or student credits.
- */
+// Fast pre-filter to block blatant off-topic spam and prompt injections locally
+// without wasting Gemini API quota or student credits.
 function checkGuardrails(message) {
     if (!message || typeof message !== "string") {
         return { allowed: false, reply: "Please enter a valid coding question." };
@@ -402,15 +400,13 @@ STRICT SCOPE & GUARDRAILS (ZERO TOLERANCE)
      * Provide concise explanation of the approach and time/space complexity alongside the complete code.
 `.trim();
 
-/**
- * Sends a chat message to Gemini with pooling, fallback models, and caching.
- *
- * @param {Object} options
- * @param {string} options.message - The student's message
- * @param {Array} [options.history] - Optional conversation history [{ role: 'user'|'model', text: '...' }]
- * @param {Object} [options.student] - Optional student metadata (name, year, branch)
- * @returns {Promise<{ reply: string, cached: boolean }>}
- */
+// Sends a chat message to Gemini with pooling, fallback models, and caching.
+//
+// @param {Object} options
+// @param {string} options.message - The student's message
+// @param {Array} [options.history] - Optional conversation history [{ role: 'user'|'model', text: '...' }]
+// @param {Object} [options.student] - Optional student metadata (name, year, branch)
+// @returns {Promise<{ reply: string, cached: boolean }>}
 async function askGeminiMentor({ message, history = [], student = {}, platformStats = {} }) {
     if (!message || typeof message !== "string") {
         throw new Error("Message is required.");

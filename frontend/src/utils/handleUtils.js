@@ -116,13 +116,11 @@ export const RESERVED_URL_SEGMENTS = new Set([
   "geeksforgeeks"
 ]);
 
-/**
- * Robust platform handle cleaner:
- * 1. Checks if input is a dummy placeholder ("none", "n/a", "null", "dash", etc.) -> returns undefined.
- * 2. If user pasted a full URL (e.g. https://leetcode.com/u/aarav_hero/ or hackerrank.com/profile/tourist),
- *    extracts the actual handle username and ignores non-profile sections.
- * 3. Strips spaces, '@', quotes, and trailing slashes.
- */
+// Robust platform handle cleaner:
+// 1. Checks if input is a dummy placeholder ("none", "n/a", "null", "dash", etc.) -> returns undefined.
+// 2. If user pasted a full URL (e.g. https://leetcode.com/u/aarav_hero/ or hackerrank.com/profile/tourist),
+//    extracts the actual handle username and ignores non-profile sections.
+// 3. Strips spaces, '@', quotes, and trailing slashes.
 export const extractCleanHandle = (val) => {
   if (!val || typeof val !== "string") return undefined;
   let str = val.trim();

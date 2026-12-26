@@ -309,7 +309,9 @@ function AuditLogPanel() {
                   </span>
                 </div>
 
-                {/* Contact and academic details card for deletion events */}
+                {
+                  // Contact and academic details card for deletion events
+                }
                 {isDeletion && (
                   <div
                     style={{
@@ -421,7 +423,9 @@ function AuditLogPanel() {
                   </div>
                 )}
 
-                {/* Sync Failure details card */}
+                {
+                  // Sync Failure details card
+                }
                 {isSyncFailure && (
                   <div
                     style={{

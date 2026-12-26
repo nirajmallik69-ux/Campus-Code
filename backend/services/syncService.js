@@ -18,10 +18,8 @@ const CACHE_DURATION = (Number(process.env.SYNC_CACHE_MINUTES) || 120) * 60 * 10
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Records or updates a sync failure in AuditLog so admins can immediately spot and fix
- * broken handles. Deduplicates multiple failures for the same student + platform.
- */
+// Records or updates a sync failure in AuditLog so admins can immediately spot and fix
+// broken handles. Deduplicates multiple failures for the same student + platform.
 const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context = {}) => {
     try {
         const userId = statsDoc?.userId || context.userId || context.user?._id;
@@ -109,9 +107,7 @@ const recordSyncFailure = async (statsDoc, platform, username, errorMsg, context
     }
 };
 
-/**
- * Removes any active sync_failed log entry for this student + platform once a successful sync completes.
- */
+// Removes any active sync_failed log entry for this student + platform once a successful sync completes.
 const clearResolvedSyncFailure = async (userId, platform) => {
     try {
         if (!userId) return;
@@ -125,9 +121,7 @@ const clearResolvedSyncFailure = async (userId, platform) => {
     }
 };
 
-/*
-    Sync one student's LeetCode stats.
-*/
+// Sync one student's LeetCode stats.
 const syncStudentStats = async (statsDoc, context = {}) => {
     const force = Boolean(context.force);
     try {
@@ -224,9 +218,7 @@ const syncStudentStats = async (statsDoc, context = {}) => {
     }
 };
 
-/*
-    Sync one student's Codeforces stats.
-*/
+// Sync one student's Codeforces stats.
 const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
     const force = Boolean(context.force);
     try {
@@ -341,9 +333,7 @@ const syncStudentCodeforcesStats = async (statsDoc, context = {}) => {
     }
 };
 
-/*
-    Sync one student's HackerRank stats.
-*/
+// Sync one student's HackerRank stats.
 const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
     const force = Boolean(context.force);
     try {
@@ -455,9 +445,7 @@ const syncStudentHackerRankStats = async (statsDoc, context = {}) => {
     }
 };
 
-/*
-    Sync one student's CodeChef stats.
-*/
+// Sync one student's CodeChef stats.
 const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
     const force = Boolean(context.force);
     try {
@@ -553,9 +541,7 @@ const syncStudentCodeChefStats = async (statsDoc, context = {}) => {
     }
 };
 
-/*
-    Sync one student's GeeksforGeeks stats.
-*/
+// Sync one student's GeeksforGeeks stats.
 const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
     const force = Boolean(context.force);
     try {
@@ -649,10 +635,8 @@ const syncStudentGeeksforGeeksStats = async (statsDoc, context = {}) => {
     }
 };
 
-/*
-    Sync all connected platforms for a student with complete isolation.
-    Failure of any single platform will NOT stop or affect other platforms.
-*/
+// Sync all connected platforms for a student with complete isolation.
+// Failure of any single platform will NOT stop or affect other platforms.
 const syncStudentAllPlatforms = async (userId, options = {}) => {
     const user = await User.findById(userId);
     if (!user) return [];
@@ -808,11 +792,9 @@ const summarize = (results) => ({
     failed: results.filter((r) => r.status === "failed").length
 });
 
-/*
-    Ensures every student with a platform handle has an initialized
-    stats document in MongoDB across all 5 platforms. Uses efficient
-    bulkWrite so it takes only a few milliseconds.
-*/
+// Ensures every student with a platform handle has an initialized
+// stats document in MongoDB across all 5 platforms. Uses efficient
+// bulkWrite so it takes only a few milliseconds.
 const ensureStatsDocsExist = async () => {
     try {
         const users = await User.find(
@@ -888,10 +870,8 @@ const ensureStatsDocsExist = async () => {
     }
 };
 
-/*
-    Sync every student across all platforms.
-    All student account records and platforms are isolated.
-*/
+// Sync every student across all platforms.
+// All student account records and platforms are isolated.
 const syncAllStudents = async ({ force = false, ...context } = {}) => {
     await ensureStatsDocsExist();
 
@@ -959,9 +939,7 @@ const syncAllStudents = async ({ force = false, ...context } = {}) => {
     };
 };
 
-/*
-    Syncs a bounded chunk of stale students across all platforms.
-*/
+// Syncs a bounded chunk of stale students across all platforms.
 const syncStaleStudentsChunk = async (context = { actorType: "system", actorName: "Auto Sync", syncType: "auto" }) => {
     // 1. Ensure any newly registered or modified student has platform stats docs initialized
     await ensureStatsDocsExist();

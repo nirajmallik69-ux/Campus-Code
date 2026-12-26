@@ -1266,7 +1266,7 @@ const HeroSection = () => {
 
 const FILL = { width: '100%' } as const;
 
-/* Scoped styles using Campus Code's own palette (var(--bg), var(--accent), var(--text-primary), etc.) */
+// Scoped styles using Campus Code's own palette (var(--bg), var(--accent), var(--text-primary), etc.)
 const BLOCK_CSS = `
 [data-slot='elias'],
 .ea-hero {

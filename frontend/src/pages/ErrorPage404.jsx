@@ -1,34 +1,32 @@
 import { useEffect, useMemo } from "react";
 
-/**
- * ErrorPage404 — glitch-text 404 with a crying bear that cheers up on hover.
- *
- * Converted from a CodePen-style snippet (window.React/ReactDOM/styled
- * globals + a separate CSS panel using pseudo-Sass "%s" interpolation) into
- * a normal, importable React component with no external CSS file and no
- * styled-components dependency:
- *   - The "'hsl(...)' % var(...)" string-interpolation hacks are rewritten
- *     as plain CSS: modern hsl()/hsla() accept calc() and var() directly.
- *   - styled.span`` with an empty template was just a plain <span>; those
- *     are now regular elements styled by class name in the embedded <style>.
- *   - ReactDOM.render(...) is removed — this is a component you mount
- *     wherever you handle a 404 (e.g. a React Router "*" route), not a
- *     script that renders itself.
- *   - The devicemotion listener is now added/removed with
- *     addEventListener/removeEventListener instead of overwriting
- *     window.ondevicemotion, so it cleans up on unmount.
- *
- * Visual behavior is otherwise unchanged: moving the mouse (or tilting on
- * mobile) parallaxes the bear logo and individual glitching characters in
- * "404" / "Not found", each by its own factor. Hovering "Return to
- * happiness" stops the bear's tears and opens its eyes.
- *
- * IMPORTANT: the exact strings "404" and "Not found" are load-bearing —
- * the parallax CSS targets specific nth-of-type positions of the rendered
- * characters. If you change that copy, update the corresponding
- * `.code-text span:nth-of-type(n)` / `.code-message-text span:nth-of-type(n)`
- * rules below to match the new character positions.
- */
+// ErrorPage404 — glitch-text 404 with a crying bear that cheers up on hover.
+//
+// Converted from a CodePen-style snippet (window.React/ReactDOM/styled
+// globals + a separate CSS panel using pseudo-Sass "%s" interpolation) into
+// a normal, importable React component with no external CSS file and no
+// styled-components dependency:
+//   - The "'hsl(...)' % var(...)" string-interpolation hacks are rewritten
+//     as plain CSS: modern hsl()/hsla() accept calc() and var() directly.
+//   - styled.span`` with an empty template was just a plain <span>; those
+//     are now regular elements styled by class name in the embedded <style>.
+//   - ReactDOM.render(...) is removed — this is a component you mount
+//     wherever you handle a 404 (e.g. a React Router "*" route), not a
+//     script that renders itself.
+//   - The devicemotion listener is now added/removed with
+//     addEventListener/removeEventListener instead of overwriting
+//     window.ondevicemotion, so it cleans up on unmount.
+//
+// Visual behavior is otherwise unchanged: moving the mouse (or tilting on
+// mobile) parallaxes the bear logo and individual glitching characters in
+// "404" / "Not found", each by its own factor. Hovering "Return to
+// happiness" stops the bear's tears and opens its eyes.
+//
+// IMPORTANT: the exact strings "404" and "Not found" are load-bearing —
+// the parallax CSS targets specific nth-of-type positions of the rendered
+// characters. If you change that copy, update the corresponding
+// `.code-text span:nth-of-type(n)` / `.code-message-text span:nth-of-type(n)`
+// rules below to match the new character positions.
 
 const GLITCH_CHARS = "`¡™£¢∞§¶•ªº–≠åß∂ƒ©˙∆˚¬…æ≈ç√∫˜µ≤≥÷/?░▒▓<>/".split("");
 

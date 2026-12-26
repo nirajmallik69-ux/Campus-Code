@@ -74,7 +74,9 @@ function PodiumCard({ student, rank }) {
           </div>
         )}
 
-        {/* Only visible in the mobile stacked layout (see CSS) */}
+        {
+          // Only visible in the mobile stacked layout (see CSS)
+        }
         <div className="podium-rank-badge">
           {rank === 1 ? (
             <Crown size={15} color={RANK_ACCENT[1]} fill={RANK_ACCENT[1]} />

@@ -92,15 +92,13 @@ export function isValidSiliconEmail(email) {
   return /^[^\s@]+@silicon\.ac\.in$/i.test(email.trim());
 }
 
-/**
- * Validates and normalizes an Indian WhatsApp mobile number.
- * Rejects absurd/dummy patterns such as:
- * - Non-Indian prefixes (not starting with 6, 7, 8, or 9)
- * - Identical repeating digits (e.g. 0000000000, 9999999999)
- * - Obvious sequential digits (1234567890, 9876543210)
- * - 5+ consecutive identical digits (e.g. 9000000000, 9800000001)
- * - Numbers with fewer than 4 distinct digits (e.g. 9898989898)
- */
+// Validates and normalizes an Indian WhatsApp mobile number.
+// Rejects absurd/dummy patterns such as:
+// - Non-Indian prefixes (not starting with 6, 7, 8, or 9)
+// - Identical repeating digits (e.g. 0000000000, 9999999999)
+// - Obvious sequential digits (1234567890, 9876543210)
+// - 5+ consecutive identical digits (e.g. 9000000000, 9800000001)
+// - Numbers with fewer than 4 distinct digits (e.g. 9898989898)
 export function validateIndianMobile(raw) {
   if (!raw || typeof raw !== "string") {
     return { valid: false, message: "WhatsApp number is required." };

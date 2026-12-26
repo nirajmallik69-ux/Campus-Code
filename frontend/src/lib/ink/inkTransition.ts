@@ -12,10 +12,8 @@ const CSS_FADE_S = 1.0;
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/**
- * Generates a unique, procedurally disfigured ink-blot SVG mask on every toggle
- * so the frontier shape, tendrils, and droplets are completely random each time.
- */
+// Generates a unique, procedurally disfigured ink-blot SVG mask on every toggle
+// so the frontier shape, tendrils, and droplets are completely random each time.
 function generateRandomInkMask(): string {
   const cx = 500;
   const cy = 500;

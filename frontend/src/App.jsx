@@ -33,29 +33,39 @@ export default function App() {
 
       <main style={{ flex: 1, position: "relative", zIndex: 1 }}>
         <Routes>
-          {/* Public */}
+          {
+            // Public
+          }
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/student/:sicId" element={<PublicStudent />} />
 
-          {/* Guest-only */}
+          {
+            // Guest-only
+          }
           <Route element={<GuestOnlyRoute />}>
             <Route path="/auth" element={<Auth />} />
           </Route>
 
-          {/* Authenticated, profile not yet complete */}
+          {
+            // Authenticated, profile not yet complete
+          }
           <Route element={<OnboardingRoute />}>
             <Route path="/onboarding" element={<Onboarding />} />
           </Route>
 
-          {/* Authenticated + onboarded students */}
+          {
+            // Authenticated + onboarded students
+          }
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
           </Route>
 
-          {/* Admins only */}
+          {
+            // Admins only
+          }
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/students/:id" element={<AdminStudentDetail />} />

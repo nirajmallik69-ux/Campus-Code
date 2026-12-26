@@ -4,15 +4,13 @@ const { clearLeaderboardCache } = require("./cacheService");
 let isRankingRecalculating = false;
 let pendingRecalculation = false;
 
-/*
-    Recalculates and precomputes `campusRank`, `yearRank`, and `totalPoints`
-    for all active students in a single fast, batched pass.
-    Guarantees:
-      1. Contiguous ranks 1..N with zero clashes and zero gaps.
-      2. Exact same tie-break rules: totalPoints DESC, totalHard DESC, totalMed DESC, name ASC (case-insensitive), sicId ASC (case-insensitive).
-      3. Safe against concurrent hits (coalesces parallel requests with a lock/debounce flag).
-      4. Single bulkWrite update to MongoDB (~20-30ms).
-*/
+// Recalculates and precomputes `campusRank`, `yearRank`, and `totalPoints`
+// for all active students in a single fast, batched pass.
+// Guarantees:
+//   1. Contiguous ranks 1..N with zero clashes and zero gaps.
+//   2. Exact same tie-break rules: totalPoints DESC, totalHard DESC, totalMed DESC, name ASC (case-insensitive), sicId ASC (case-insensitive).
+//   3. Safe against concurrent hits (coalesces parallel requests with a lock/debounce flag).
+//   4. Single bulkWrite update to MongoDB (~20-30ms).
 const refreshAllCampusRanks = async () => {
     if (isRankingRecalculating) {
         pendingRecalculation = true;
@@ -203,10 +201,8 @@ const refreshAllCampusRanks = async () => {
     }
 };
 
-/*
-    Fast O(1) rank lookups. Reads precomputed rank directly from user object,
-    falling back to User.findById or triggering a background refresh if missing.
-*/
+// Fast O(1) rank lookups. Reads precomputed rank directly from user object,
+// falling back to User.findById or triggering a background refresh if missing.
 const getCampusRank = async (stats, user) => {
     const target = user || stats;
     if (!target) return 1;

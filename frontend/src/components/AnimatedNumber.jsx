@@ -2,10 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 const easeOutExpo = (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
 
-/**
- * Animates counting up from 0 to `value` over `duration` ms the first time
- * it enters the viewport, then stays still across subsequent scrolls.
- */
+// Animates counting up from 0 to `value` over `duration` ms the first time
+// it enters the viewport, then stays still across subsequent scrolls.
 export default function AnimatedNumber({ value, duration = 1200, formatter }) {
   const ref = useRef(null);
   const [display, setDisplay] = useState(0);

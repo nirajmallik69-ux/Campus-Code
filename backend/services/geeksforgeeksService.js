@@ -8,9 +8,7 @@ const GFG_HEADERS = {
     "Referer": "https://www.geeksforgeeks.org/"
 };
 
-/**
- * Validates whether a GeeksforGeeks username exists.
- */
+// Validates whether a GeeksforGeeks username exists.
 const validateGeeksforGeeksUser = async (username) => {
     if (!username || typeof username !== "string") return false;
     const cleanUsername = username.replace(/[@\s]/g, "").trim();
@@ -46,14 +44,12 @@ const validateGeeksforGeeksUser = async (username) => {
     }
 };
 
-/**
- * Fetches user profile data and solved problem statistics from GeeksforGeeks.
- * Scoring tier:
- *   - Easy: 1 pt
- *   - Medium: 2 pts
- *   - Hard: 3 pts
- *   (School / Basic questions are completely excluded)
- */
+// Fetches user profile data and solved problem statistics from GeeksforGeeks.
+// Scoring tier:
+//   - Easy: 1 pt
+//   - Medium: 2 pts
+//   - Hard: 3 pts
+//   (School / Basic questions are completely excluded)
 const getGeeksforGeeksUserData = async (username) => {
     const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
     if (!cleanUsername) {

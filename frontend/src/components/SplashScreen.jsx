@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 
 const STORAGE_KEY = "campus_code_splash_shown";
 
-/**
- * Checks whether the splash animation should run:
- * - Only once per browser session (using sessionStorage)
- * - Skips entirely if user prefers reduced motion
- * - Supports "?splash=1" or "?splash=true" query param to easily re-trigger for testing
- */
+// Checks whether the splash animation should run:
+// - Only once per browser session (using sessionStorage)
+// - Skips entirely if user prefers reduced motion
+// - Supports "?splash=1" or "?splash=true" query param to easily re-trigger for testing
 function shouldShowSplash() {
   try {
     if (typeof window === "undefined") return false;

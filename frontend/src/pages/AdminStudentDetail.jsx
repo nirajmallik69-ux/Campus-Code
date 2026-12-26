@@ -618,7 +618,9 @@ export default function AdminStudentDetail() {
         )}
       </div>
 
-      {/* OVERALL CAMPUS PERFORMANCE */}
+      {
+        // OVERALL CAMPUS PERFORMANCE
+      }
       <div style={{ marginTop: 24 }}>
         <h3 style={{ fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" }}>
           Overall Campus Performance
@@ -644,9 +646,13 @@ export default function AdminStudentDetail() {
         </div>
       </div>
 
-      {/* PLATFORM BREAKDOWN CARDS */}
+      {
+        // PLATFORM BREAKDOWN CARDS
+      }
       <div style={{ marginTop: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-        {/* 1. LEETCODE CARD */}
+        {
+          // 1. LEETCODE CARD
+        }
         <div className="card card-padded" style={{ borderLeft: "4px solid #FFA116" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -731,7 +737,9 @@ export default function AdminStudentDetail() {
           )}
         </div>
 
-        {/* 2. CODEFORCES CARD */}
+        {
+          // 2. CODEFORCES CARD
+        }
         <div className="card card-padded" style={{ borderLeft: "4px solid #318CE7" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -828,7 +836,9 @@ export default function AdminStudentDetail() {
           )}
         </div>
 
-        {/* 3. HACKERRANK CARD */}
+        {
+          // 3. HACKERRANK CARD
+        }
         <div className="card card-padded" style={{ borderLeft: "4px solid #2EC866" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -925,7 +935,9 @@ export default function AdminStudentDetail() {
           )}
         </div>
 
-        {/* 4. CODECHEF CARD */}
+        {
+          // 4. CODECHEF CARD
+        }
         <div className="card card-padded" style={{ borderLeft: "4px solid #5B4638" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -1006,7 +1018,9 @@ export default function AdminStudentDetail() {
           )}
         </div>
 
-        {/* 5. GEEKSFORGEEKS CARD */}
+        {
+          // 5. GEEKSFORGEEKS CARD
+        }
         <div className="card card-padded" style={{ borderLeft: "4px solid #2F8D46" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

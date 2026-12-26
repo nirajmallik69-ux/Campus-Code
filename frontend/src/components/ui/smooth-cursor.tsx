@@ -142,7 +142,9 @@ export function SmoothCursor() {
 
   return (
     <div ref={rootRef} className="smooth-cursor" aria-hidden="true">
-      {/* Dynamic Directional Arrow */}
+      {
+        // Dynamic Directional Arrow
+      }
       <span ref={arrowRef} className="smooth-cursor-arrow">
         <svg width="25" height="27" viewBox="0 0 50 54" fill="none">
           <path
@@ -156,7 +158,9 @@ export function SmoothCursor() {
         </svg>
       </span>
 
-      {/* Interactive Hand State */}
+      {
+        // Interactive Hand State
+      }
       <span className="smooth-cursor-hand">
         <svg width="26" height="30" viewBox="0 0 48 56">
           <defs>

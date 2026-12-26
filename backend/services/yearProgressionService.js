@@ -9,19 +9,17 @@ const getISTDate = (date = new Date()) => {
     return new Date(date.getTime() + istOffsetMs);
 };
 
-/**
- * Parses a Silicon University SIC ID to extract admission batch year,
- * program type, entry year, and maximum years for degree completion.
- *
- * SIC Structure:
- * - 2-digit prefix: Admission year (e.g., "25" -> 2025)
- * - Middle letters: Program / Branch / Stream code
- *    * "MIM": Integrated MCA (5-year course, entry Year 1, completes after Year 5)
- *    * "MMA": MCA (2-year Master's, entry Year 1, completes after Year 2)
- *    * Ends with "L": B.Tech Lateral Entry (3 years at college, enters Year 2, completes after Year 4)
- *    * Regular: B.Tech (4-year course, entry Year 1, completes after Year 4)
- * - Trailing digits: Student roll number
- */
+// Parses a Silicon University SIC ID to extract admission batch year,
+// program type, entry year, and maximum years for degree completion.
+//
+// SIC Structure:
+// - 2-digit prefix: Admission year (e.g., "25" -> 2025)
+// - Middle letters: Program / Branch / Stream code
+//    * "MIM": Integrated MCA (5-year course, entry Year 1, completes after Year 5)
+//    * "MMA": MCA (2-year Master's, entry Year 1, completes after Year 2)
+//    * Ends with "L": B.Tech Lateral Entry (3 years at college, enters Year 2, completes after Year 4)
+//    * Regular: B.Tech (4-year course, entry Year 1, completes after Year 4)
+// - Trailing digits: Student roll number
 const parseSicDetails = (sicId, branch) => {
     if (!sicId || typeof sicId !== "string") return null;
 
@@ -66,10 +64,8 @@ const parseSicDetails = (sicId, branch) => {
     };
 };
 
-/**
- * Calculates current academic standing (Year 1..5) or graduation status
- * dynamically based on SIC ID and reference date (IST).
- */
+// Calculates current academic standing (Year 1..5) or graduation status
+// dynamically based on SIC ID and reference date (IST).
 const calculateAcademicYearFromSic = (sicId, branch, referenceDate = new Date()) => {
     const details = parseSicDetails(sicId, branch);
     if (!details) return null;
@@ -106,10 +102,8 @@ const calculateAcademicYearFromSic = (sicId, branch, referenceDate = new Date())
     };
 };
 
-/*
-    Checks if today is on or after August 10th of the current academic year,
-    and has not already run for this academic year.
-*/
+// Checks if today is on or after August 10th of the current academic year,
+// and has not already run for this academic year.
 const isAugustProgressionDue = async () => {
     const istNow = getISTDate();
     const currentYear = istNow.getUTCFullYear();
@@ -129,18 +123,16 @@ const isAugustProgressionDue = async () => {
     return true;
 };
 
-/*
-    Runs academic year student progression:
-    - Automatically triggered on August 10 every year (start of the odd semester).
-    - Can also be explicitly triggered by an admin ({ force: true }).
-    - Determines progression via student SIC ID:
-      * Regular B.Tech: Years 1 -> 4, removed after Year 4.
-      * Lateral Entry B.Tech: Enters Year 2 -> 4, removed after Year 4.
-      * MCA: Years 1 -> 2, removed after Year 2.
-      * IMCA: Years 1 -> 5, removed after Year 5.
-    - Any student exceeding their program's maxYear is graduated (permanently deleted).
-    - Other students advance to their calculated year.
-*/
+//     Runs academic year student progression:
+//     - Automatically triggered on August 10 every year (start of the odd semester).
+//     - Can also be explicitly triggered by an admin ({ force: true }).
+//     - Determines progression via student SIC ID:
+// Regular B.Tech: Years 1 -> 4, removed after Year 4.
+// Lateral Entry B.Tech: Enters Year 2 -> 4, removed after Year 4.
+// MCA: Years 1 -> 2, removed after Year 2.
+// IMCA: Years 1 -> 5, removed after Year 5.
+//     - Any student exceeding their program's maxYear is graduated (permanently deleted).
+//     - Other students advance to their calculated year.
 const runYearProgression = async ({ force = false } = {}) => {
     const istNow = getISTDate();
     const currentYear = istNow.getUTCFullYear();

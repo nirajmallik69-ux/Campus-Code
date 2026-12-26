@@ -14,9 +14,7 @@ const { getCampusRank, getYearRank } = require("../services/rankService");
 
 const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
 
-/**
- * Formats a Date object or ISO string into readable Indian Standard Time (IST).
- */
+// Formats a Date object or ISO string into readable Indian Standard Time (IST).
 function formatISTDate(date) {
     if (!date) return "Not synced yet";
     const d = new Date(date);
@@ -32,9 +30,7 @@ function formatISTDate(date) {
     }).format(d) + " IST";
 }
 
-/**
- * Returns today's date formatted as YYYY-MM-DD in Indian Standard Time (IST).
- */
+// Returns today's date formatted as YYYY-MM-DD in Indian Standard Time (IST).
 function getTodayISTString() {
     const now = new Date();
     const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -46,9 +42,7 @@ function getTodayISTString() {
     return formatter.format(now); // e.g. "2026-11-15"
 }
 
-/**
- * Calculates next midnight timestamp in Indian Standard Time (IST).
- */
+// Calculates next midnight timestamp in Indian Standard Time (IST).
 function getNextMidnightIST() {
     const now = new Date();
     // Get current date string in IST
@@ -66,9 +60,7 @@ let cachedPlatformStats = null;
 let lastStatsFetchTime = 0;
 const STATS_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
 
-/**
- * Fetches real-time platform statistics from MongoDB to ground Campus Bot.
- */
+// Fetches real-time platform statistics from MongoDB to ground Campus Bot.
 async function getLivePlatformStats() {
     const now = Date.now();
     if (cachedPlatformStats && (now - lastStatsFetchTime) < STATS_CACHE_TTL) {
@@ -179,10 +171,8 @@ async function getLivePlatformStats() {
     }
 }
 
-/**
- * GET /api/ai/credits
- * Returns student's remaining daily AI credits. Admins have unlimited credits.
- */
+// GET /api/ai/credits
+// Returns student's remaining daily AI credits. Admins have unlimited credits.
 router.get(
     "/credits",
     authenticateToken,
@@ -220,11 +210,9 @@ router.get(
     })
 );
 
-/**
- * Comprehensive list of English stop words and conversational filler words
- * so user queries like "what are the stats of sriya pradhan?" cleanly isolate
- * the student name ["sriya", "pradhan"].
- */
+// Comprehensive list of English stop words and conversational filler words
+// so user queries like "what are the stats of sriya pradhan?" cleanly isolate
+// the student name ["sriya", "pradhan"].
 const QUERY_STOP_WORDS = new Set([
     "what", "whats", "what's", "is", "are", "am", "was", "were", "be", "been", "being",
     "the", "a", "an", "of", "in", "at", "on", "to", "for", "from", "with", "by", "about",
@@ -249,9 +237,7 @@ const QUERY_STOP_WORDS = new Set([
     "leetcode", "lc", "codeforces", "cf", "hackerrank", "hr", "codechef", "cc", "geeksforgeeks", "gfg"
 ]);
 
-/**
- * Searches MongoDB for students mentioned by name, SIC ID, or handle in the user's message.
- */
+// Searches MongoDB for students mentioned by name, SIC ID, or handle in the user's message.
 async function findMentionedStudents(queryText) {
     if (!queryText || typeof queryText !== "string") return [];
 
@@ -338,9 +324,7 @@ async function findMentionedStudents(queryText) {
     return found;
 }
 
-/**
- * Resolves targeted queries for batches, branches, degrees, platforms, and leaderboard rankings.
- */
+// Resolves targeted queries for batches, branches, degrees, platforms, and leaderboard rankings.
 async function resolveTargetedQueryContext(cleanMsg) {
     const text = cleanMsg.trim();
     const targetedParts = [];
@@ -510,10 +494,8 @@ async function resolveTargetedQueryContext(cleanMsg) {
     return targetedParts.join(" | ");
 }
 
-/**
- * POST /api/ai/chat
- * Sends question to Campus Bot AI Mentor.
- */
+// POST /api/ai/chat
+// Sends question to Campus Bot AI Mentor.
 router.post(
     "/chat",
     authenticateToken,

@@ -7,9 +7,7 @@ const CC_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9"
 };
 
-/**
- * Validates whether a CodeChef username exists.
- */
+// Validates whether a CodeChef username exists.
 const validateCodeChefUser = async (username) => {
     if (!username || typeof username !== "string") return false;
     const cleanUsername = username.replace(/[@\s]/g, "").trim();
@@ -49,13 +47,11 @@ const validateCodeChefUser = async (username) => {
     }
 };
 
-/**
- * Calculates difficulty breakdown and points based on CodeChef user statistics.
- * Scoring tier matches LeetCode, Codeforces, and HackerRank (integer-quantized):
- *   - Rating < 700 (Unrated Practice): 1 pt for every 10 problems (Math.floor(solved / 10))
- *   - Rating 700 - 1599: 1 pt for every 4 problems (Math.floor(solved / 4))
- *   - Rating ≥ 1600: 1 pt for each question (2 pts for every 2 questions, solved * 1)
- */
+// Calculates difficulty breakdown and points based on CodeChef user statistics.
+// Scoring tier matches LeetCode, Codeforces, and HackerRank (integer-quantized):
+//   - Rating < 700 (Unrated Practice): 1 pt for every 10 problems (Math.floor(solved / 10))
+//   - Rating 700 - 1599: 1 pt for every 4 problems (Math.floor(solved / 4))
+//   - Rating ≥ 1600: 1 pt for each question (2 pts for every 2 questions, solved * 1)
 const calculateDifficultyAndPoints = (totalSolved, rating, stars) => {
     const numSolved = Number(totalSolved) || 0;
     const numRating = Number(rating) || 0;
@@ -86,9 +82,7 @@ const calculateDifficultyAndPoints = (totalSolved, rating, stars) => {
     return { easySolved, mediumSolved, hardSolved, codechefPoints };
 };
 
-/**
- * Fetches CodeChef user stats (rating, stars, ranks, and solved challenges).
- */
+// Fetches CodeChef user stats (rating, stars, ranks, and solved challenges).
 const getCodeChefUserData = async (username) => {
     const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
     if (!cleanUsername) {

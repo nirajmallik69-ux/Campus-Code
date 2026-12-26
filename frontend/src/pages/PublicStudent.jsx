@@ -190,7 +190,9 @@ export default function PublicStudent() {
         </div>
       </Reveal>
 
-      {/* OVERALL CAMPUS STATS */}
+      {
+        // OVERALL CAMPUS STATS
+      }
       <Reveal delay={80}>
         <div style={{ marginTop: 24 }}>
           <h3 style={{ fontSize: 16, marginBottom: 12, color: "var(--text-secondary)" }}>
@@ -225,9 +227,13 @@ export default function PublicStudent() {
         </div>
       </Reveal>
 
-      {/* PLATFORM CARDS */}
+      {
+        // PLATFORM CARDS
+      }
       <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 20 }}>
-        {/* 1. LEETCODE CARD */}
+        {
+          // 1. LEETCODE CARD
+        }
         <Reveal delay={120}>
           <div className="card card-padded" style={{ borderLeft: "4px solid #FFA116" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
@@ -282,7 +288,9 @@ export default function PublicStudent() {
           </div>
         </Reveal>
 
-        {/* 2. CODEFORCES CARD */}
+        {
+          // 2. CODEFORCES CARD
+        }
         <Reveal delay={160}>
           <div className="card card-padded" style={{ borderLeft: "4px solid #318CE7" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
@@ -338,7 +346,9 @@ export default function PublicStudent() {
           </div>
         </Reveal>
 
-        {/* 3. HACKERRANK CARD */}
+        {
+          // 3. HACKERRANK CARD
+        }
         <Reveal delay={200}>
           <div className="card card-padded" style={{ borderLeft: "4px solid #2EC866" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
@@ -399,7 +409,9 @@ export default function PublicStudent() {
           </div>
         </Reveal>
 
-        {/* 4. CODECHEF CARD */}
+        {
+          // 4. CODECHEF CARD
+        }
         <Reveal delay={240}>
           <div className="card card-padded" style={{ borderLeft: "4px solid #5B4638" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
@@ -458,7 +470,9 @@ export default function PublicStudent() {
           </div>
         </Reveal>
 
-        {/* 5. GEEKSFORGEEKS CARD */}
+        {
+          // 5. GEEKSFORGEEKS CARD
+        }
         <Reveal delay={260}>
           <div className="card card-padded" style={{ borderLeft: "4px solid #2F8D46" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>

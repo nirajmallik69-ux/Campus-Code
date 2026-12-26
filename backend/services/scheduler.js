@@ -3,37 +3,35 @@ const { syncStaleStudentsChunk } = require("./syncService");
 const { runYearProgression } = require("./yearProgressionService");
 const { refreshAllCampusRanks } = require("./rankService");
 
-/*
-    Automatically keeps LeetCode stats fresh in the background, so
-    students don't have to manually click "Sync LeetCode" and admins
-    don't have to manually trigger "Sync All Students."
-
-    Uses node-cron only - a single in-process scheduled function call,
-    not a job queue or separate worker. This keeps the "simple,
-    reliable implementation for a college project" approach used
-    everywhere else in this backend, while still scaling to a large
-    student body - see syncStaleStudentsChunk()'s own comments in
-    syncService.js for how.
-
-    Runs every 2 hours, syncing a bounded CHUNK of the stalest
-    students each time, rather than the whole student body in one
-    go. For a small college this behaves the same as before in
-    practice (one run covers everyone). For a large university it
-    scales gracefully instead of hitting a wall: see the "Scaling
-    auto-sync" section in the README - that's also where to look
-    when it's time to tune this for production; for now, during
-    testing, this interval is left at the original 2 hours.
-
-    IMPORTANT: this only runs while the Node process itself is
-    running. On Render's free tier the service spins down after ~15
-    minutes of no incoming HTTP traffic - while it's asleep, nothing
-    here can fire at all, no matter how the schedule is written. This
-    is also why a run happens immediately on startup below - it
-    covers every wake-up, not just ones that happen to land exactly
-    on a 2-hour boundary. Pair this with an uptime pinger (e.g.
-    UptimeRobot hitting the site's base URL every 5-10 minutes) so
-    the process is actually awake often enough for this to matter.
-*/
+// Automatically keeps LeetCode stats fresh in the background, so
+// students don't have to manually click "Sync LeetCode" and admins
+// don't have to manually trigger "Sync All Students."
+//
+// Uses node-cron only - a single in-process scheduled function call,
+// not a job queue or separate worker. This keeps the "simple,
+// reliable implementation for a college project" approach used
+// everywhere else in this backend, while still scaling to a large
+// student body - see syncStaleStudentsChunk()'s own comments in
+// syncService.js for how.
+//
+// Runs every 2 hours, syncing a bounded CHUNK of the stalest
+// students each time, rather than the whole student body in one
+// go. For a small college this behaves the same as before in
+// practice (one run covers everyone). For a large university it
+// scales gracefully instead of hitting a wall: see the "Scaling
+// auto-sync" section in the README - that's also where to look
+// when it's time to tune this for production; for now, during
+// testing, this interval is left at the original 2 hours.
+//
+// IMPORTANT: this only runs while the Node process itself is
+// running. On Render's free tier the service spins down after ~15
+// minutes of no incoming HTTP traffic - while it's asleep, nothing
+// here can fire at all, no matter how the schedule is written. This
+// is also why a run happens immediately on startup below - it
+// covers every wake-up, not just ones that happen to land exactly
+// on a 2-hour boundary. Pair this with an uptime pinger (e.g.
+// UptimeRobot hitting the site's base URL every 5-10 minutes) so
+// the process is actually awake often enough for this to matter.
 
 // Guards against two runs overlapping if one happens to take longer
 // than 2 hours (e.g. a slow LeetCode API response, or a large
@@ -64,22 +62,20 @@ const runSync = async (trigger) => {
     }
 };
 
-/*
-    Yearly student progression: promotes Year 1-3 students whose year
-    hasn't been touched in over a year, and permanently removes
-    Year 4 students one year after they became Year 4 (graduation).
-    See yearProgressionService.js for the full reasoning, including
-    the safety step that prevents this from mass-affecting existing
-    students the first time it ever runs.
-
-    Runs once daily - this is a "once a year, per student" concern,
-    so daily granularity is more than precise enough, unlike the
-    LeetCode sync above which genuinely benefits from running often.
-    Also runs once on startup for the same free-tier-sleep reason as
-    the sync job above - a once-daily-only schedule could otherwise
-    go days without firing if the app happens to be asleep every time
-    the scheduled tick comes around.
-*/
+// Yearly student progression: promotes Year 1-3 students whose year
+// hasn't been touched in over a year, and permanently removes
+// Year 4 students one year after they became Year 4 (graduation).
+// See yearProgressionService.js for the full reasoning, including
+// the safety step that prevents this from mass-affecting existing
+// students the first time it ever runs.
+//
+// Runs once daily - this is a "once a year, per student" concern,
+// so daily granularity is more than precise enough, unlike the
+// LeetCode sync above which genuinely benefits from running often.
+// Also runs once on startup for the same free-tier-sleep reason as
+// the sync job above - a once-daily-only schedule could otherwise
+// go days without firing if the app happens to be asleep every time
+// the scheduled tick comes around.
 let isYearJobRunning = false;
 
 const runYearJob = async (trigger) => {

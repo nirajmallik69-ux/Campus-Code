@@ -35,11 +35,9 @@ export function generatePagination(currentPage, totalPages) {
   return [1, "...", currentPage - 1, currentPage, currentPage + 1, "...", totalPages];
 }
 
-/**
- * The heart of Campus Code. Fetches either the overall campus
- * leaderboard or a single year's leaderboard from the backend
- * with server-side pagination, search, podium, and smooth page transitions.
- */
+// The heart of Campus Code. Fetches either the overall campus
+// leaderboard or a single year's leaderboard from the backend
+// with server-side pagination, search, podium, and smooth page transitions.
 export default function Leaderboard({ year = null, showPodium = true }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const platform = searchParams.get("platform") || "all";

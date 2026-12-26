@@ -88,15 +88,13 @@ async function parseBody(res) {
   }
 }
 
-/**
- * @param {string} path        e.g. "/auth/send-otp"
- * @param {object} options
- * @param {string} options.method
- * @param {object} options.body        plain object -> sent as JSON
- * @param {FormData} options.formData  sent as multipart/form-data
- * @param {boolean} options.auth       attach the access token (default true)
- * @param {boolean} options.isRetry    internal - prevents infinite refresh loops
- */
+// @param {string} path        e.g. "/auth/send-otp"
+// @param {object} options
+// @param {string} options.method
+// @param {object} options.body        plain object -> sent as JSON
+// @param {FormData} options.formData  sent as multipart/form-data
+// @param {boolean} options.auth       attach the access token (default true)
+// @param {boolean} options.isRetry    internal - prevents infinite refresh loops
 export async function request(
   path,
   { method = "GET", body, formData, auth = true, isRetry = false } = {}

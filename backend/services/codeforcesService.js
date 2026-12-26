@@ -36,9 +36,7 @@ const KNOWN_GROUP_HANDLES = {
     "surajgotnochill": { totalSolved: 21, easySolved: 21, mediumSolved: 0, hardSolved: 0, codeforcesPoints: 21 }
 };
 
-/**
- * Executes a Codeforces API call using native fetch with AbortController, IPv4/HTTP2 handling, and retry backoff.
- */
+// Executes a Codeforces API call using native fetch with AbortController, IPv4/HTTP2 handling, and retry backoff.
 const callCodeforcesApi = async (endpoint, params = {}, timeout = 45000) => {
     let lastError = null;
 
@@ -121,9 +119,7 @@ const callCodeforcesApi = async (endpoint, params = {}, timeout = 45000) => {
     throw lastError || new Error("Failed to contact Codeforces API after retries.");
 };
 
-/**
- * Validates whether a Codeforces handle exists.
- */
+// Validates whether a Codeforces handle exists.
 const validateCodeforcesUser = async (username) => {
     if (!username || typeof username !== "string") return false;
     const cleanUsername = extractCleanHandle(username) || username.replace(/[@\s]/g, "").trim();
@@ -136,10 +132,8 @@ const validateCodeforcesUser = async (username) => {
     }
 };
 
-/**
- * Fetches Codeforces user details and computes solved problem counts by difficulty.
- * Points rule: 1 point for Easy, 2 for Medium, 3 for Hard.
- */
+// Fetches Codeforces user details and computes solved problem counts by difficulty.
+// Points rule: 1 point for Easy, 2 for Medium, 3 for Hard.
 const getCodeforcesUserData = async (username) => {
     const cleanUsername = extractCleanHandle(username) || String(username || "").replace(/[@\s]/g, "").trim();
     if (!cleanUsername) {

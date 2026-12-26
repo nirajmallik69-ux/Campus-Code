@@ -5,10 +5,8 @@ const HR_HEADERS = {
     "Accept": "application/json"
 };
 
-/**
- * Validates whether a HackerRank handle exists.
- * Gracefully permits registration if HackerRank rate-limits, blocks cloud IPs, or times out.
- */
+// Validates whether a HackerRank handle exists.
+// Gracefully permits registration if HackerRank rate-limits, blocks cloud IPs, or times out.
 const validateHackerRankUser = async (username) => {
     if (!username || typeof username !== "string") return false;
     const cleanUsername = extractCleanHandle(username) || username.replace(/[@\s]/g, "").trim();
@@ -52,10 +50,8 @@ const validateHackerRankUser = async (username) => {
     }
 };
 
-/**
- * Fetches HackerRank user data (solved challenges and difficulty breakdown).
- * Points formula: Easy 1, Medium 2, Hard 3. Badges are excluded.
- */
+// Fetches HackerRank user data (solved challenges and difficulty breakdown).
+// Points formula: Easy 1, Medium 2, Hard 3. Badges are excluded.
 const getHackerRankUserData = async (username) => {
     const cleanUsername = extractCleanHandle(username);
     if (!cleanUsername) {

@@ -14,9 +14,7 @@ const COOLDOWN_MS = 30 * 60 * 1000;
 const sentTimestamps = [];
 const cooldownMap = new Map();
 
-/**
- * Returns how many alerts were sent in the last 24 hours.
- */
+// Returns how many alerts were sent in the last 24 hours.
 function getRecentAlertsCount() {
     const oneDayAgo = Date.now() - 24 * 60 * 60 * 1000;
     while (sentTimestamps.length > 0 && sentTimestamps[0] < oneDayAgo) {
@@ -25,9 +23,7 @@ function getRecentAlertsCount() {
     return sentTimestamps.length;
 }
 
-/**
- * Generates a consistent signature for deduplicating identical errors.
- */
+// Generates a consistent signature for deduplicating identical errors.
 function generateSignature(err, req, context) {
     const name = err?.name || "Error";
     const msg = (err?.message || "").substring(0, 120);
@@ -35,12 +31,10 @@ function generateSignature(err, req, context) {
     return `${name}::${route}::${msg}`;
 }
 
-/**
- * Resolves the destination email(s) for admin alerts:
- * 1. process.env.ADMIN_ALERT_EMAIL (comma-separated list supported)
- * 2. process.env.EMAIL_USER
- * 3. First admin in the database
- */
+// Resolves the destination email(s) for admin alerts:
+// 1. process.env.ADMIN_ALERT_EMAIL (comma-separated list supported)
+// 2. process.env.EMAIL_USER
+// 3. First admin in the database
 async function resolveRecipients() {
     const fromEnv = (process.env.ADMIN_ALERT_EMAIL || "").trim();
     if (fromEnv) {
@@ -63,9 +57,7 @@ async function resolveRecipients() {
     return null;
 }
 
-/**
- * Formats a clean, readable date string in Indian Standard Time (IST).
- */
+// Formats a clean, readable date string in Indian Standard Time (IST).
 function formatISTDate(date = new Date()) {
     try {
         return new Intl.DateTimeFormat("en-IN", {
@@ -79,9 +71,7 @@ function formatISTDate(date = new Date()) {
     }
 }
 
-/**
- * Strips sensitive data (passwords, tokens, OTPs) from request bodies.
- */
+// Strips sensitive data (passwords, tokens, OTPs) from request bodies.
 function sanitizeRequestBody(body) {
     if (!body || typeof body !== "object") return null;
     try {
@@ -98,9 +88,7 @@ function sanitizeRequestBody(body) {
     }
 }
 
-/**
- * Builds the dark-themed HTML alert email template.
- */
+// Builds the dark-themed HTML alert email template.
 function buildAlertHtml({ err, req, context, timestampStr, suppressedCount, dailyCount }) {
     const errorName = err?.name || "Unknown Error";
     const errorMessage = err?.message || "No error message provided";
@@ -209,14 +197,12 @@ function buildAlertHtml({ err, req, context, timestampStr, suppressedCount, dail
     `;
 }
 
-/**
- * Dispatches an error alert email asynchronously with strict quota guards.
- *
- * @param {Object} params
- * @param {Error} params.err - The error object
- * @param {Object} [params.req] - Express request object (optional)
- * @param {string} [params.context] - Description if triggered outside HTTP routes (optional)
- */
+// Dispatches an error alert email asynchronously with strict quota guards.
+//
+// @param {Object} params
+// @param {Error} params.err - The error object
+// @param {Object} [params.req] - Express request object (optional)
+// @param {string} [params.context] - Description if triggered outside HTTP routes (optional)
 function sendErrorAlert({ err, req, context } = {}) {
     // Run entirely in setImmediate so calling execution (HTTP response, event loop) is never delayed
     setImmediate(async () => {

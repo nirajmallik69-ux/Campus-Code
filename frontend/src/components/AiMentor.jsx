@@ -654,7 +654,9 @@ export default function AiMentor() {
         }
       `}</style>
 
-      {/* Floating Robot Launcher Button */}
+      {
+        // Floating Robot Launcher Button
+      }
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
@@ -710,7 +712,9 @@ export default function AiMentor() {
         </button>
       )}
 
-      {/* Chat Window */}
+      {
+        // Chat Window
+      }
       {isOpen && (
         <div
           role="dialog"
@@ -734,7 +738,9 @@ export default function AiMentor() {
             fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
           }}
         >
-          {/* Minimalist Header */}
+          {
+            // Minimalist Header
+          }
           <div
             style={{
               padding: "14px 18px",
@@ -753,7 +759,9 @@ export default function AiMentor() {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              {/* Minimal Credits Text */}
+              {
+                // Minimal Credits Text
+              }
               <span
                 style={{
                   fontSize: "11px",
@@ -815,7 +823,9 @@ export default function AiMentor() {
             </div>
           </div>
 
-          {/* Messages Container */}
+          {
+            // Messages Container
+          }
           <div
             style={{
               flex: 1,
@@ -829,7 +839,9 @@ export default function AiMentor() {
           >
             <SnakeCanvas hasMessages={hasMessages} />
 
-            {/* Clean Hello Hero */}
+            {
+              // Clean Hello Hero
+            }
             <div
               style={{
                 position: "relative",
@@ -913,7 +925,9 @@ export default function AiMentor() {
               </div>
             ) : (
               <>
-                {/* Conversation Messages */}
+                {
+                  // Conversation Messages
+                }
                 {messages.map((m, idx) => {
                   const isUser = m.role === "user";
                   return (
@@ -991,7 +1005,9 @@ export default function AiMentor() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Minimalist Input Area */}
+          {
+            // Minimalist Input Area
+          }
           <div
             style={{
               padding: "12px 16px",

@@ -10,11 +10,9 @@ const cloudinary = require("../config/cloudinary");
 const OTP = require("../models/OTP");
 const { refreshAllCampusRanks } = require("./rankService");
 
-/**
- * Extracts a Cloudinary public_id from a user document or profile picture URL.
- * Checks user.profilePicturePublicId first, and falls back to parsing
- * user.profilePicture if it points to Cloudinary.
- */
+// Extracts a Cloudinary public_id from a user document or profile picture URL.
+// Checks user.profilePicturePublicId first, and falls back to parsing
+// user.profilePicture if it points to Cloudinary.
 const getCloudinaryPublicId = (user) => {
     if (user?.profilePicturePublicId && typeof user.profilePicturePublicId === "string" && user.profilePicturePublicId.trim()) {
         return user.profilePicturePublicId.trim();
@@ -32,12 +30,10 @@ const getCloudinaryPublicId = (user) => {
     return null;
 };
 
-/**
- * Deletes a user's profile picture from Cloudinary if one exists.
- * Uses invalidate: true to flush CDN caches.
- * Handles errors gracefully so image cleanup failures do not prevent
- * database records from being deleted.
- */
+// Deletes a user's profile picture from Cloudinary if one exists.
+// Uses invalidate: true to flush CDN caches.
+// Handles errors gracefully so image cleanup failures do not prevent
+// database records from being deleted.
 const deleteCloudinaryProfilePicture = async (user) => {
     const publicId = getCloudinaryPublicId(user);
     if (!publicId) {
@@ -55,15 +51,13 @@ const deleteCloudinaryProfilePicture = async (user) => {
     }
 };
 
-/*
-    Permanently removes a student: their user document, cached
-    coding stats across all platforms, active sessions, OTPs, and Cloudinary profile picture.
-
-    This is genuinely irreversible - used by:
-      1. Student's self-deletion on Dashboard (routes/studentRoutes.js)
-      2. Admin's explicit "Delete Account" button (routes/adminRoutes.js)
-      3. Automatic year-progression job (services/yearProgressionService.js)
-*/
+// Permanently removes a student: their user document, cached
+// coding stats across all platforms, active sessions, OTPs, and Cloudinary profile picture.
+//
+// This is genuinely irreversible - used by:
+//   1. Student's self-deletion on Dashboard (routes/studentRoutes.js)
+//   2. Admin's explicit "Delete Account" button (routes/adminRoutes.js)
+//   3. Automatic year-progression job (services/yearProgressionService.js)
 const permanentlyDeleteStudent = async (userOrId) => {
     let user = userOrId;
     if (!user) return;

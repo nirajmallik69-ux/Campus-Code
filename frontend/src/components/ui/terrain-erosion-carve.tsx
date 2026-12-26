@@ -29,15 +29,15 @@ function noise2(x: number, y: number) {
 }
 
 export interface TerrainErosionCarveProps {
-  /** Resolution per axis (default 96) */
+  // Resolution per axis (default 96)
   gridSize?: number;
-  /** Elevation gap between isolines (default 0.075) */
+  // Elevation gap between isolines (default 0.075)
   contourStep?: number;
-  /** Whether this operates as a fixed full-screen background across the site */
+  // Whether this operates as a fixed full-screen background across the site
   fullScreen?: boolean;
-  /** Optional class name */
+  // Optional class name
   className?: string;
-  /** Accessible name */
+  // Accessible name
   "aria-label"?: string;
 }
 

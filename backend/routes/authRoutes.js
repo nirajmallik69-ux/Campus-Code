@@ -95,9 +95,7 @@ const otpIpLimiter = rateLimit({
     }
 });
 
-/*
-    SEND OTP
-*/
+// SEND OTP
 
 router.post(
     "/send-otp",
@@ -336,9 +334,7 @@ router.post(
 );
 
 
-/*
-    VERIFY OTP
-*/
+// VERIFY OTP
 
 router.post(
     "/verify-otp",
@@ -490,9 +486,7 @@ router.post(
 );
 
 
-/*
-    COMPLETE / UPDATE PROFILE
-*/
+// COMPLETE / UPDATE PROFILE
 
 router.post(
     "/complete-profile",
@@ -985,9 +979,7 @@ router.patch(
 );
 
 
-/*
-    REFRESH ACCESS TOKEN
-*/
+// REFRESH ACCESS TOKEN
 
 router.post(
     "/refresh",
@@ -1086,9 +1078,7 @@ router.post(
 );
 
 
-/*
-    LOGOUT
-*/
+// LOGOUT
 
 router.post(
     "/logout",
