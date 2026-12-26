@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> Anyone can [browse the leaderboard](https://campus-code-switch.vercel.app/#leaderboard). You need a Silicon University email to join.
+> Anyone can [browse the leaderboard](https://campus-code-switch.vercel.app/#leaderboard). You need to be a Silicon University's student to join.
 
 ---
 
