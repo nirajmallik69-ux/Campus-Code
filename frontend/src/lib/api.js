@@ -239,6 +239,9 @@ export const studentApi = {
 // ------------------------------------------------------------
 
 export const adminApi = {
+  contributors: () => request("/admin/contributors"),
+  setContributorHidden: (id, hidden) =>
+    request(`/admin/contributors/${id}`, { method: "PATCH", body: { hidden } }),
   stats: () => request("/admin/stats"),
 
   listAdmins: () => request("/admin/admins"),

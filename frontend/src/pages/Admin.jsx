@@ -5,6 +5,7 @@ import { adminApi } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import StatCard from "../components/StatCard";
 import Avatar from "../components/Avatar";
+import ContributorManager from "../components/ContributorManager";
 import Button from "../components/Button";
 import Modal, { ConfirmDialog } from "../components/Modal";
 import { ErrorState } from "../components/EmptyState";
@@ -17,6 +18,8 @@ import { LeetCodeIcon, CodeforcesIcon, HackerRankIcon, CodeChefIcon, GeeksforGee
 const PAGE_SIZE = 10;
 
 const ACTION_LABELS = {
+  hide_contributor: "Hid contributor from About",
+  restore_contributor: "Restored contributor to About",
   edit_student: "Edited student account",
   delete_student: "Deleted student account",
   self_delete_account: "Deleted account (Self)",
@@ -295,6 +298,7 @@ function AuditLogPanel() {
                     >
                       {isSyncFailure && <AlertTriangle size={13} style={{ color: "#f59e0b" }} />}
                       {ACTION_LABELS[entry.action] || entry.action}
+                      {entry.details?.githubLogin && " @" + entry.details.githubLogin}
                     </strong>
                     {(studentName || studentSic) && (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text-primary)" }}>
@@ -734,6 +738,7 @@ export default function Admin() {
           >
             <Shield size={16} /> Admins {adminsList ? `(${adminsList.length})` : ""}
           </Button>
+          <ContributorManager />
           <Button variant="primary" onClick={() => setSyncAllOpen(true)} disabled={syncAllRunning}>
             <RefreshCw size={16} /> Sync All Students
           </Button>

@@ -53,6 +53,7 @@ const { extractCleanHandle } = require("../utils/handleUtils");
 
 // Every admin route requires a valid token AND the admin role.
 router.use(authenticateToken, requireAdmin);
+router.use("/contributors", require("./contributorRoutes").admin);
 
 
 // ======================================================

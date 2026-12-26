@@ -3,12 +3,9 @@ import { GithubLogo, ArrowUpRight } from "@phosphor-icons/react";
 import Avatar from "./Avatar";
 import "./Contributors.css";
 
-const owner = "nirajmallik69-ux";
-const repo = owner + "/Campus-Code";
-const github = "https://github.com/" + repo;
-const refreshMs = 30 * 60 * 1000;
-let cached;
-let pending;
+import { request } from "../lib/api";
+
+const github = "https://github.com/nirajmallik69-ux/Campus-Code";
 
 async function getJSON(path) {
   const response = await fetch("https://api.github.com" + path, {
@@ -16,31 +13,6 @@ async function getJSON(path) {
   });
   if (!response.ok) throw new Error("GitHub unavailable");
   return response.status === 204 ? [] : response.json();
-}
-
-async function loadContributors() {
-  const users = new Map();
-  for (let page = 1; ; page++) {
-    const rows = await getJSON(`/repos/${repo}/contributors?per_page=100&page=${page}`);
-    for (const user of rows) {
-      if (user.type === "User" && user.login.toLowerCase() !== owner) {
-        users.set(user.id, user);
-      }
-    }
-    if (rows.length < 100) break;
-  }
-  return [...users.values()];
-}
-
-function getContributors() {
-  if (cached && Date.now() < cached.expires) return Promise.resolve(cached.users);
-  pending ??= loadContributors()
-    .then(users => {
-      cached = { users, expires: Date.now() + refreshMs };
-      return users;
-    })
-    .finally(() => { pending = null; });
-  return pending;
 }
 
 function Contributor({ user }) {
@@ -80,18 +52,33 @@ function Contributor({ user }) {
 }
 
 export default function Contributors() {
-  const [users, setUsers] = useState(cached?.users);
+  const [users, setUsers] = useState();
   useEffect(() => {
     let active = true;
-    function refresh() {
-      getContributors()
-        .then(list => { if (active) setUsers(list); })
-        .catch(() => { if (active) setUsers(cached?.users ?? null); });
+    let loading = false;
+    async function refresh() {
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const list = await request("/contributors", { auth: false });
+        if (active) setUsers(list);
+      } catch {
+        if (active) setUsers(null);
+      } finally {
+        loading = false;
+      }
     }
     refresh();
-    const timer = setInterval(refresh, refreshMs);
-    return () => { active = false; clearInterval(timer); };
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
+
+  if (users?.length === 0) return null;
 
   return (
     <section aria-labelledby="contributors-title">
@@ -106,9 +93,9 @@ export default function Contributors() {
         </ul>
       ) : (
         <p role="status" className="text-secondary">
-          {users === undefined ? "Loading contributors…" : users === null ? (
+          {users === undefined ? "Loading contributors…" : (
             <a href={github + "/graphs/contributors"} target="_blank" rel="noreferrer">View contributors on GitHub ↗</a>
-          ) : "Be the first to contribute."}
+          )}
         </p>
       )}
     </section>

@@ -106,6 +106,7 @@ app.use("/api/leaderboard", leaderboardRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/ai", aiRoutes);
+app.get("/api/contributors", require("./routes/contributorRoutes").publicList);
 
 // Homepage
 app.get("/", (req, res) => {
