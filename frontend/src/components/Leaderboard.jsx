@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { MagnifyingGlass as Search, Trophy, X, CaretDown as ChevronDown } from "@phosphor-icons/react";
 import { leaderboardApi } from "../lib/api";
 import { friendlyErrorMessage } from "../lib/utils";
@@ -296,6 +296,7 @@ export default function Leaderboard({ year = null, showPodium = true, attempt, r
           </div>
         </div>
 
+        <Link className="btn btn-secondary btn-sm" to="/compare">Compare students</Link>
         <span className="text-secondary" style={{ fontSize: 13, whiteSpace: "nowrap" }}>
           {totalStudents} student{totalStudents === 1 ? "" : "s"} {search || branch !== "all" ? "found" : "ranked"}
         </span>

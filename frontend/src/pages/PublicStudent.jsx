@@ -133,6 +133,10 @@ export default function PublicStudent() {
         >
           <ArrowLeft size={15} /> Back
         </button>
+        <Button variant="secondary" size="sm" style={{ marginLeft: "auto" }}
+          onClick={() => navigate(`/compare?left=${encodeURIComponent(sicId)}`)}>
+          Compare students
+        </Button>
       </div>
 
       <Reveal>

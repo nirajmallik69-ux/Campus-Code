@@ -135,6 +135,7 @@ export default function About() {
             Campus Code is Silicon University's competitive coding leaderboard. It tracks registered students'
             progress across LeetCode, Codeforces, HackerRank, CodeChef, and GeeksforGeeks, combining them into live campus-wide and
             year-wise rankings — by total points or by platform.
+            {" "}<Link to="/compare">Compare two students head-to-head</Link>.
           </p>
         </div>
 

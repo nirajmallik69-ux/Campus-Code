@@ -680,6 +680,7 @@ export default function AiMentor() {
         <button
           onClick={() => setIsOpen(true)}
           aria-label="Open AI Mentor"
+          className={currentPath === "/compare" ? "duel-mentor" : undefined}
           title="Open AI Mentor"
           type="button"
           style={{

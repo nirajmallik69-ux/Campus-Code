@@ -17,6 +17,7 @@ const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 const PublicStudent = lazy(() => import("./pages/PublicStudent"));
+const Compare = lazy(() => import("./pages/Compare"));
 const Admin = lazy(() => import("./pages/Admin"));
 const AdminStudentDetail = lazy(() => import("./pages/AdminStudentDetail"));
 const ErrorPage404 = lazy(() => import("./pages/ErrorPage404"));
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="/about" element={<About />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/student/:sicId" element={<PublicStudent />} />
+            <Route path="/compare" element={<Compare />} />
 
             {
               // Guest-only
