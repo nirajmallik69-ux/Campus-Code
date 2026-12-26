@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Trophy, Lightning as Zap, ShieldCheck, LinkedinLogo as Linkedin, GithubLogo as Github, Globe, Info } from "@phosphor-icons/react";
 import Avatar from "../components/Avatar";
+import Contributors from "../components/Contributors";
 import Elias from "../components/ui/elias-author-hero";
 import CurvedLoop from "../components/ui/CurvedLoop";
 
@@ -250,6 +251,8 @@ export default function About() {
             )}
           </div>
         </div>
+
+        <Contributors />
 
         <div style={{ marginTop: 28, textAlign: "center" }}>
           <Link to="/" className="btn btn-primary">
