@@ -97,7 +97,7 @@ async function parseBody(res) {
 // @param {boolean} options.isRetry    internal - prevents infinite refresh loops
 export async function request(
   path,
-  { method = "GET", body, formData, auth = true, isRetry = false } = {}
+  { method = "GET", body, formData, auth = true, signal, isRetry = false } = {}
 ) {
   const headers = {};
   let requestBody;
@@ -119,6 +119,7 @@ export async function request(
     res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
+      signal,
       body: requestBody
     });
   } catch {
@@ -130,7 +131,7 @@ export async function request(
   if ((res.status === 401 || res.status === 403) && auth && token && !isRetry) {
     const refreshResult = await performRefresh();
     if (refreshResult.ok) {
-      return request(path, { method, body, formData, auth, isRetry: true });
+      return request(path, { method, body, formData, auth, signal, isRetry: true });
     }
     // Only wipe stored session if the refresh token was explicitly rejected or missing
     if (refreshResult.reason === "EXPIRED" || refreshResult.reason === "NO_TOKEN") {
@@ -291,7 +292,7 @@ export const adminApi = {
 // ------------------------------------------------------------
 
 export const aiApi = {
-  getCredits: () => request("/ai/credits"),
-  chat: ({ message, history = [] }) =>
-    request("/ai/chat", { method: "POST", body: { message, history } })
+  getCredits: (signal) => request("/ai/credits", { signal }),
+  chat: ({ message, history = [], signal }) =>
+    request("/ai/chat", { signal, method: "POST", body: { message, history } })
 };

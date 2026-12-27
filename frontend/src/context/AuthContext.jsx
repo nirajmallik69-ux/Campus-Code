@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { authApi, studentApi } from "../lib/api";
-import { setTokens, clearTokens, hasSession, getRefreshToken, getCachedUser, setCachedUser } from "../lib/auth";
+import { setTokens, clearTokens, hasSession, getRefreshToken, getCachedUser, setCachedUser, onAccountChange, clearChatSessions } from "../lib/auth";
 import { useToast } from "./ToastContext";
 
 const AuthContext = createContext(null);
@@ -74,6 +74,20 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener("campuscode:session-expired", handleExpired);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A different tab can replace the shared login while this tab has a conversation open.
+  useEffect(() => onAccountChange(next => {
+    if (next?.id === user?.id && next?.sicId === user?.sicId) return;
+    clearChatSessions();
+    setUser(null);
+    setLeetcode(null);
+    if (next && hasSession()) {
+      setStatus("checking");
+      loadCurrentUser().catch(() => {});
+    } else {
+      setStatus("guest");
+    }
+  }), [user, loadCurrentUser]);
 
   const sendOtp = useCallback((email) => authApi.sendOtp(email), []);
 

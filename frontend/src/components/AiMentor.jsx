@@ -424,7 +424,14 @@ function AppleHello({ hasMessages, animKey }) {
   );
 }
 
-export default function AiMentor({ isOpen, setIsOpen }) {
+export default function AiMentor(props) {
+  const { isAuthenticated, user } = useAuth();
+  const id = isAuthenticated && (user?.id || user?._id || user?.sicId);
+  const storageKey = id ? `campuscode_ai_messages:${id}` : null;
+  return <MentorSession key={storageKey || "guest"} storageKey={storageKey} {...props} />;
+}
+
+function MentorSession({ isOpen, setIsOpen, storageKey }) {
   const location = useLocation();
   const { isAuthenticated, isProfileComplete, user } = useAuth();
   const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 860px)").matches);
@@ -436,124 +443,133 @@ export default function AiMentor({ isOpen, setIsOpen }) {
   }, []);
   const [messages, setMessages] = useState(() => {
     try {
-      const saved = sessionStorage.getItem("campuscode_ai_messages");
-      return saved ? JSON.parse(saved) : [];
+      sessionStorage.removeItem("campuscode_ai_messages");
+      if (!storageKey) return [];
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
+      if (!Array.isArray(saved) || saved.length % 2 || !saved.every((m, i) =>
+        m?.role === (i % 2 ? "model" : "user") && typeof m.text === "string")) return [];
+      return saved.slice(-40);
     } catch {
       return [];
     }
   });
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState("");
+  const loading = Boolean(pending);
+  const active = useRef(null);
+  const creditRequest = useRef(null);
   const [credits, setCredits] = useState({ remainingCredits: 10, dailyLimit: 10 });
   const [errorMsg, setErrorMsg] = useState("");
   const [helloAnimKey, setHelloAnimKey] = useState(0);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Trigger Apple Hello animation on modal open
   useEffect(() => {
-    if (isOpen) {
-      setHelloAnimKey((prev) => prev + 1);
-    }
+    if (isOpen) setHelloAnimKey(prev => prev + 1);
   }, [isOpen]);
 
-  // Fetch student daily credits when opened
   useEffect(() => {
-    if (isAuthenticated && isOpen) {
-      aiApi
-        .getCredits()
-        .then((res) => {
-          if (res) {
-            setCredits({
-              remainingCredits: res.remainingCredits ?? 10,
-              dailyLimit: res.dailyLimit ?? 10,
-              isAdmin: Boolean(res.isAdmin)
-            });
-          }
-        })
-        .catch(() => {});
-    }
+    if (!isAuthenticated || !isOpen || active.current) return;
+    const controller = new AbortController();
+    creditRequest.current = controller;
+    aiApi.getCredits(controller.signal).then(res => {
+      if (res && !controller.signal.aborted && !active.current) setCredits(res);
+    }).catch(() => {});
+    return () => controller.abort();
   }, [isAuthenticated, isOpen]);
 
-  // Persist session messages
   useEffect(() => {
+    if (!isOpen || !credits.resetsAt || credits.isAdmin) return;
+    const delay = Date.parse(credits.resetsAt) - Date.now();
+    if (!Number.isFinite(delay)) return;
+    const timer = setTimeout(() => {
+      setCredits(prev => ({ ...prev, remainingCredits: prev.dailyLimit, resetsAt: null }));
+    }, Math.max(0, delay));
+    return () => clearTimeout(timer);
+  }, [isOpen, credits.resetsAt, credits.isAdmin]);
+
+  useEffect(() => {
+    if (!storageKey) return;
     try {
-      sessionStorage.setItem("campuscode_ai_messages", JSON.stringify(messages));
+      if (messages.length) sessionStorage.setItem(storageKey, JSON.stringify(messages));
+      else sessionStorage.removeItem(storageKey);
     } catch {}
-  }, [messages]);
+  }, [messages, storageKey]);
 
-  // Scroll to latest message
+  useEffect(() => () => {
+    active.current?.abort();
+    active.current = null;
+  }, []);
+
   useEffect(() => {
-    if (isOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages, loading, isOpen]);
+    if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading, isOpen, errorMsg]);
 
-  const handleSend = async (textToSend) => {
-    if (!isAuthenticated) return;
-    const query = (textToSend || input).trim();
-    if (!query || loading) return;
-
-    if (credits.dailyLimit < 9999 && !credits.isAdmin && credits.remainingCredits <= 0) {
-      setErrorMsg(`Daily limit of ${credits.dailyLimit || 10} credits reached. Resets at midnight IST.`);
-      return;
-    }
-
+  const handleSend = async () => {
+    const query = input.trim();
+    if (!isAuthenticated || !query || active.current || credits.remainingCredits <= 0) return;
+    const controller = new AbortController();
+    creditRequest.current?.abort();
+    active.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 30000);
     setErrorMsg("");
     setInput("");
-
-    const userMessage = { role: "user", text: query };
-    const nextMessages = [...messages, userMessage];
-    setMessages(nextMessages);
-    setLoading(true);
+    setPending(query);
 
     try {
-      const historyPayload = messages.slice(-4).map((m) => ({
-        role: m.role === "user" ? "user" : "model",
-        text: m.text
+      const history = messages.slice(-8).map(({ role, text }) => ({
+        role, text: text.slice(0, role === "model" ? 2400 : 1500)
       }));
-
-      const res = await aiApi.chat({
-        message: query,
-        history: historyPayload
-      });
-
-      const aiReply = res?.reply || "Unable to answer right now. Please try again in a moment.";
-      setMessages([...nextMessages, { role: "model", text: aiReply }]);
-
-      if (typeof res?.remainingCredits === "number") {
-        setCredits((prev) => ({
-          ...prev,
-          remainingCredits: res.remainingCredits,
-          dailyLimit: res.dailyLimit ?? prev.dailyLimit,
-          isAdmin: res.isAdmin ?? prev.isAdmin
-        }));
+      const res = await aiApi.chat({ message: query, history, signal: controller.signal });
+      if (active.current !== controller) return;
+      if (!res?.reply) throw new Error("No reply received. Please try again.");
+      setMessages([...messages, { role: "user", text: query }, { role: "model", text: res.reply }].slice(-40));
+      if (typeof res.remainingCredits === "number") {
+        const { dailyLimit, remainingCredits, isAdmin, resetsAt } = res;
+        setCredits({ dailyLimit, remainingCredits, isAdmin, resetsAt });
       }
     } catch (err) {
-      const msg = err?.data?.message || err?.message || "Failed to reach mentor. Please try again.";
-      setErrorMsg(msg);
-      if (err?.status === 429) {
-        setCredits((prev) => ({ ...prev, remainingCredits: 0 }));
+      if (active.current !== controller) return;
+      setInput(query);
+      if (err.data?.code === "DAILY_LIMIT") {
+        setCredits(err.data);
+      } else {
+        setErrorMsg(controller.signal.aborted ? "The request timed out." :
+          err.message || "Couldn't reach Campus Bot.");
       }
     } finally {
-      setLoading(false);
+      clearTimeout(timeout);
+      if (active.current === controller) {
+        active.current = null;
+        setPending("");
+      }
     }
   };
 
+  const stop = () => {
+    active.current?.abort();
+    active.current = null;
+    setInput(pending);
+    setPending("");
+  };
+
   const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSend();
     }
   };
 
   const handleClearHistory = () => {
+    stop();
+    setInput("");
+    setErrorMsg("");
     setMessages([]);
-    sessionStorage.removeItem("campuscode_ai_messages");
-    setHelloAnimKey((prev) => prev + 1);
+    setHelloAnimKey(prev => prev + 1);
   };
 
-  const hasMessages = messages.length > 0;
+  const displayed = pending ? [...messages, { role: "user", text: pending }] : messages;
+  const hasMessages = displayed.length > 0;
 
   // Never show Campus Bot on sign-in (/auth), registration (/onboarding), or while profile setup is incomplete
   const currentPath = (location.pathname || "").toLowerCase();
@@ -613,6 +629,15 @@ export default function AiMentor({ isOpen, setIsOpen }) {
           }
         }
 
+        .mentor-action {
+          cursor: pointer;
+          color: #93c5fd;
+          border: 0;
+          background: transparent;
+          padding: 6px 8px;
+          font-weight: 600;
+        }
+        .mentor-action:hover { text-decoration: underline; }
         .campus-ai-pulse-dot {
           display: inline-block;
           width: 4px;
@@ -946,7 +971,7 @@ export default function AiMentor({ isOpen, setIsOpen }) {
                   <ArrowRight size={14} />
                 </NavLink>
                 <span style={{ marginTop: "12px", fontSize: "11px", color: "#64748b" }}>
-                  10 free daily AI credits with your @silicon.ac.in email
+                  Free daily AI credits with your @silicon.ac.in email
                 </span>
               </div>
             ) : (
@@ -954,7 +979,7 @@ export default function AiMentor({ isOpen, setIsOpen }) {
                 {
                   // Conversation Messages
                 }
-                {messages.map((m, idx) => {
+                {displayed.map((m, idx) => {
                   const isUser = m.role === "user";
                   return (
                     <div
@@ -1004,6 +1029,7 @@ export default function AiMentor({ isOpen, setIsOpen }) {
                         gap: "5px"
                       }}
                     >
+                      <button type="button" className="mentor-action" onClick={stop}>Stop</button>
                       <span className="campus-ai-pulse-dot" />
                       <span className="campus-ai-pulse-dot" />
                       <span className="campus-ai-pulse-dot" />
@@ -1022,7 +1048,8 @@ export default function AiMentor({ isOpen, setIsOpen }) {
                       fontSize: "12px"
                     }}
                   >
-                    {errorMsg}
+                    <span role="alert">{errorMsg}</span>{" "}
+                    <button type="button" className="mentor-action" onClick={handleSend}>Retry</button>
                   </div>
                 )}
               </>
@@ -1099,10 +1126,10 @@ export default function AiMentor({ isOpen, setIsOpen }) {
                   type="text"
                   placeholder="Ask a question..."
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
+                  onChange={(e) => { setInput(e.target.value); setErrorMsg(""); }}
                   onKeyDown={handleKeyDown}
                   disabled={loading}
-                  maxLength={1000}
+                  maxLength={1500}
                   style={{
                     flex: 1,
                     backgroundColor: "transparent",
@@ -1114,7 +1141,7 @@ export default function AiMentor({ isOpen, setIsOpen }) {
                   }}
                 />
                 <button
-                  onClick={() => handleSend()}
+                  onClick={handleSend}
                   disabled={loading || !input.trim()}
                   type="button"
                   aria-label="Send"

@@ -9,7 +9,7 @@ const CodeforcesStats = require("../models/CodeforcesStats");
 const HackerRankStats = require("../models/HackerRankStats");
 const CodeChefStats = require("../models/CodeChefStats");
 const GeeksforGeeksStats = require("../models/GeeksforGeeksStats");
-const { askGeminiMentor, checkGuardrails } = require("../services/geminiService");
+const { askGeminiMentor, localReply } = require("../services/geminiService");
 const { getCampusRank, getYearRank } = require("../services/rankService");
 
 const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
@@ -44,7 +44,6 @@ function getTodayISTString() {
 
 // Calculates next midnight timestamp in Indian Standard Time (IST).
 function getNextMidnightIST() {
-    const now = new Date();
     // Get current date string in IST
     const todayStr = getTodayISTString();
     // Parse into Date object pointing to next midnight IST
@@ -56,159 +55,32 @@ function getNextMidnightIST() {
     return nextDay.toISOString();
 }
 
-let cachedPlatformStats = null;
-let lastStatsFetchTime = 0;
-const STATS_CACHE_TTL = 2 * 60 * 1000; // 2 minutes
-
-// Fetches real-time platform statistics from MongoDB to ground Campus Bot.
-async function getLivePlatformStats() {
-    const now = Date.now();
-    if (cachedPlatformStats && (now - lastStatsFetchTime) < STATS_CACHE_TTL) {
-        return cachedPlatformStats;
-    }
-
-    try {
-        const [
-            totalUsers,
-            totalStudents,
-            adminUsers,
-            topLeaderboard,
-            yearDistribution,
-            topByYearData,
-            lcLatest,
-            cfLatest,
-            hrLatest,
-            ccLatest,
-            gfgLatest,
-            recentStudentsList
-        ] = await Promise.all([
-            User.countDocuments().catch(() => 0),
-            User.countDocuments({ role: "student" }).catch(() => 0),
-            // STRICT PRIVACY: Only query name; never select email or phone!
-            User.find({ role: "admin" }).select("name").lean().catch(() => []),
-            User.find({ role: { $in: ["student", "admin"] }, totalPoints: { $gt: 0 } })
-                .sort({ totalPoints: -1 })
-                .limit(5)
-                .select("name totalPoints campusRank branch year")
-                .lean()
-                .catch(() => []),
-            User.aggregate([
-                { $match: { role: { $in: ["student", "admin"] } } },
-                { $group: { _id: "$year", count: { $sum: 1 } } }
-            ]).catch(() => []),
-            Promise.all([1, 2, 3, 4, 5].map(async (y) => {
-                const isImcaFinal = y === 5;
-                const leaders = await User.find({
-                    role: { $in: ["student", "admin"] },
-                    year: y,
-                    totalPoints: { $gt: 0 }
-                })
-                    .sort({ totalPoints: -1 })
-                    .limit(3)
-                    .select("name totalPoints campusRank yearRank branch year")
-                    .lean()
-                    .catch(() => []);
-                const yearLabel = isImcaFinal ? "Year 5 (IMCA Final)" : `Year ${y}`;
-                return {
-                    year: y,
-                    leaders: leaders.length > 0
-                        ? leaders.map((s, idx) => `#${idx + 1} in ${yearLabel}: ${s.name} (${s.totalPoints} pts, ${s.branch || "CSE"})`).join(", ")
-                        : `No students with points registered yet in ${yearLabel}`
-                };
-            })).catch(() => []),
-            LeetCodeStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
-            CodeforcesStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
-            HackerRankStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
-            CodeChefStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
-            GeeksforGeeksStats.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 }).select("lastUpdated").lean().catch(() => null),
-            User.find({ role: "student", name: { $exists: true, $ne: null } })
-                .sort({ createdAt: -1 })
-                .limit(5)
-                .select("name sicId year branch totalPoints campusRank")
-                .lean()
-                .catch(() => [])
-        ]);
-
-        const adminNames = adminUsers?.map((a) => a.name).filter(Boolean) || [];
-        const yearLeadersStr = (topByYearData || [])
-            .filter((item) => item.leaders)
-            .map((item) => `[Year ${item.year}: ${item.leaders}]`)
-            .join(" | ");
-
-        const platformSyncTelemetry = [
-            `LeetCode: ${formatISTDate(lcLatest?.lastUpdated)}`,
-            `Codeforces: ${formatISTDate(cfLatest?.lastUpdated)}`,
-            `HackerRank: ${formatISTDate(hrLatest?.lastUpdated)}`,
-            `CodeChef: ${formatISTDate(ccLatest?.lastUpdated)}`,
-            `GeeksforGeeks: ${formatISTDate(gfgLatest?.lastUpdated)}`,
-            `Cadence: Automatic multi-platform sync worker runs every 2 hours; manual sync on student profile is rate limited to once every 2 hours.`
-        ].join(" | ");
-
-        cachedPlatformStats = {
-            totalUsers,
-            totalStudents: totalStudents || Math.max(0, totalUsers - (adminUsers?.length || 0)),
-            totalAdmins: adminUsers?.length || 0,
-            adminNames,
-            syncTelemetry: platformSyncTelemetry,
-            topLeaderboard: topLeaderboard?.map((s, i) => `#${i + 1} ${s.name} (${s.totalPoints} pts, Year ${s.year || "N/A"}, ${s.branch || "CSE"})`).join(", ") || "",
-            recentStudents: recentStudentsList?.map((s) => `${s.name} (${s.sicId || "Pending"}, Year ${s.year || "N/A"} ${s.branch || "CSE"}, Rank #${s.campusRank || "N/A"}, ${s.totalPoints || 0} pts)`).join(" | ") || "",
-            yearBreakdown: yearDistribution?.map((y) => `Year ${y._id || "N/A"}: ${y.count} students`).join(", ") || "",
-            yearWiseLeaders: yearLeadersStr
-        };
-        lastStatsFetchTime = now;
-        return cachedPlatformStats;
-    } catch (err) {
-        console.warn("[aiRoutes] Error fetching live platform stats for AI context:", err.message);
-        return cachedPlatformStats || {
-            totalUsers: 0,
-            totalStudents: 0,
-            totalAdmins: 0,
-            adminNames: [],
-            topLeaderboard: "",
-            yearBreakdown: "",
-            yearWiseLeaders: ""
-        };
-    }
+async function accountStatus(userId, date) {
+    const [user, usage] = await Promise.all([
+        User.findById(userId).select("role year branch campusRank yearRank totalPoints totalSolved").lean(),
+        AiUsage.findOne({ userId, date }).lean()
+    ]);
+    if (!user) return null;
+    const isAdmin = user.role === "admin";
+    const count = isAdmin ? 0 : usage?.count || 0;
+    return { user, credits: creditInfo(isAdmin, count) };
 }
 
-// GET /api/ai/credits
-// Returns student's remaining daily AI credits. Admins have unlimited credits.
-router.get(
-    "/credits",
-    authenticateToken,
-    asyncHandler(async (req, res) => {
-        const today = getTodayISTString();
-        const usage = await AiUsage.findOne({ userId: req.user.userId, date: today }).lean();
-        const count = usage?.count || 0;
+function creditInfo(isAdmin, count) {
+    return {
+        isAdmin,
+        creditsUsed: count,
+        dailyLimit: isAdmin ? 9999 : DAILY_LIMIT,
+        remainingCredits: isAdmin ? 9999 : Math.max(0, DAILY_LIMIT - count),
+        resetsAt: getNextMidnightIST()
+    };
+}
 
-        const user = await User.findById(req.user.userId).select("role isAdmin email name").lean();
-        const isOwnerOrAdmin = Boolean(
-            req.user.role === "admin" ||
-            user?.role === "admin" ||
-            user?.isAdmin ||
-            /niraj/i.test(user?.email || "") ||
-            /niraj/i.test(user?.name || "")
-        );
-
-        if (isOwnerOrAdmin) {
-            return res.json({
-                creditsUsed: count,
-                remainingCredits: 9999,
-                dailyLimit: 9999,
-                isAdmin: true,
-                resetsAt: getNextMidnightIST()
-            });
-        }
-
-        return res.json({
-            creditsUsed: count,
-            remainingCredits: Math.max(0, DAILY_LIMIT - count),
-            dailyLimit: DAILY_LIMIT,
-            isAdmin: false,
-            resetsAt: getNextMidnightIST()
-        });
-    })
-);
+router.get("/credits", authenticateToken, asyncHandler(async (req, res) => {
+    const account = await accountStatus(req.user.userId, getTodayISTString());
+    if (!account) return res.status(401).json({ message: "Please sign in again." });
+    res.json(account.credits);
+}));
 
 // Comprehensive list of English stop words and conversational filler words
 // so user queries like "what are the stats of sriya pradhan?" cleanly isolate
@@ -272,7 +144,7 @@ async function findMentionedStudents(queryText) {
 
     // 3. Multi-token query: If 2 or more tokens (e.g. ["sriya", "pradhan"]), find student whose name contains all tokens
     if (tokens.length >= 2) {
-        const andFilter = tokens.map((t) => ({ name: new RegExp(t, "i") }));
+        const andFilter = tokens.slice(0, 5).map((t) => ({ name: new RegExp(t, "i") }));
         const multiMatches = await User.find({
             role: { $in: ["student", "admin"] },
             $and: andFilter
@@ -291,8 +163,8 @@ async function findMentionedStudents(queryText) {
     }
 
     // 4. Single-token queries: search across name, sicId, leetcodeUsername, codeforcesUsername
-    if (found.length < 5) {
-        for (const token of tokens) {
+    if (!found.length) {
+        for (const token of tokens.slice(0, 3)) {
             if (token.length < 3) continue; // skip 2-letter tokens for broad substring search
             const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             const regex = new RegExp(escaped, "i");
@@ -321,7 +193,7 @@ async function findMentionedStudents(queryText) {
         }
     }
 
-    return found;
+    return found.slice(0, 3);
 }
 
 // Resolves targeted queries for batches, branches, degrees, platforms, and leaderboard rankings.
@@ -494,201 +366,157 @@ async function resolveTargetedQueryContext(cleanMsg) {
     return targetedParts.join(" | ");
 }
 
-// POST /api/ai/chat
-// Sends question to Campus Bot AI Mentor.
-router.post(
-    "/chat",
-    authenticateToken,
-    asyncHandler(async (req, res) => {
-        const { message, history } = req.body;
+const platforms = { LeetCodeStats, CodeforcesStats, HackerRankStats, CodeChefStats, GeeksforGeeksStats };
 
-        if (!message || typeof message !== "string" || !message.trim()) {
-            return res.status(400).json({ message: "Please provide a question for Campus Bot." });
-        }
+async function campusContext(cleanMsg, user, userId) {
+    const sic = /\b\d{2}[a-z]{2,5}\d{1,4}\b/i.test(cleanMsg);
+    const personal = /\b(my|me|i|mine)\b/i.test(cleanMsg);
+    const sync = /\b(sync\w*|last updated|not updated)\b/i.test(cleanMsg);
+    const lookup = sic || (!sync && /\b(who is|where is|profile of|stats of|rank of|points of|\w+'s (rank|stats|points))\b/i.test(cleanMsg));
+    if (!sync && !lookup && !/\b(campus|students?|admins?|users?|leaderboard|rank[s]?|standing|points|score|top\s*\d*|registered|registrations|podium|stats|my progress|my profile|my rating|have i solved)\b/i.test(cleanMsg)) {
+        return null;
+    }
 
-        if (message.trim().length > 1500) {
-            return res.status(400).json({ message: "Question exceeds 1500 characters limit. Please shorten it." });
-        }
-
-        const today = getTodayISTString();
-
-        // 1. Fetch user profile, personal platform stats, and live platform metrics in parallel
-        const [
-            user,
-            platformStats,
-            userLc,
-            userCf,
-            userHr,
-            userCc,
-            userGfg
-        ] = await Promise.all([
-            User.findById(req.user.userId)
-                .select("name email role isAdmin year branch campusRank yearRank totalPoints totalSolved leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername")
-                .lean(),
-            getLivePlatformStats(),
-            LeetCodeStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
-            CodeforcesStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
-            HackerRankStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
-            CodeChefStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null),
-            GeeksforGeeksStats.findOne({ userId: req.user.userId }).select("lastUpdated lastSyncStatus").lean().catch(() => null)
+    const context = {};
+    if (personal) {
+        const { year, branch, campusRank, yearRank, totalPoints, totalSolved } = user;
+        context.viewer = { year, branch, campusRank, yearRank, totalPoints, totalSolved };
+    }
+    if (sync) {
+        const times = await Promise.all(Object.entries(platforms).map(async ([name, model]) => {
+            const query = personal ? model.findOne({ userId }) : model.findOne({ lastUpdated: { $ne: null } }).sort({ lastUpdated: -1 });
+            const stats = await query.select("lastUpdated lastSyncStatus").lean();
+            return [name, stats ? [formatISTDate(stats.lastUpdated), stats.lastSyncStatus] : "Unavailable"];
+        }));
+        context[personal ? "viewerSync" : "latestCampusSync"] = Object.fromEntries(times);
+    }
+    if (/\b(how many|count|number of|total|distribution|breakdown)\b/i.test(cleanMsg) && /\b(students?|admins?|users?|registered|registrations)\b/i.test(cleanMsg)) {
+        const role = /\badmins?\b/i.test(cleanMsg) ? "admin" : "student";
+        context.countsByYear = await User.aggregate([
+            { $match: { role } },
+            { $group: { _id: "$year", count: { $sum: 1 } } }
         ]);
+        context[role + "Count"] = context.countsByYear.reduce((n, item) => n + item.count, 0);
+    }
+    const targetedContext = sic || sync ? "" : await resolveTargetedQueryContext(cleanMsg);
+    if (targetedContext) context.leaders = targetedContext;
+    if (lookup && !targetedContext && !/\b(my|mine)\b/i.test(cleanMsg)) context.matches = await studentMatches(cleanMsg);
+    return context;
+}
 
-        const isOwnerOrAdmin = Boolean(
-            req.user.role === "admin" ||
-            user?.role === "admin" ||
-            user?.isAdmin ||
-            /niraj/i.test(user?.email || "") ||
-            /niraj/i.test(user?.name || "")
+async function studentMatches(cleanMsg) {
+    const candidateStudents = await findMentionedStudents(cleanMsg);
+    if (candidateStudents.length > 0) {
+        const enrichedCandidates = await Promise.all(
+            candidateStudents.map(async (s) => {
+                let campusRank = s.campusRank;
+                let yearRank = s.yearRank;
+                if (campusRank == null) {
+                    try {
+                        campusRank = await getCampusRank(s, s);
+                    } catch {
+                        campusRank = null;
+                    }
+                }
+                if (yearRank == null) {
+                    try {
+                        yearRank = await getYearRank(s, s);
+                    } catch {
+                        yearRank = null;
+                    }
+                }
+
+                // Fetch LeetCode and Codeforces stats for rich question response
+                const [lc, cf] = await Promise.all([
+                    LeetCodeStats.findOne({ userId: s._id }).select("easySolved mediumSolved hardSolved totalSolved leetcodePoints").lean().catch(() => null),
+                    CodeforcesStats.findOne({ userId: s._id }).select("rating rank problemsSolved codeforcesPoints").lean().catch(() => null)
+                ]);
+
+                const parts = [
+                    `Name: ${s.name}`,
+                    s.sicId ? `SIC: ${s.sicId}` : null,
+                    s.year ? `Year: Year ${s.year}` : null,
+                    s.branch ? `Branch: ${s.branch}` : null,
+                    typeof campusRank === "number" ? `Overall Campus Rank: #${campusRank}` : null,
+                    typeof yearRank === "number" ? `Year Rank: #${yearRank} in Year ${s.year}` : null,
+                    typeof s.totalPoints === "number" ? `Total Points: ${s.totalPoints}` : null,
+                    lc ? `LeetCode: @${s.leetcodeUsername || "linked"} (Easy Solved: ${lc.easySolved || 0}, Medium Solved: ${lc.mediumSolved || 0}, Hard Solved: ${lc.hardSolved || 0}, Total Solved: ${lc.totalSolved || 0}, Points: ${lc.leetcodePoints || 0})` : null,
+                    cf ? `Codeforces: @${s.codeforcesUsername || "linked"} (Rating: ${cf.rating || "Unrated"}, Solved: ${cf.problemsSolved || 0})` : null
+                ].filter(Boolean).join(", ");
+
+                return `[MATCHED STUDENT RECORD: ${parts}]`;
+            })
         );
+        return enrichedCandidates;
+    }
+    return [];
+}
 
-        const personalSyncParts = [
-            user?.leetcodeUsername ? `LeetCode (${user.leetcodeUsername}): ${formatISTDate(userLc?.lastUpdated)} [status: ${userLc?.lastSyncStatus || "synced"}]` : null,
-            user?.codeforcesUsername ? `Codeforces (${user.codeforcesUsername}): ${formatISTDate(userCf?.lastUpdated)} [status: ${userCf?.lastSyncStatus || "synced"}]` : null,
-            user?.hackerrankUsername ? `HackerRank (${user.hackerrankUsername}): ${formatISTDate(userHr?.lastUpdated)} [status: ${userHr?.lastSyncStatus || "synced"}]` : null,
-            user?.codechefUsername ? `CodeChef (${user.codechefUsername}): ${formatISTDate(userCc?.lastUpdated)} [status: ${userCc?.lastSyncStatus || "synced"}]` : null,
-            user?.geeksforgeeksUsername ? `GeeksforGeeks (${user.geeksforgeeksUsername}): ${formatISTDate(userGfg?.lastUpdated)} [status: ${userGfg?.lastSyncStatus || "synced"}]` : null
-        ].filter(Boolean).join(" | ");
+const pending = new Set();
 
-        // 2. Check existing usage for today (Admins have unlimited credits)
-        const existingUsage = await AiUsage.findOne({ userId: req.user.userId, date: today }).lean();
-        const currentCount = existingUsage?.count || 0;
+function dailyLimit(res, credits) {
+    return res.status(429).json({
+        ...credits, code: "DAILY_LIMIT",
+        message: "Daily credits used. They reset at midnight IST."
+    });
+}
 
-        if (!isOwnerOrAdmin && currentCount >= DAILY_LIMIT) {
-            return res.status(429).json({
-                message: `You have used all ${DAILY_LIMIT} of your daily Campus Bot credits. They recharge tonight at midnight IST!`,
-                remainingCredits: 0,
-                dailyLimit: DAILY_LIMIT,
-                resetsAt: getNextMidnightIST()
-            });
-        }
+router.post("/chat", authenticateToken, asyncHandler(async (req, res) => {
+    const userId = req.user.userId;
+    const { message, history } = req.body || {};
+    if (typeof message !== "string" || !message.trim() || message.trim().length > 1500) {
+        return res.status(400).json({ message: "Please enter a question of up to 1500 characters." });
+    }
+    if (pending.has(userId)) {
+        return res.status(409).json({ message: "A reply is already in progress. Please wait a moment." });
+    }
 
-        // 3. Early Guardrail Check (Jailbreaks, Off-Topic, Abusive queries from regular students)
-        if (!isOwnerOrAdmin) {
-            const guard = checkGuardrails(message);
-            if (!guard.allowed) {
-                return res.json({
-                    reply: guard.reply,
-                    remainingCredits: Math.max(0, DAILY_LIMIT - currentCount),
-                    dailyLimit: DAILY_LIMIT,
-                    guardrailTriggered: true
-                });
-            }
-        }
+    pending.add(userId);
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    res.once("close", cancel);
+    try {
+        const date = getTodayISTString();
+        const account = await accountStatus(userId, date);
+        if (!account) return res.status(401).json({ message: "Please sign in again." });
+        const { user, credits } = account;
+        if (!credits.remainingCredits) return dailyLimit(res, credits);
 
-        // 4. Targeted Academic Year, Branch, Platform, and Leaderboard Lookups
-        const cleanMsg = message.trim();
-        const targetedContext = await resolveTargetedQueryContext(cleanMsg);
-
-        // 5. Specific Student Lookup if question mentions or searches for an individual
-        let studentLookupContext = "";
-        const candidateStudents = await findMentionedStudents(cleanMsg);
-        if (candidateStudents.length > 0) {
-            const enrichedCandidates = await Promise.all(
-                candidateStudents.map(async (s) => {
-                    let campusRank = s.campusRank;
-                    let yearRank = s.yearRank;
-                    if (campusRank == null) {
-                        try {
-                            campusRank = await getCampusRank(s, s);
-                        } catch {
-                            campusRank = null;
-                        }
-                    }
-                    if (yearRank == null) {
-                        try {
-                            yearRank = await getYearRank(s, s);
-                        } catch {
-                            yearRank = null;
-                        }
-                    }
-
-                    // Fetch LeetCode and Codeforces stats for rich question response
-                    const [lc, cf] = await Promise.all([
-                        LeetCodeStats.findOne({ userId: s._id }).select("easySolved mediumSolved hardSolved totalSolved leetcodePoints").lean().catch(() => null),
-                        CodeforcesStats.findOne({ userId: s._id }).select("rating rank problemsSolved codeforcesPoints").lean().catch(() => null)
-                    ]);
-
-                    const parts = [
-                        `Name: ${s.name}`,
-                        s.sicId ? `SIC: ${s.sicId}` : null,
-                        s.year ? `Year: Year ${s.year}` : null,
-                        s.branch ? `Branch: ${s.branch}` : null,
-                        typeof campusRank === "number" ? `Overall Campus Rank: #${campusRank}` : null,
-                        typeof yearRank === "number" ? `Year Rank: #${yearRank} in Year ${s.year}` : null,
-                        typeof s.totalPoints === "number" ? `Total Points: ${s.totalPoints}` : null,
-                        lc ? `LeetCode: @${s.leetcodeUsername || "linked"} (Easy Solved: ${lc.easySolved || 0}, Medium Solved: ${lc.mediumSolved || 0}, Hard Solved: ${lc.hardSolved || 0}, Total Solved: ${lc.totalSolved || 0}, Points: ${lc.leetcodePoints || 0})` : null,
-                        cf ? `Codeforces: @${s.codeforcesUsername || "linked"} (Rating: ${cf.rating || "Unrated"}, Solved: ${cf.problemsSolved || 0})` : null
-                    ].filter(Boolean).join(", ");
-
-                    return `[MATCHED STUDENT RECORD: ${parts}]`;
-                })
-            );
-            studentLookupContext = enrichedCandidates.join("\n");
-        } else if (/\b(position|rank|score|points|who\s+is|where\s+is|stats|stat|tell\s+me\s+about|profile\s+of)\b/i.test(cleanMsg) && !targetedContext) {
-            studentLookupContext = `[DATABASE SEARCH RESULT: No registered student found matching query "${cleanMsg}". Do NOT invent a fake rank or points.]`;
-        }
-
-        // 6. Query AI Mentor with multi-key pool, automatic model fallback, live metrics, and caching
+        const question = message.trim();
+        const local = localReply(question);
+        if (local) return res.json({ ...credits, reply: local, local: true });
+        if (res.destroyed) return;
+        const context = await campusContext(question, user, userId);
+        if (res.destroyed) return;
         let result;
         try {
-            result = await askGeminiMentor({
-                message: cleanMsg,
-                history: Array.isArray(history) ? history : [],
-                student: {
-                    name: user?.name,
-                    year: user?.year,
-                    branch: user?.branch,
-                    campusRank: user?.campusRank,
-                    yearRank: user?.yearRank,
-                    totalPoints: user?.totalPoints,
-                    totalSolved: user?.totalSolved,
-                    role: user?.role,
-                    isAdmin: isOwnerOrAdmin,
-                    personalSyncStatus: personalSyncParts || "No linked handles"
-                },
-                platformStats: {
-                    ...platformStats,
-                    targetedContext,
-                    studentLookupContext
-                }
-            });
-        } catch (aiErr) {
-            console.error("[aiRoutes] AI service error:", aiErr);
-            // Sanitize any error so internal names (Gemini, Google, keys, quota) never leak to client
-            const safeMsg = (aiErr?.message && !/gemini|google|api_?key|quota|resource|model/i.test(aiErr.message))
-                ? aiErr.message
-                : "Campus Bot AI service is currently busy or experiencing high campus traffic. Please try again in a few moments.";
-            return res.status(503).json({ message: safeMsg });
-        }
-
-        // 7. Verify reply validity before charging credits
-        if (!result || !result.reply || typeof result.reply !== "string" || result.reply.trim().length < 5) {
-            return res.status(502).json({
-                message: "Campus Bot could not complete your response. No credits were deducted. Please ask again!"
+            result = await askGeminiMentor({ userId, message: question, history, context, signal: controller.signal });
+        } catch {
+            if (res.destroyed) return;
+            return res.status(503).json({
+                message: "Campus Bot is busy. No credit was used. Please try again in a moment."
             });
         }
+        if (res.destroyed) return;
+        if (credits.isAdmin || result.cached) return res.json({ ...credits, ...result });
 
-        // 8. Increment student's daily usage counter atomically ONLY on successful response
-        let newCount = currentCount;
-        if (!isOwnerOrAdmin) {
-            const updatedUsage = await AiUsage.findOneAndUpdate(
-                { userId: req.user.userId, date: today },
+        // Enforce the cap on the database write too, including across server instances.
+        let usage;
+        try {
+            usage = await AiUsage.findOneAndUpdate(
+                { userId, date, count: { $lt: DAILY_LIMIT } },
                 { $inc: { count: 1 }, $set: { lastUsedAt: new Date() } },
                 { upsert: true, returnDocument: "after" }
             );
-            newCount = updatedUsage?.count || (currentCount + 1);
+        } catch (err) {
+            if (err.code !== 11000) throw err;
+            return dailyLimit(res, creditInfo(false, DAILY_LIMIT));
         }
-
-        return res.json({
-            reply: result.reply,
-            cached: Boolean(result.cached),
-            creditsUsed: isOwnerOrAdmin ? 0 : newCount,
-            remainingCredits: isOwnerOrAdmin ? 9999 : Math.max(0, DAILY_LIMIT - newCount),
-            dailyLimit: isOwnerOrAdmin ? 9999 : DAILY_LIMIT,
-            isAdmin: isOwnerOrAdmin,
-            resetsAt: getNextMidnightIST()
-        });
-    })
-);
+        return res.json({ ...creditInfo(false, usage.count), ...result });
+    } finally {
+        res.off("close", cancel);
+        pending.delete(userId);
+    }
+}));
 
 module.exports = router;

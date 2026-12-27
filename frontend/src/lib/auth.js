@@ -52,7 +52,28 @@ export function setAccessToken(accessToken) {
   localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
 }
 
+export function clearChatSessions() {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key === "campuscode_ai_messages" || key.startsWith("campuscode_ai_messages:")) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {}
+}
+
+export function onAccountChange(callback) {
+  const listener = event => {
+    if (event.storageArea === localStorage && (event.key === USER_CACHE_KEY || event.key === null)) {
+      callback(getCachedUser());
+    }
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
 export function clearTokens() {
+  clearChatSessions();
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_CACHE_KEY);
