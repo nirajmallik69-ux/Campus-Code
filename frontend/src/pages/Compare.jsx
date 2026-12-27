@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useToast } from "../context/ToastContext";
 import { ArrowLeft, ArrowsLeftRight, LinkSimple, X } from "@phosphor-icons/react";
 import { leaderboardApi, studentApi } from "../lib/api";
 import { formatNumber } from "../lib/utils";
@@ -141,7 +142,7 @@ function Results({ left, right, metric, setMetric }) {
 
 export default function Compare() {
   const [params, setParams] = useSearchParams();
-  const [notice, setNotice] = useState("");
+  const toast = useToast();
   const a = params.get("left")?.trim();
   const b = params.get("right")?.trim();
   const duplicate = a && normalize(a) === normalize(b);
@@ -152,7 +153,6 @@ export default function Compare() {
   const [left, right] = reversed ? [second, first] : [first, second];
   const complete = left.data && right.data;
   function update(values) {
-    setNotice("");
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(values)) {
       if (value) next.set(key, value);
@@ -163,9 +163,9 @@ export default function Compare() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setNotice("Link copied");
+      toast.success("Link copied");
     } catch {
-      setNotice("Copy the URL from your address bar to share this comparison.");
+      toast.error("Copy the URL from your address bar to share this comparison.");
     }
   }
   return (
@@ -174,7 +174,6 @@ export default function Compare() {
         <Link to="/#leaderboard"><ArrowLeft size={16} /> Leaderboard</Link>
         {complete && <button className="btn btn-secondary btn-sm" onClick={copy}><LinkSimple size={16} /> Copy link</button>}
       </div>
-      {notice && <p role="status">{notice}</p>}
       <h1>Head-to-head</h1>
       <div className="duel-pair">
         <Player id={a} profile={left} side="left" remove={() => update({ left: null })} />
