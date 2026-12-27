@@ -67,13 +67,20 @@ On mobile, open **Campus Bot** from the menu. On desktop, select the robot. Regi
 <details>
   <summary>How do Coach and Practice work?</summary>
 
-**Coach** recommends a difficulty from your synced solve count. Choose Easy, Medium or Hard, open the problem on LeetCode and reveal a hint or solution outline if needed. The 21 challenges rotate on a seven-day cycle at midnight IST. The selection does not check whether you have solved a particular problem.
+**Coach** recommends a difficulty from your synced solve count. Easy, Medium and Hard each rotate through 365 distinct LeetCode problems at midnight IST. Everyone on the same difficulty sees the same problem. The schedule repeats after 365 days and does not check your personal solve history.
+
+Each problem includes a hint. The original 21 also include a solution outline. The rest use topic-level hints and link to community solutions. The local catalog uses public metadata from [LeetCode](https://leetcode.com/problemset/), [kamyu104](https://github.com/kamyu104/LeetCode-Solutions) ([license](docs/LEETCODE-INDEX-LICENSE.md)), [fatliau](https://github.com/fatliau/leetcode_MostLikedQuests) and [zerotrac](https://github.com/zerotrac/leetcode_problem_rating). Availability and difficulty can change on LeetCode.
 
 The weekly report compares current totals with the first snapshot seven days ago. A positive rank change means you moved up. Missing snapshots are marked as unavailable. **Refresh report** reads Campus Code's saved results without triggering a platform sync.
 
 Set one goal per account on this browser. Track total points, a campus rank or points gained this month. Monthly progress starts from the first day of the month when available, otherwise from the score when you set the goal. Goals stay on this device after logout. Use **Edit goal → Remove goal** to delete one.
 
-**Practice** includes 45 questions across data structures and algorithms, operating systems, databases, object-oriented programming and networking. Both modes use the same bank. In a mock interview, explain your reasoning before answering each multiple-choice question. The summary scores the choices and shows your notes beside the reference explanations for self-review. Notes stay in memory and are discarded when you end the round, start a new one, sign out or refresh the page.
+**Practice** covers data structures and algorithms, operating systems, databases, object-oriented programming and networking. Each subject has three difficulty levels.
+
+- **Quiz** offers 585 questions, including 540 variations generated locally from 90 templates. Rounds include complexity analysis, code tracing and debugging.
+- **Mock interview** uses 90 separate prompts across 45 scenarios. Explain your reasoning before the knowledge check. Only the choices are scored. Notes stay in memory until the round ends, you sign out or you refresh.
+
+Each three-question round favors unseen prompts. Missed questions can return for review after two rounds, and Practice suggests a subject based on outstanding mistakes. Once you exhaust a set, older questions return. The browser saves attempted and missed question IDs and a review counter for each account, subject, difficulty and mode. Clearing site data resets progress. With browser storage disabled, progress lasts only for the current page session.
 
 <p align="center">
   <img width="330" src="docs/images/interview.png" alt="Networking mock interview with an explanation field before the knowledge check">

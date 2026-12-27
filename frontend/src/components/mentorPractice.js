@@ -1,42 +1,9 @@
+import { generated } from "./mentorGenerators.js";
+import { interviewCases } from "./mentorInterviews.js";
+export { dailyChallenge } from "./dailyChallenge.js";
+
 export const levels = ["Easy", "Medium", "Hard"];
 export const topics = ["DSA", "Operating systems", "DBMS", "OOP", "Networking"];
-
-// Short original hints and solution outlines. Full problem statements stay on LeetCode.
-const challenges = [
-  [
-    ["Two Sum", "Remember numbers you have already visited.", "Scan once. Look up target minus the current value before storing its index. This prevents reusing an element."],
-    ["Valid Parentheses", "Which unmatched bracket should close first?", "Push expected closing symbols onto a stack. Reject mismatches or leftover entries."],
-    ["Binary Search", "Which half can you rule out after one comparison?", "Keep inclusive bounds and compare the middle value. Move past the midpoint each time until the interval is empty."],
-    ["Merge Two Sorted Lists", "Compare only the two current heads.", "Use a dummy head. Append the smaller node each time, advance its list and attach the remaining tail."],
-    ["Best Time to Buy and Sell Stock", "Track the cheapest earlier day.", "Keep the running minimum price and the best difference between the current price and that minimum."],
-    ["Reverse Linked List", "Save the next node before changing a pointer.", "Walk with previous and current pointers. Reverse each link and advance using the saved next pointer."],
-    ["Contains Duplicate", "Trade extra space for faster lookups.", "Insert values into a set. Return true on the first value already present, otherwise false."]
-  ],
-  [
-    ["Longest Substring Without Repeating Characters", "A window can shrink from its left edge.", "Store the last index of each character. Move the left edge beyond duplicates without moving backwards."],
-    ["Number of Islands", "Treat adjacent land cells as connected vertices.", "Scan the grid. On unseen land, increment the count and flood-fill its entire connected component."],
-    ["Coin Change", "Build answers for smaller amounts first.", "Set dp[0] to zero. For each amount, minimize one plus the reachable remainder over all valid coins."],
-    ["Group Anagrams", "Anagrams share letter frequencies.", "Group strings by a tuple of character counts, then return the groups."],
-    ["Product of Array Except Self", "Combine products to the left and right.", "Store exclusive prefix products, then multiply them by a running suffix product on a reverse pass."],
-    ["Course Schedule", "A dependency cycle blocks completion.", "Queue courses with zero incoming edges. Remove them and decrement neighbor counts. Check whether all courses were removed."],
-    ["House Robber", "Consider taking or skipping the current house.", "Track the best totals one and two houses back. Choose the larger of skipping and taking plus the older total."]
-  ],
-  [
-    ["Trapping Rain Water", "The shorter boundary limits trapped water.", "Use inward-moving pointers and running maxima. Settle the side with the lower maximum at each step."],
-    ["Minimum Window Substring", "Track how many character requirements are satisfied.", "Expand until the window covers all required counts. Shrink while valid and record the shortest window."],
-    ["Largest Rectangle in Histogram", "When can you finalize the width of a bar?", "Keep increasing heights on a stack. Pop higher bars at each decrease and compute their spans. Finish with a zero sentinel."],
-    ["Sliding Window Maximum", "An older, smaller candidate can never win.", "Use a decreasing deque of indices. Evict expired fronts and dominated backs before appending each index."],
-    ["Merge k Sorted Lists", "Only one node per list needs to compete.", "Maintain a min-heap of list heads. Append the smallest node and push its successor until the heap empties."],
-    ["Word Ladder", "Each one-letter change is an unweighted edge.", "Run breadth-first search over valid one-letter neighbors, marking each word when enqueued."],
-    ["Edit Distance", "Compare the last letters of two prefixes.", "Build a prefix table. Copy the diagonal on a match, otherwise add one to the least of insertion, deletion and substitution."]
-  ]
-];
-
-export function dailyChallenge(day, level) {
-  const row = challenges[levels.indexOf(level)][Math.floor(Date.parse(day) / 86400000) % 7];
-  const [name, hint, solution] = row;
-  return { name, hint, solution, url: "https://leetcode.com/problems/" + name.toLowerCase().replaceAll(" ", "-") + "/" };
-}
 
 export function goalProgress(goal, report) {
   const rank = goal.kind === "rank";
@@ -137,14 +104,89 @@ const bank = [
   ]
 ];
 
-export function questions(topic, level) {
-  const rows = bank[topics.indexOf(topic)][levels.indexOf(level)];
-  return rows.map(([prompt, correct, b, c, explanation]) => {
-    const options = [correct, b, c];
-    for (let i = options.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [options[i], options[j]] = [options[j], options[i]];
-    }
-    return { prompt, correct, explanation, options };
-  });
+function shuffle(values) {
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+}
+
+export function pool(topic, level, mode) {
+  const t = topics.indexOf(topic);
+  const l = levels.indexOf(level);
+  const interview = mode === "Mock interview";
+  const rows = interview ? interviewCases(t, l) : [
+    ...bank[t][l],
+    ...Array.from({ length: 6 }, (_, v) => generated(t, l, v)).flat()
+  ];
+  return rows.map(([prompt, correct, b, c, explanation], id) => ({
+    id, prompt, correct, explanation, options: [correct, b, c],
+    family: interview ? Math.floor(id / 2) : id < 3 ? id : 3 + (id - 3) % 6
+  }));
+}
+
+const fallback = new Map();
+
+export function practiceKey(account, topic, level, mode) {
+  return JSON.stringify(["practice-v1", account, topic, level, mode]);
+}
+
+export function progress(key) {
+  let data = fallback.get(key);
+  if (!data) {
+    try { data = JSON.parse(localStorage.getItem(key)); }
+    catch { data = null; }
+  }
+  const ids = list => Array.isArray(list) ? [...new Set(list.filter(Number.isInteger))] : [];
+  return {
+    seen: ids(data?.seen),
+    missed: ids(data?.missed),
+    sinceReview: Number.isInteger(data?.sinceReview) ? data.sinceReview : 0
+  };
+}
+
+export function recordAnswer(key, item, choice) {
+  const data = progress(key);
+  const { id } = item;
+  data.seen = [...data.seen.filter(x => x !== id), id];
+  data.missed = data.missed.filter(x => x !== id);
+  if (choice !== item.correct) data.missed.push(id);
+  data.sinceReview = item.review ? 0 : data.sinceReview + 1;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    fallback.delete(key);
+  } catch { fallback.set(key, data); }
+  return data;
+}
+
+export function questions(topic, level, mode = "Quiz", history = { seen: [], missed: [], sinceReview: 0 }) {
+  const items = pool(topic, level, mode);
+  const { seen, missed, sinceReview } = history;
+  const selected = [];
+  const recent = seen.slice(-3);
+  const due = missed.find(id => items[id] && !recent.includes(id));
+  if (sinceReview >= 6 && due !== undefined) selected.push(items[due]);
+
+  // Prefer new prompts, then replay in least recently answered order.
+  const candidates = [
+    ...shuffle(items.filter(item => !seen.includes(item.id))),
+    ...seen.map(id => items[id]).filter(Boolean)
+  ];
+  // Spread remaining variants across the rounds left in this set.
+  const freshCount = candidates.filter(item => !seen.includes(item.id)).length;
+  const roundsLeft = Math.ceil((freshCount + selected.length) / 3);
+  while (selected.length < 3) {
+    const remaining = candidates.filter(item => !selected.includes(item));
+    const fresh = remaining.filter(item => !seen.includes(item.id));
+    const choices = fresh.length ? fresh : remaining.slice(0, 3);
+    const diverse = choices.filter(item => !selected.some(other => other.family === item.family));
+    const priority = fresh.length && diverse.find(item =>
+      fresh.filter(other => other.family === item.family).length >= roundsLeft
+    );
+    selected.push(priority || diverse[0] || choices[0]);
+  }
+  return selected.map(item => ({
+    ...item, review: missed.includes(item.id), options: shuffle(item.options)
+  }));
 }

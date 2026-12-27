@@ -54,3 +54,11 @@
 @media (max-width: 370px) {
   .mentor-studio .ms-wrap, .mentor-studio .ms-card { padding: 10px; }
 }
+.mentor-studio pre {
+  background: var(--bg-elevated);
+  padding: 12px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 14px/1.5 monospace;
+}

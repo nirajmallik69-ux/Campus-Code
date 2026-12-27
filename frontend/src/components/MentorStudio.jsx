@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowSquareOut, CheckCircle, ArrowClockwise, Target, Lightning } from "@phosphor-icons/react";
 import { aiApi } from "../lib/api";
-import { dailyChallenge, goalProgress, levels, questions, topics } from "./mentorPractice";
+import { dailyChallenge, goalProgress, levels, questions, topics, pool, practiceKey, progress, recordAnswer } from "./mentorPractice";
 import "./MentorStudio.css";
 
 const dateFormat = new Intl.DateTimeFormat("en-IN", {
@@ -88,7 +88,8 @@ function Challenge({ report }) {
     <a className="ms-primary" href={challenge.url} target="_blank" rel="noopener noreferrer">Solve on LeetCode <ArrowSquareOut /></a>
     <div key={challenge.name}>
       <details><summary>Hint</summary><p>{challenge.hint}</p></details>
-      <details><summary>Solution outline</summary><p>{challenge.solution}</p></details>
+      {challenge.solution ? <details><summary>Solution outline</summary><p>{challenge.solution}</p></details> :
+        <a href={challenge.url + "solutions/"} target="_blank" rel="noopener noreferrer">Explore solutions on LeetCode <ArrowSquareOut /></a>}
     </div>
   </section>;
 }
@@ -180,10 +181,11 @@ function Coach({ account, now, cache }) {
   </>;
 }
 
-function Practice({ round, setRound }) {
-  const [topic, setTopic] = useState(topics[0]);
-  const [level, setLevel] = useState(levels[0]);
-  const [mode, setMode] = useState("Quiz");
+function Practice({ account, round, setRound }) {
+  const [topic, setTopic] = useState(round?.topic || topics[0]);
+  const [level, setLevel] = useState(round?.level || levels[0]);
+  const [mode, setMode] = useState(round?.mode || "Quiz");
+  const key = practiceKey(account, topic, level, mode);
   const title = useRef(null);
   const step = round?.results.length;
   const current = round?.items[step];
@@ -195,23 +197,35 @@ function Practice({ round, setRound }) {
   }, [step, round?.checked, round?.answered]);
 
   function start() {
-    setRound({ topic, level, mode, items: questions(topic, level), results: [], draft: "", answered: false, checked: "" });
+    setRound({ topic, level, mode, items: questions(topic, level, mode, progress(key)), results: [], draft: "", answered: false, checked: "" });
   }
-  if (!round) return <section className="ms-card">
-    <small>3 questions · No AI credits</small>
-    <h2>Practice a skill</h2>
-    <div className="ms-line">{["Quiz", "Mock interview"].map(m =>
-      <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}</div>
-    <p>{mode === "Quiz" ? "Choose an answer and get an explanation after each question." :
-      "Explain your reasoning first, then answer a knowledge check. Only the choices are scored. Your notes stay in memory for self-review."}</p>
-    <label>Subject<select value={topic} onChange={e => setTopic(e.target.value)}>
-      {topics.map(t => <option key={t}>{t}</option>)}
-    </select></label>
-    <label>Difficulty<select value={level} onChange={e => setLevel(e.target.value)}>
-      {levels.map(l => <option key={l}>{l}</option>)}
-    </select></label>
-    <button className="ms-primary" onClick={start}>Start {mode.toLowerCase()}</button>
-  </section>;
+  function answer(option) {
+    recordAnswer(key, current, option);
+    update({ checked: option });
+  }
+
+  if (!round) {
+    const history = progress(key);
+    const counts = topics.map(t => progress(practiceKey(account, t, level, mode)).missed.length);
+    const focus = topics[counts.indexOf(Math.max(...counts))];
+    return <section className="ms-card">
+      <small>3 questions · No AI credits</small>
+      <h2>Practice a skill</h2>
+      <div className="ms-line">{["Quiz", "Mock interview"].map(m =>
+        <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{m}</button>)}</div>
+      <p>{mode === "Quiz" ? "Choose an answer and get an explanation after each question." :
+        "Explain your reasoning first, then answer a knowledge check. Only the choices are scored. Your notes stay in memory for self-review."}</p>
+      <label>Subject<select value={topic} onChange={e => setTopic(e.target.value)}>
+        {topics.map(t => <option key={t}>{t}</option>)}
+      </select></label>
+      <label>Difficulty<select value={level} onChange={e => setLevel(e.target.value)}>
+        {levels.map(l => <option key={l}>{l}</option>)}
+      </select></label>
+      <p>{history.seen.length} of {pool(topic, level, mode).length} attempted on this device · {history.missed.length} to review</p>
+      {Math.max(...counts) > 0 && <p>Suggested revision · {focus}. Missed questions return in later rounds.</p>}
+      <button className="ms-primary" onClick={start}>Start {mode.toLowerCase()}</button>
+    </section>;
+  }
 
   const score = round.results.filter((r, i) => r.choice === round.items[i].correct).length;
   if (!current) return <section className="ms-card">
@@ -222,7 +236,8 @@ function Practice({ round, setRound }) {
     {round.results.map((result, i) => {
       const item = round.items[i];
       return <details key={item.prompt}>
-        <summary>{result.choice === item.correct ? "Correct" : "Review"} · {item.prompt}</summary>
+        <summary>{result.choice === item.correct ? "Correct" : "Review"} · {item.prompt.split("\n\n")[0]}</summary>
+        {item.prompt.includes("\n\n") && <pre>{item.prompt.split("\n\n")[1]}</pre>}
         {interview && <p>Your explanation · {result.draft}</p>}
         <p>You chose {result.choice}. <b>Answer · {item.correct}</b></p>
         <p>{item.explanation}</p>
@@ -244,8 +259,9 @@ function Practice({ round, setRound }) {
       <button onClick={() => update({ quitting: false })}>Keep going</button>
     </div>}
     <progress aria-label="Question progress" max={round.items.length} value={step + 1} />
-    <small>{round.mode} · Question {step + 1} of {round.items.length}</small>
-    <h2 ref={title} tabIndex={-1}>{current.prompt}</h2>
+    <small>{round.mode} · Question {step + 1} of {round.items.length}{current.review && " · Review"}</small>
+    <h2 ref={title} tabIndex={-1}>{current.prompt.split("\n\n")[0]}</h2>
+    {current.prompt.includes("\n\n") && <pre>{current.prompt.split("\n\n")[1]}</pre>}
     {interview && !round.answered ? <>
       <label>Explain your reasoning and give an example.
         <textarea rows={5} maxLength={1500} value={round.draft} onChange={e => update({ draft: e.target.value })} />
@@ -254,7 +270,7 @@ function Practice({ round, setRound }) {
     </> : <>
       {interview && <p>Your explanation · {round.draft}</p>}
       {!round.checked ? current.options.map(option =>
-        <button className="ms-option" key={option} onClick={() => update({ checked: option })}>{option}</button>) :
+        <button className="ms-option" key={option} onClick={() => answer(option)}>{option}</button>) :
         <div role="status">
           <h3>{round.checked === current.correct ? <><CheckCircle /> Correct</> : "Review this answer"}</h3>
           <p>Your choice · {round.checked}</p>
@@ -268,7 +284,7 @@ function Practice({ round, setRound }) {
 export default function MentorStudio({ page, account, now, cache, round, setRound }) {
   return <div className="mentor-studio" key={page} role="region" aria-label={page} tabIndex={0}>
     <div className="ms-wrap">
-      {page === "Coach" ? <Coach account={account} now={now} cache={cache} /> : <Practice round={round} setRound={setRound} />}
+      {page === "Coach" ? <Coach account={account} now={now} cache={cache} /> : <Practice account={account} round={round} setRound={setRound} />}
     </div>
   </div>;
 }
