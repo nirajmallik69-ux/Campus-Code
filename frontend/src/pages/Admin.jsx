@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Users, CheckCircle as CheckCircle2, Stack as Layers, Clock, MagnifyingGlass as Search, ArrowsClockwise as RefreshCw, Eye, ClockCounterClockwise as History, Warning as AlertTriangle, ArrowSquareOut as ExternalLink, Phone, Envelope as Mail, Shield } from "@phosphor-icons/react";
 import { adminApi } from "../lib/api";
@@ -69,7 +69,8 @@ const getActorDisplayName = (entry) => {
   return raw;
 };
 
-function AuditLogPanel() {
+function AuditLogPanel({ enabled }) {
+  const latestRequest = useRef(0);
   const [entries, setEntries] = useState(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -79,6 +80,7 @@ function AuditLogPanel() {
   const [error, setError] = useState(null);
 
   const load = useCallback(async (targetType = filterType, targetPage = 1, append = false) => {
+    const request = ++latestRequest.current;
     if (append) {
       setLoadingMore(true);
     } else {
@@ -91,20 +93,23 @@ function AuditLogPanel() {
         limit: 20,
         type: targetType === "deletions" ? "deletions" : targetType === "sync_failures" ? "sync_failures" : ""
       });
+      if (request !== latestRequest.current) return;
       setEntries((prev) => (append && prev ? [...prev, ...data.entries] : data.entries));
       setTotal(data.total || 0);
       setPage(targetPage);
     } catch (err) {
-      setError(friendlyErrorMessage(err, "Unable to load activity logs."));
+      if (request === latestRequest.current) setError(friendlyErrorMessage(err, "Unable to load activity logs."));
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (request === latestRequest.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   }, [filterType]);
 
   useEffect(() => {
-    load(filterType, 1, false);
-  }, [filterType]);
+    if (enabled) load(filterType, 1, false);
+  }, [enabled, filterType, load]);
 
   const handleFilterChange = (type) => {
     if (type === filterType) return;
@@ -198,7 +203,7 @@ function AuditLogPanel() {
               letterSpacing: "normal"
             }}
             onClick={() => load(filterType, 1, false)}
-            disabled={loading}
+            disabled={!enabled || loading}
           >
             <RefreshCw size={13} className={loading ? "spinner" : ""} /> Refresh
           </button>
@@ -564,6 +569,9 @@ export default function Admin() {
   const toast = useToast();
   const navigate = useNavigate();
 
+  const [overviewReady, setOverviewReady] = useState(false);
+  const listRequest = useRef(0);
+  const statsRequest = useRef(0);
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState(null);
@@ -587,7 +595,9 @@ export default function Admin() {
   const [adminsLoading, setAdminsLoading] = useState(false);
   const [adminsError, setAdminsError] = useState(null);
 
-  const loadAdmins = useCallback(async () => {
+  const openAdmins = async () => {
+    setAdminsModalOpen(true);
+    if (adminsLoading) return;
     setAdminsLoading(true);
     setAdminsError(null);
     try {
@@ -598,48 +608,56 @@ export default function Admin() {
     } finally {
       setAdminsLoading(false);
     }
-  }, []);
+  };
 
   const loadStats = useCallback(async () => {
+    const request = ++statsRequest.current;
     setStatsLoading(true);
     setStatsError(null);
     try {
       const data = await adminApi.stats();
-      setStats(data);
+      if (request === statsRequest.current) setStats(data);
     } catch (err) {
-      setStatsError(friendlyErrorMessage(err, "Unable to load admin statistics."));
+      if (request === statsRequest.current) setStatsError(friendlyErrorMessage(err, "Unable to load admin statistics."));
     } finally {
-      setStatsLoading(false);
+      if (request === statsRequest.current) setStatsLoading(false);
     }
   }, []);
 
   const loadList = useCallback(async () => {
+    const request = ++listRequest.current;
     setListLoading(true);
     setListError(null);
     try {
       const data = await adminApi.listStudents({ page, limit: PAGE_SIZE, search, year: year || undefined });
+      if (request !== listRequest.current) return;
       setList(data);
       if (data.totalPages > 0 && page > data.totalPages) {
         setPage(1);
       }
     } catch (err) {
-      setListError(friendlyErrorMessage(err, "Unable to load the student list."));
+      if (request === listRequest.current) setListError(friendlyErrorMessage(err, "Unable to load the student list."));
     } finally {
-      setListLoading(false);
+      if (request === listRequest.current) {
+        setListLoading(false);
+        setOverviewReady(true);
+      }
     }
   }, [page, search, year]);
-
-  useEffect(() => {
-    loadStats();
-  }, [loadStats]);
 
   useEffect(() => {
     loadList();
   }, [loadList]);
 
+  // Give students a head start without blocking other panels on a slow list.
   useEffect(() => {
-    loadAdmins();
-  }, [loadAdmins]);
+    if (overviewReady) {
+      loadStats();
+      return;
+    }
+    const timer = setTimeout(() => setOverviewReady(true), 350);
+    return () => clearTimeout(timer);
+  }, [overviewReady, loadStats]);
 
   // Debounce free-text search so we don't hit the API on every keystroke.
   useEffect(() => {
@@ -734,9 +752,9 @@ export default function Admin() {
           )}
           <Button
             variant="secondary"
-            onClick={() => setAdminsModalOpen(true)}
+            onClick={openAdmins}
           >
-            <Shield size={16} /> Admins {adminsList ? `(${adminsList.length})` : ""}
+            <Shield size={16} /> Admins {stats?.adminCount != null || adminsList ? `(${adminsList?.length ?? stats.adminCount})` : ""}
           </Button>
           <ContributorManager />
           <Button variant="primary" onClick={() => setSyncAllOpen(true)} disabled={syncAllRunning}>
@@ -772,7 +790,7 @@ export default function Admin() {
         </div>
       )}
 
-      <AuditLogPanel />
+      <AuditLogPanel enabled={overviewReady} />
 
       <h2 className="section-title">Student Management</h2>
       <p className="section-subtitle">Search, filter, and manage every student's Campus Code account.</p>

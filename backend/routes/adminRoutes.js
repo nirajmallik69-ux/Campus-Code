@@ -12,7 +12,7 @@ const AuditLog = require("../models/AuditLog");
 const { permanentlyDeleteStudent } = require("../services/accountService");
 const { runYearProgression } = require("../services/yearProgressionService");
 const { refreshAllCampusRanks } = require("../services/rankService");
-const { fetchWithCoalescing } = require("../services/cacheService");
+const { fetchWithCoalescing, ADMIN_STATS_KEY, clearAdminStats } = require("../services/cacheService");
 
 // A malformed :id (wrong length/characters) would otherwise reach
 // Mongoose and throw a CastError, which the generic error handler
@@ -63,9 +63,8 @@ router.use("/contributors", require("./contributorRoutes").admin);
 router.get(
     "/stats",
     asyncHandler(async (req, res) => {
-        const statsPayload = await fetchWithCoalescing("admin:overview:stats", async () => {
+        const statsPayload = await fetchWithCoalescing(ADMIN_STATS_KEY, async () => {
             const [
-                totalStudents,
                 byYear,
                 lcSyncedUsers,
                 cfSyncedUsers,
@@ -78,11 +77,13 @@ router.get(
                 ccLast,
                 gfgLast
             ] = await Promise.all([
-                User.countDocuments({ role: { $in: ["student", "admin"] } }),
-
                 User.aggregate([
                     { $match: { role: { $in: ["student", "admin"] } } },
-                    { $group: { _id: "$year", count: { $sum: 1 } } },
+                    { $group: {
+                        _id: "$year",
+                        count: { $sum: 1 },
+                        admins: { $sum: { $cond: [{ $eq: ["$role", "admin"] }, 1, 0] } }
+                    } },
                     { $sort: { _id: 1 } }
                 ]),
 
@@ -134,7 +135,8 @@ router.get(
             const newestSync = syncCandidates[0] || null;
 
             return {
-                totalStudents,
+                adminCount: byYear.reduce((sum, row) => sum + row.admins, 0),
+                totalStudents: byYear.reduce((sum, row) => sum + row.count, 0),
                 byYear: byYear.map((row) => ({
                     year: row._id,
                     count: row.count
@@ -142,7 +144,7 @@ router.get(
                 totalWithSyncedStats: allSyncedUserIds.size,
                 lastSync: newestSync
             };
-        }, 30);
+        }, 300);
 
         return res.json(statsPayload);
     })
@@ -223,9 +225,10 @@ router.get(
                 .select(
                     "name email sicId year branch whatsappNumber leetcodeUsername codeforcesUsername hackerrankUsername codechefUsername geeksforgeeksUsername profilePicture role createdAt"
                 )
-                .sort({ createdAt: -1 })
+                .sort({ createdAt: -1, _id: -1 })
                 .skip(skip)
-                .limit(limit),
+                .limit(limit)
+                .lean(),
 
             User.countDocuments(filter)
         ]);
@@ -317,6 +320,7 @@ router.get(
         }
 
         if (needsRefresh) {
+            await clearAdminStats();
             [stats, cfStats, hrStats, ccStats, gfgStats] = await Promise.all([
                 LeetCodeStats.findOne({ userId: user._id }).select("-__v"),
                 CodeforcesStats.findOne({ userId: user._id }).select("-__v"),
@@ -980,14 +984,12 @@ router.post(
 router.get(
     "/audit-log",
     asyncHandler(async (req, res) => {
-        // Enforce 30-day retention window in MongoDB, cleaning up records older than 30 days
-        await AuditLog.pruneOldLogs(30);
-
         const page = Math.max(1, Number(req.query.page) || 1);
         const limit = Math.max(1, Math.min(100, Number(req.query.limit) || 20));
         const filterType = req.query.type; // "deletions" or "all"
 
-        const query = {};
+        // The TTL monitor runs periodically. Hide expired rows between passes.
+        const query = { createdAt: { $gte: new Date(Date.now() - 30 * 86400000) } };
         if (filterType === "deletions") {
             query.action = {
                 $in: [
@@ -1014,7 +1016,11 @@ router.get(
         ]);
 
         // Resolve admin users so even older/unpopulated logs display the actual admin's name
-        const adminUsers = await User.find({ role: "admin" }).select("_id name email").lean();
+        const needsLookup = name => !name || name === "Admin" || (typeof name === "string" && name.includes("@"));
+        const actorName = entry => entry.actorId?.name || entry.details?.adminName || entry.details?.deletedBy;
+        const adminUsers = rawEntries.some(entry => entry.actorType === "admin" && needsLookup(actorName(entry)))
+            ? await User.find({ role: "admin" }).select("_id name email").lean()
+            : [];
         const adminMap = new Map();
         adminUsers.forEach((a) => {
             if (a._id) adminMap.set(String(a._id), a.name || a.email);
@@ -1023,12 +1029,8 @@ router.get(
 
         const entries = rawEntries.map((entry) => {
             if (entry.actorType === "admin") {
-                let resolvedAdmin =
-                    entry.actorId?.name ||
-                    entry.details?.adminName ||
-                    entry.details?.deletedBy;
-
-                if (!resolvedAdmin || resolvedAdmin === "Admin" || (typeof resolvedAdmin === "string" && resolvedAdmin.includes("@"))) {
+                let resolvedAdmin = actorName(entry);
+                if (needsLookup(resolvedAdmin)) {
                     const idKey = entry.actorId?._id ? String(entry.actorId._id) : String(entry.actorId || "");
                     const emailKey = (entry.actorId?.email || entry.actorName || "").toLowerCase();
                     resolvedAdmin = adminMap.get(idKey) || adminMap.get(emailKey) || (adminUsers.length > 0 ? adminUsers[0].name : null) || resolvedAdmin;

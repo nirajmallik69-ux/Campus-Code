@@ -6,10 +6,23 @@ const inflightQueries = new Map();
 
 // Incremented on cache invalidation to prevent in-flight queries from writing stale data
 let cacheGeneration = 0;
+const ADMIN_STATS_KEY = "admin:overview:stats";
+
+// Keep just one small summary per process on installations without Redis.
+let localStats = null;
+const clearAdminStats = async () => {
+    cacheGeneration++;
+    inflightQueries.delete(ADMIN_STATS_KEY);
+    localStats = null;
+    await deleteCache(ADMIN_STATS_KEY);
+};
 
 // Safely fetch a cached JSON value from Redis.
 // Returns null if Redis is not configured, down, or on key miss.
 const getCache = async (key) => {
+    if (key === ADMIN_STATS_KEY && !process.env.REDIS_URL) {
+        return localStats?.until > Date.now() ? localStats.value : null;
+    }
     try {
         const client = getRedisClient();
         if (!client || client.status === "end" || client.status === "close") return null;
@@ -26,6 +39,10 @@ const getCache = async (key) => {
 
 // Safely set a cached JSON value with a TTL in seconds (default 60s).
 const setCache = async (key, value, ttlSeconds = 60) => {
+    if (key === ADMIN_STATS_KEY && !process.env.REDIS_URL) {
+        localStats = { value, until: Date.now() + ttlSeconds * 1000 };
+        return;
+    }
     try {
         const client = getRedisClient();
         if (!client || client.status === "end" || client.status === "close") return;
@@ -91,8 +108,8 @@ const fetchWithCoalescing = async (cacheKey, fetchFn, ttlSeconds = 60) => {
 // Invalidate all leaderboard cache entries across campus and year views.
 // Called immediately whenever user ranks or stats are updated.
 const clearLeaderboardCache = async () => {
-    cacheGeneration++;
     inflightQueries.clear();
+    await clearAdminStats();
     try {
         const client = getRedisClient();
         if (!client || client.status === "end" || client.status === "close") return;
@@ -108,6 +125,8 @@ const clearLeaderboardCache = async () => {
 };
 
 module.exports = {
+    ADMIN_STATS_KEY,
+    clearAdminStats,
     getCache,
     setCache,
     deleteCache,

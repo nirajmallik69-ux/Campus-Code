@@ -1,4 +1,5 @@
 const express = require("express");
+const { clearAdminStats } = require("../services/cacheService");
 const router = express.Router();
 const transporter = require("../config/email");
 const jwt = require("jsonwebtoken");
@@ -440,6 +441,7 @@ router.post(
                 user = await User.create({
                     email
                 });
+                await clearAdminStats();
             } catch (createErr) {
                 if (createErr.code === 11000) {
                     user = await User.findOne({ email });

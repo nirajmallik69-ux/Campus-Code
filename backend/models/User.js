@@ -199,6 +199,9 @@ userSchema.index(
     }
 );
 
+// Support newest-first admin pagination with and without a year filter.
+userSchema.index({ role: 1, createdAt: -1, _id: -1 });
+userSchema.index({ year: 1, role: 1, createdAt: -1, _id: -1 });
 userSchema.index({ role: 1, totalPoints: -1 });
 userSchema.index({ year: 1, yearRank: 1 });
 userSchema.index({ role: 1, campusRank: 1 });

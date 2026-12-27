@@ -8,7 +8,7 @@ const mongoose = require("mongoose");
 // Retention Policy:
 // Preserves any 'n' number of records within a 30-day window.
 // Records older than 30 days are automatically deleted via MongoDB
-// TTL index and background pruning.
+// TTL index.
 const auditLogSchema = new mongoose.Schema(
     {
         actorType: {
@@ -60,23 +60,5 @@ const auditLogSchema = new mongoose.Schema(
         }
     }
 );
-
-// Prune audit logs older than retentionDays (defaults to 30 days).
-// Keeps any number of records ('n') within the 30-day window.
-auditLogSchema.statics.pruneOldLogs = async function (retentionDays = 30) {
-    try {
-        const cutoffDate = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
-        await this.deleteMany({
-            createdAt: { $lt: cutoffDate }
-        });
-    } catch (err) {
-        console.error("[AuditLog] Failed to prune audit logs older than 30 days:", err.message);
-    }
-};
-
-// Automatically prune logs older than 30 days on save
-auditLogSchema.post("save", function () {
-    this.constructor.pruneOldLogs(30).catch(() => {});
-});
 
 module.exports = mongoose.model("AuditLog", auditLogSchema);

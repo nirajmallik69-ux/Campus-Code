@@ -1,4 +1,5 @@
 const express = require("express");
+const { clearAdminStats } = require("../services/cacheService");
 
 const router = express.Router();
 
@@ -103,6 +104,7 @@ router.get(
         stats.lastUpdated = new Date();
 
         await stats.save();
+        await clearAdminStats();
 
         // -----------------------------------------
         // RESPONSE
