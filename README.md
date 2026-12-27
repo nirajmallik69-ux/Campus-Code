@@ -17,7 +17,7 @@
 </div>
 
 > [!NOTE]
-> Anyone can [browse the leaderboard](https://campus-code-switch.vercel.app/#leaderboard). You need to be a Silicon University's student to join.
+> Anyone can [browse the leaderboard](https://campus-code-switch.vercel.app/#leaderboard). Only Silicon University students can register. Complete your profile to compare students and use Campus Bot.
 
 ---
 
@@ -32,13 +32,29 @@
 
 ## Screenshots
 
-Filter the leaderboard by year, branch or platform. Select a student to see their public profile.
+<sub>All screenshots use fictional student profiles and sample scores.</sub>
 
-<img width="100%" src="docs/images/campus-code.png" alt="Campus Code homepage in light mode with sample rankings">
+<img width="100%" src="docs/images/campus-code.png" alt="Campus Code home page with the top three students and their daily rank changes">
 
-<img width="100%" src="docs/images/rankings.png" alt="Dark mode leaderboard showing the top three students, platform filters and scores">
+### Campus leaderboard
 
-<sub>Both screenshots use sample profiles and scores.</sub>
+Filter by year, branch or platform. The arrows show rank changes since the first snapshot of the day in IST. The leaderboard updates automatically after each two-hour sync.
+
+<img width="100%" src="docs/images/rankings.png" alt="Dark mode leaderboard with daily rank changes, platform filters and the Compare Students button">
+
+### Head-to-head comparison
+
+Select [Compare Students](https://campus-code-switch.vercel.app/compare) to compare ranks, points and solves across all five platforms. Copy the link to share the same students and metric with another registered student.
+
+<img width="100%" src="docs/images/compare.png" alt="Head-to-head comparison showing a 43-point gap and scores on each platform">
+
+### Campus Bot
+
+Ask about your rank, the gap to the top 10 or your progress over the past week. On mobile, open **Campus Bot** from the navigation menu.
+
+<p align="center">
+  <img width="358" src="docs/images/campus-bot.png" alt="Campus Bot showing a student's rank, profile and sync shortcuts, and the points for three Medium solves">
+</p>
 
 ## FAQ
 
@@ -66,7 +82,9 @@ Campus Code checks for updates every two hours. If a solve is still missing afte
 <details>
   <summary>What does Campus Bot do?</summary>
 
-Campus Bot is an AI mentor that answers questions about your coding progress. Students get 10 questions a day by default. Credits reset at midnight IST.
+Campus Bot uses synced scores and daily snapshots for supported ranking, comparison and progress questions. These answers cost no AI credits and remain available after you reach your daily limit.
+
+Coding help and personalized study plans use Gemini. Students get 10 AI credits per day by default. Credits reset at midnight IST.
 
 </details>
 
@@ -79,7 +97,7 @@ Follow the [development guide](docs/DEVELOPMENT.md) to start the Express API and
 Want to send a fix? Read [CONTRIBUTING](.github/CONTRIBUTING.md).
 
 > [!WARNING]
-> AI written code is fine, blind AI slop is not. Read it, run it and understand it before you send it.
+> **Direct pushes by AI agents are not allowed.** You may use AI to help write code. Review the diff, test the change and push it yourself. See the [AI contribution rules](.github/CONTRIBUTING.md#llm-usage).
 
 Found a bug? Report it on [issues](https://github.com/nirajmallik69-ux/Campus-Code/issues) with your browser version, device, the page you were on and what went wrong. A screenshot or screen recording helps. Hide any personal details first.
 
@@ -105,7 +123,7 @@ Found a bug? Report it on [issues](https://github.com/nirajmallik69-ux/Campus-Co
 | [HackerRank](backend/services/hackerrankService.js) | Public profiles, badges, challenge history and [HackerRank Stats](https://hackerrank-stats.tashif.codes/) |
 | [CodeChef](backend/services/codechefService.js) | Public profile pages and [CP Rating API](https://cp-rating-api.vercel.app/) for fallback lookups |
 | [GeeksforGeeks](backend/services/geeksforgeeksService.js) | Profile and practice endpoints for solved problems by difficulty |
-| [Google Gemini](backend/services/geminiService.js) | Campus Bot responses |
+| [Google Gemini](backend/services/geminiService.js) | Coding help and personalized study plans |
 | [Brevo and Resend](backend/config/email.js) | Sign-in codes and email notifications |
 | [Cloudinary](backend/routes/studentRoutes.js) | Profile photo uploads and removal |
 
@@ -117,13 +135,11 @@ Built by [Niraj Mallik](https://linkedin.com/in/nirajmallik) · Powered by [SWIT
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=nirajmallik69-ux%2FCampus-Code&amp;type=date&amp;legend=top-left">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=nirajmallik69-ux/Campus-Code&amp;type=date&amp;theme=dark&amp;legend=top-left">
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=nirajmallik69-ux/Campus-Code&amp;type=date&amp;legend=top-left">
-    <img width="100%" alt="Campus Code GitHub stars over time" src="https://api.star-history.com/chart?repos=nirajmallik69-ux/Campus-Code&amp;type=date&amp;legend=top-left">
-  </picture>
+<a href="https://github.com/nirajmallik69-ux/Campus-Code/stargazers">
+  <img width="100%" alt="Campus Code star history on GitHub" src="https://raw.githubusercontent.com/nirajmallik69-ux/Campus-Code/star-history/stars.svg">
 </a>
+
+<sub>The [daily chart](.github/workflows/star-history.yml) groups current [GitHub stargazers](https://github.com/nirajmallik69-ux/Campus-Code/stargazers) by the date they starred the repository (UTC).</sub>
 
 <div align="center">
   <sub>If Campus Code helps you track your progress, consider starring the repository.</sub>

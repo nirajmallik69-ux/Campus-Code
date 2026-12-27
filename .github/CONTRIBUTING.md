@@ -64,7 +64,9 @@ Contributions use the [GNU General Public License v3.0](../LICENSE). Preserve ex
 
 ## LLM usage
 
-You can use AI tools. Read the diff, run the code and make sure you can explain the change before submitting it. Mention any checks you could not run. Keep student records and credentials out of prompts.
+**Direct pushes by AI agents are not allowed.** You may use AI tools to draft code, tests or documentation. Review the full diff, run the relevant checks and push the changes to your branch yourself. Open a pull request and explain what changed and which checks you ran.
+
+You are responsible for every change you submit. Mention any checks you could not run. Keep student records and credentials out of prompts.
 
 ## How we write comments in the code
 
