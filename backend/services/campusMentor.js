@@ -41,13 +41,62 @@ function studentAnswer(viewer, student, detail = "", showGap = true) {
     return answer(text, self ? ["profile", "leaderboard"] : ["profile", "compare", "leaderboard"], student.sicId);
 }
 
+function syncAdvice(status, error, updated) {
+    if (status === "failed") {
+        if (/404|not found|invalid (user|handle)|does not exist/i.test(error)) return "Check your public handle. Ask an admin to correct it if necessary.";
+        if (/429|rate limit|too many requests/i.test(error)) return "The platform limited requests. Wait for the next automatic sync.";
+        if (/private|forbidden|403/i.test(error)) return "Check that your profile is visible when signed out. The platform may also be blocking requests.";
+        return "The latest attempt failed. Check the public profile and report repeated failures to an admin.";
+    }
+    if (!updated) return "Waiting for a first successful sync.";
+    return null;
+}
+
+// The scheduler runs at the top of every even hour in the server's local time.
+function nextSync(now) {
+    const next = new Date(now);
+    next.setHours(next.getHours() + 2 - next.getHours() % 2, 0, 0, 0);
+    return next;
+}
+
+async function coachReport(user, now = new Date()) {
+    const day = calendar.format(now);
+    const start = calendar.format(new Date(now.getTime() - 7 * 86400000));
+    const month = day.slice(0, 8) + "01";
+    const [rows, stats] = await Promise.all([
+        Snapshot.find({ userId: user._id, $or: [{ day: { $gte: start, $lte: day } }, { day: month }] })
+            .select("day totalPoints campusRank yearRank year -_id").sort({ day: 1 }).limit(9).lean(),
+        linkedStats(user)
+    ]);
+    const week = rows.filter(row => row.day >= start);
+    const baseline = week.find(row => row.day === start);
+    const comparable = week.length === 8 && week.every(row => Number.isFinite(row.totalPoints));
+    const points = user.totalPoints;
+    const gain = Number.isFinite(baseline?.totalPoints) ? points - baseline.totalPoints : null;
+    const solved = stats.reduce((sum, row) => sum + (row.solved || 0), 0);
+    return {
+        day, start, nextSync: nextSync(now), stats, points,
+        campusRank: user.campusRank, yearRank: user.yearRank,
+        monthlyStart: rows.find(row => row.day === month)?.totalPoints ?? null,
+        week: {
+            gain,
+            campus: user.campusRank && baseline?.campusRank ? baseline.campusRank - user.campusRank : null,
+            year: user.yearRank && baseline?.yearRank && user.year === baseline.year ? baseline.yearRank - user.yearRank : null,
+            active: comparable ? week.filter((row, i) => i && row.totalPoints > week[i - 1].totalPoints).length : null,
+            target: Math.max(3, Math.min(60, Math.ceil((gain || 0) * 1.1)))
+        },
+        difficulty: solved < 40 ? "Easy" : solved < 300 ? "Medium" : "Hard"
+    };
+}
+
 async function linkedStats(user, filter = platforms) {
     return Promise.all(filter.filter(p => user[p.handle]).map(async p => {
         const doc = await p.model.findOne({ userId: user._id })
-            .select(p.points + " totalSolved lastUpdated lastSyncStatus").lean();
+            .select(p.points + " totalSolved lastUpdated lastSyncStatus lastSyncError").lean();
         return {
             name: p.name, points: doc?.[p.points], solved: doc?.totalSolved,
-            updated: doc?.lastUpdated, status: doc?.lastSyncStatus
+            updated: doc?.lastUpdated, status: doc?.lastSyncStatus,
+            advice: syncAdvice(doc?.lastSyncStatus, doc?.lastSyncError, doc?.lastUpdated)
         };
     }));
 }
@@ -196,11 +245,15 @@ async function campusAnswer(message, user, previousTarget, now = new Date()) {
         }
         return answer("Easy, Medium and Hard solves earn 1, 2 and 3 points respectively on LeetCode, HackerRank and GeeksforGeeks.");
     }
-    if (/\b(sync|synced|syncing|last updated|not updated|refresh my stats)\b/.test(text)) {
+    const scoreIssue = /\b(points?|score|solves?)\b/.test(text)
+        && /\b(didn't|did not|haven't|hasn't|has not|not|never|unchanged|missing|stuck)\b/.test(text)
+        && /\b(increase\w*|chang\w*|updat\w*|count\w*|appear\w*|move\w*|unchanged|missing|stuck)\b/.test(text);
+    if (scoreIssue || /\b(sync|synced|syncing|last updated|not updated|refresh my stats)\b/.test(text)) {
         const stats = await linkedStats(user, selected);
         const lines = stats.map(p => "- " + p.name + ": " + (p.updated ? clock.format(p.updated) + " IST" : "No successful sync yet") +
-            (p.status === "failed" ? " (latest attempt failed)" : ""));
-        return answer(["Stats sync automatically every two hours.", ...lines,
+            (p.advice ? ". " + p.advice : ""));
+        return answer(["Stats sync automatically every two hours. Next scheduled run at " + clock.format(nextSync(now)) + " IST.", ...lines,
+            /points?|score|solves?/.test(text) && "Check whether the solve was accepted and counted before. CodeChef requires complete groups at lower ratings. GeeksforGeeks School and Basic solves earn no points.",
             !lines.length && "No linked accounts for this selection."].filter(Boolean).join("\n"), ["dashboard"]);
     }
     if (/\b(yesterday|this week|last week|7 days|seven days|consistent\w*|progress|trend|rank change|rank movement|today)\b/.test(text)
@@ -259,4 +312,4 @@ async function campusAnswer(message, user, previousTarget, now = new Date()) {
     return null;
 }
 
-module.exports = { campusAnswer, viewerFields };
+module.exports = { campusAnswer, viewerFields, coachReport };

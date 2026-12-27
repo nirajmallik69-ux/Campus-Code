@@ -5,7 +5,7 @@ const User = require("../models/User");
 const Snapshot = require("../models/RankSnapshot");
 const Codeforces = require("../models/CodeforcesStats");
 const LeetCode = require("../models/LeetCodeStats");
-const { campusAnswer } = require("../services/campusMentor");
+const { campusAnswer, coachReport } = require("../services/campusMentor");
 
 test("free campus answers use live rankings, scoped ratings and IST snapshots",
     { skip: !process.env.TEST_MONGO_PORT }, async t => {
@@ -50,6 +50,10 @@ test("free campus answers use live rankings, scoped ratings and IST snapshots",
     assert.equal((await ask("Create a seven-day DSA practice plan")).context.platforms.length, 2);
     assert.equal(await ask("Implement a top 10 leaderboard in Python"), null);
     assert.match((await ask("My progress this week")).reply, /don't have a snapshot/);
+    const early = await coachReport(viewer, now);
+    assert.equal(early.week.gain, null);
+    assert.equal(early.week.active, null);
+    assert.equal(early.monthlyStart, null);
     await Snapshot.collection.insertMany(Array.from({ length: 8 }, (_, i) => ({
         _id: "snap" + i, day: "2026-12-" + (19 + i), userId: viewer._id,
         campusRank: 18 - i, totalPoints: 80 + i, year: 2, yearRank: 17 - i
@@ -57,4 +61,39 @@ test("free campus answers use live rankings, scoped ratings and IST snapshots",
     assert.match((await ask("How has my rank changed since yesterday?")).reply, /up 1/);
     assert.match((await ask("How many points did I gain this week?")).reply, /\+11/);
     assert.match((await ask("Am I improving consistently?")).reply, /7 of the last 7/);
+    await LeetCode.updateOne({ userId: viewer._id }, {
+        lastSyncStatus: "failed", lastSyncError: "429 private log details"
+    });
+    await Snapshot.collection.insertOne({ _id: "month", userId: viewer._id, day: "2026-12-01", totalPoints: 24 });
+    const report = await coachReport(viewer, now);
+    assert.equal(report.difficulty, "Medium");
+    assert.equal(report.monthlyStart, 24);
+    assert.deepEqual(report.week, { gain: 11, campus: 7, year: 7, active: 7, target: 13 });
+    assert.ok(report.nextSync > now && report.nextSync - now <= 7200000);
+    assert.equal(report.nextSync.getHours() % 2, 0);
+    assert.match(report.stats[0].advice, /limited requests/);
+    assert.doesNotMatch(JSON.stringify(report), /private log|email|username|sicId/i);
+    const changedYear = await coachReport({ ...viewer, year: 3 }, now);
+    assert.equal(changedYear.week.year, null);
+    assert.match((await ask("My points did not change")).reply, /CodeChef/);
+    assert.match((await ask("Why didn't my points increase?")).reply, /CodeChef/);
+
+    const app = require("express")();
+    const jwt = require("jsonwebtoken");
+    const incomplete = new mongoose.Types.ObjectId();
+    await User.collection.insertOne({ _id: incomplete, role: "student", email: "pending@example.test" });
+    t.mock.method(jwt, "verify", token => ({ userId: token === "pending" ? incomplete : viewer._id }));
+    app.use("/ai", require("../routes/aiRoutes"));
+    const server = app.listen(0, "127.0.0.1");
+    t.after(() => server.close());
+    await require("node:events").once(server, "listening");
+    const url = "http://127.0.0.1:" + server.address().port + "/ai/coach";
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal((await fetch(url, { headers: { Authorization: "Bearer pending" } })).status, 409);
+    const response = await fetch(url + "?userId=" + rows[0]._id, { headers: { Authorization: "Bearer viewer" } });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const body = await response.json();
+    assert.equal(body.points, viewer.totalPoints);
+    assert.doesNotMatch(JSON.stringify(body), /private log|email|username|sicId/i);
 });

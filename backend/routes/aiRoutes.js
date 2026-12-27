@@ -5,7 +5,7 @@ const asyncHandler = require("../middleware/asyncHandler");
 const AiUsage = require("../models/AiUsage");
 const User = require("../models/User");
 const { askGeminiMentor, localReply } = require("../services/geminiService");
-const { campusAnswer, viewerFields } = require("../services/campusMentor");
+const { campusAnswer, viewerFields, coachReport } = require("../services/campusMentor");
 
 const DAILY_LIMIT = parseInt(process.env.AI_DAILY_LIMIT, 10) || 10;
 
@@ -59,6 +59,13 @@ router.get("/credits", authenticateToken, asyncHandler(async (req, res) => {
     const account = await accountStatus(req.user.userId, getTodayISTString());
     if (!account) return res.status(401).json({ message: "Please sign in again." });
     res.json(account.credits);
+}));
+
+router.get("/coach", authenticateToken, asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user.userId).select(viewerFields).lean();
+    if (!user) return res.status(401).json({ message: "Please sign in again." });
+    if (!user.sicId) return res.status(409).json({ message: "Complete your profile to use Coach." });
+    res.set("Cache-Control", "private, no-store").json(await coachReport(user));
 }));
 
 const pending = new Set();

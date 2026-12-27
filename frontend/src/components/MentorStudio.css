@@ -1,0 +1,56 @@
+.mentor-studio {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  background: var(--bg-elevated);
+  scrollbar-width: thin;
+}
+.mentor-studio .ms-wrap { max-width: 680px; margin: auto; padding: 14px 16px 28px; }
+.mentor-studio .ms-line, .mentor-studio h3, .mentor-studio .ms-primary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+.mentor-studio .ms-line { justify-content: space-between; }
+.mentor-studio .ms-card {
+  margin-top: 12px; border: 1px solid var(--border); border-radius: 16px;
+  background: var(--surface); padding: 16px; overflow-wrap: anywhere;
+}
+.mentor-studio .ms-card:first-child { margin-top: 0; }
+.mentor-studio .ms-feature { background: linear-gradient(120deg, var(--mb-tint), var(--surface)); }
+.mentor-studio h2 { font-size: 19px; line-height: 1.35; margin: 12px 0; letter-spacing: -.45px; }
+.mentor-studio h3 { font-size: 15px; margin: 0; }
+.mentor-studio h3 svg { font-size: 20px; color: var(--mb-blue); }
+.mentor-studio p { margin: 8px 0; color: var(--text-secondary); font-size: 13px; }
+.mentor-studio small { font-size: 12px; }
+.mentor-studio button, .mentor-studio .ms-primary {
+  min-height: 36px; border: 1px solid var(--border-strong); border-radius: 10px;
+  padding: 7px 11px; font-size: 13px; font-weight: 600; color: var(--mb-blue); gap: 6px;
+}
+.mentor-studio .ms-primary, .mentor-studio .ms-primary:hover:not(:disabled) {
+  width: fit-content; background: #2058c8; border-color: transparent;
+  color: white; text-decoration: none; margin: 10px 0;
+}
+.mentor-studio .ms-primary:hover:not(:disabled) { background: #1746a3; }
+.mentor-studio .ms-option { text-align: left; width: 100%; margin-top: 10px; padding: 12px; }
+.mentor-studio .ms-line button[aria-pressed] { flex: 1; justify-content: center; }
+.mentor-studio .ms-line button[aria-pressed=true] { border-color: var(--mb-blue); }
+.mentor-studio label { display: grid; gap: 5px; margin: 14px 0; font-weight: 500; }
+.mentor-studio :is(select,input,textarea) {
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 9px;
+  min-width: 0; padding: 8px; font-size: 14px; color: var(--text-primary);
+}
+.mentor-studio summary { cursor: pointer; color: var(--mb-blue); font-weight: 500; padding: 9px 0; }
+.mentor-studio details, .mentor-studio .ms-status { border-top: 1px solid var(--border); margin-top: 8px; }
+.mentor-studio .ms-status { padding: 8px 0; }
+.mentor-studio .ms-status span { color: var(--text-secondary); text-transform: capitalize; font-size: 12px; }
+.mentor-studio progress { width: 100%; height: 10px; accent-color: var(--mb-blue); margin: 12px 0 5px; }
+.mentor-studio .ms-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.mentor-studio .ms-grid > div { background: var(--bg-elevated); border-radius: 10px; padding: 8px; }
+.mentor-studio .ms-grid strong { display: block; font-size: 18px; }
+.mentor-studio .ms-up { color: var(--mb-blue); }
+@media (max-width: 860px) {
+  .mentor-studio :is(select,input,textarea) { font-size: 16px; }
+  .mentor-studio button { min-height: 42px; }
+}
+@media (max-width: 370px) {
+  .mentor-studio .ms-wrap, .mentor-studio .ms-card { padding: 10px; }
+}

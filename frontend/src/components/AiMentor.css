@@ -216,3 +216,22 @@
 }
 @media (max-width: 360px) { .mb-avatar, .mb-credits progress { display: none; } }
 @media (prefers-reduced-motion: reduce) { .mb-thinking i { animation: none; } }
+
+.mb-panel .mb-pages {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.mb-panel .mb-pages button {
+  flex: 1;
+  justify-content: center;
+  border-radius: 9px;
+  padding: 8px;
+  min-height: 38px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.mb-panel .mb-pages button[aria-pressed=true] { color: var(--mb-blue); }

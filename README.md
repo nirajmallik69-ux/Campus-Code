@@ -50,11 +50,38 @@ Select [Compare Students](https://campus-code-switch.vercel.app/compare) to comp
 
 ### Campus Bot
 
-Ask about your rank, the gap to the top 10 or your progress over the past week. On mobile, open **Campus Bot** from the navigation menu. On desktop, select the robot and expand the chat for more space to read code.
+On mobile, open **Campus Bot** from the menu. On desktop, select the robot. Registered students can switch between three sections.
+
+| Section | What you can do |
+| --- | --- |
+| Chat | Check a rank, compare students, troubleshoot a sync or ask for coding help. |
+| Coach | Try a daily challenge, set a goal and review the past seven days. |
+| Practice | Take a three-question quiz or rehearse a technical interview. |
 
 <p align="center">
-  <img width="358" src="docs/images/campus-bot.png" alt="Campus Bot showing a student's rank, profile and sync shortcuts, and the points for three Medium solves">
+  <img width="31%" src="docs/images/campus-bot.png" alt="Chat showing a campus rank and the points for three Medium solves">
+  <img width="31%" src="docs/images/coach.png" alt="Coach showing a daily challenge, monthly goal and weekly report">
+  <img width="31%" src="docs/images/quiz.png" alt="Practice quiz about finding the shortest path in an unweighted graph">
 </p>
+
+<details>
+  <summary>How do Coach and Practice work?</summary>
+
+**Coach** recommends a difficulty from your synced solve count. Choose Easy, Medium or Hard, open the problem on LeetCode and reveal a hint or solution outline if needed. The 21 challenges rotate on a seven-day cycle at midnight IST. The selection does not check whether you have solved a particular problem.
+
+The weekly report compares current totals with the first snapshot seven days ago. A positive rank change means you moved up. Missing snapshots are marked as unavailable. **Refresh report** reads Campus Code's saved results without triggering a platform sync.
+
+Set one goal per account on this browser. Track total points, a campus rank or points gained this month. Monthly progress starts from the first day of the month when available, otherwise from the score when you set the goal. Goals stay on this device after logout. Use **Edit goal → Remove goal** to delete one.
+
+**Practice** includes 45 questions across data structures and algorithms, operating systems, databases, object-oriented programming and networking. Both modes use the same bank. In a mock interview, explain your reasoning before answering each multiple-choice question. The summary scores the choices and shows your notes beside the reference explanations for self-review. Notes stay in memory and are discarded when you end the round, start a new one, sign out or refresh the page.
+
+<p align="center">
+  <img width="330" src="docs/images/interview.png" alt="Networking mock interview with an explanation field before the knowledge check">
+</p>
+
+Coach and Practice use no Gemini requests or AI credits.
+
+</details>
 
 ## FAQ
 

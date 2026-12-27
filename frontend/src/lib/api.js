@@ -324,6 +324,7 @@ export const adminApi = {
 // ------------------------------------------------------------
 
 export const aiApi = {
+  coach: (signal) => request("/ai/coach", { signal }),
   getCredits: (signal) => request("/ai/credits", { signal }),
   chat: ({ message, history = [], signal, onDelta, regenerate }) =>
     request("/ai/chat", { signal, onDelta, method: "POST", body: { message, history, stream: Boolean(onDelta), regenerate } })

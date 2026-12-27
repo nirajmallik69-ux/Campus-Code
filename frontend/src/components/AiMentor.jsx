@@ -9,6 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { useMentorThreads } from "./useMentorThreads";
 import "./AiMentor.css";
 
+const MentorStudio = lazy(() => import("./MentorStudio"));
 const MentorMarkdown = lazy(() => import("./MentorMarkdown"));
 
 function Tool({ label, children, ...props }) {
@@ -202,6 +203,9 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
   const manager = useMentorThreads(storageKey);
   const { chat, storageError } = manager;
   const { messages } = chat;
+  const [page, setPage] = useState("Chat");
+  const [round, setRound] = useState(null);
+  const reportCache = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [now, setNow] = useState(Date.now);
@@ -247,9 +251,10 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
     const keydown = e => {
       if (e.key === "Escape") setIsOpen(false);
       if (!modal || e.key !== "Tab" || !dialog.current) return;
-      const controls = dialog.current.querySelectorAll("a[href],button:not(:disabled),textarea,input,[tabindex='0']");
+      const controls = Array.from(dialog.current.querySelectorAll("a[href],button:not(:disabled),textarea,select,summary,input,[tabindex='0']"))
+        .filter(el => el.getClientRects().length);
       const first = controls[0], last = controls[controls.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { e.preventDefault(); last.focus(); }
       if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", keydown);
@@ -300,14 +305,14 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
   }
 
   useLayoutEffect(() => {
-    if (historyOpen || !isOpen) return;
+    if (historyOpen || !isOpen || page !== "Chat") return;
     track(true);
     bottom();
     const observer = new ResizeObserver(() => { if (follow.current) bottom(); });
     if (scroller.current) observer.observe(scroller.current);
     if (scroller.current?.firstElementChild) observer.observe(scroller.current.firstElementChild);
     return () => observer.disconnect();
-  }, [isOpen, chat.id, historyOpen]);
+  }, [isOpen, chat.id, historyOpen, page]);
 
   useLayoutEffect(() => {
     const el = input.current;
@@ -315,7 +320,7 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
       el.style.height = "auto";
       el.style.height = Math.min(132, el.scrollHeight) + "px";
     }
-  }, [draft, isOpen, historyOpen]);
+  }, [draft, isOpen, historyOpen, page]);
 
   function openChat(id) {
     if (busy) return;
@@ -330,6 +335,16 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
   async function send(prompt = draft, regenerate = false) {
     const query = prompt.trim();
     if (!isAuthenticated || !query || active.current) return;
+    if (!regenerate && query.length < 100) {
+      const destination = /\b(daily challenge|personal goals?|set (a |my )?goal|weekly report|sync health)\b/i.test(query) ? "Coach"
+        : /\b(mock interview|start (a )?quiz|quiz me|practice quiz)\b/i.test(query) ? "Practice" : null;
+      if (destination) {
+        setPage(destination);
+        setDraft("");
+        setFailure(null);
+        return;
+      }
+    }
     const controller = new AbortController();
     creditRequest.current?.abort();
     active.current = controller;
@@ -407,12 +422,17 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
     const video = robot.current;
     if (!video) return;
     const updateVideo = () => {
-      if (document.hidden) video.pause();
+      if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.pause();
       else video.play().catch(() => {});
     };
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    motion.addEventListener("change", updateVideo);
     document.addEventListener("visibilitychange", updateVideo);
     updateVideo();
-    return () => document.removeEventListener("visibilitychange", updateVideo);
+    return () => {
+      motion.removeEventListener("change", updateVideo);
+      document.removeEventListener("visibilitychange", updateVideo);
+    };
   }, [isOpen, isAuthOrOnboarding, compact]);
 
   if (isAuthOrOnboarding) {
@@ -440,7 +460,6 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            outline: "none",
             transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)"
           }}
           onMouseEnter={(e) => {
@@ -486,7 +505,7 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
             <div className="mb-heading"><strong>Campus Bot</strong>
               {isAuthenticated ? <Credits credits={credits} now={now} /> : <small>Code mentor</small>}
             </div>
-            {isAuthenticated && <>
+            {isAuthenticated && page === "Chat" && <>
               <Tool label="New chat" onClick={() => openChat()} disabled={busy}><Plus /></Tool>
               <Tool label="Chat history" aria-pressed={historyOpen} disabled={busy}
                 onClick={() => setHistoryOpen(v => !v)}><ChatsCircle /></Tool>
@@ -496,7 +515,15 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
             </Tool>}
             <Tool label="Close" onClick={close}><X /></Tool>
           </div>
-          {historyOpen ? <>
+          {isAuthenticated && <nav className="mb-pages" aria-label="Campus Bot sections">
+            {["Chat", "Coach", "Practice"].map(name =>
+              <button type="button" key={name} aria-pressed={page === name}
+                onClick={() => { setHistoryOpen(false); setPage(name); }}>{name}</button>)}
+          </nav>}
+          {page !== "Chat" && isAuthenticated ?
+            <Suspense fallback={<p className="mb-note" role="status">Opening {page}…</p>}>
+              <MentorStudio page={page} account={storageKey} now={now} cache={reportCache} round={round} setRound={setRound} />
+            </Suspense> : historyOpen ? <>
             {manager.full && <p className="mb-note">Delete a conversation to start another.</p>}
             <History manager={manager} openChat={openChat} now={now} />
             <button className="mb-back" onClick={() => setHistoryOpen(false)}>Back to chat</button>
