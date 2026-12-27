@@ -106,8 +106,16 @@ test("chat isolates accounts, bounds provider calls and only charges completed g
     assert.equal((await ask("a", "Explain bfs")).cached, false);
     assert.equal((await ask("admin", "My rank?")).isAdmin, true);
     assert.equal(counts.has("admin"), false);
+    assert.match((await ask("full", "My rank?")).reply, /#7/);
+    assert.equal((await ask("admin", "My rank?")).local, true);
+    const plan = await ask("b", "Create a 7-day DSA study plan", [
+        { role: "user", text: "Compare me with Classmate" },
+        { role: "model", text: "Classmate is first", local: true, target: "SIC01" }
+    ]);
+    assert.equal(plan.remainingCredits, 8);
+    assert.equal(requests.at(-1).contents.length, 1);
     assert.match(requests.at(-1).contents[0].parts[0].text, /"campusRank":7/);
-    assert.equal((await ask("admin", "My rank?")).cached, false);
+    assert.doesNotMatch(JSON.stringify(requests.at(-1)), /Classmate|SIC01/);
     function deferred() {
         let resolve;
         const promise = new Promise(done => { resolve = done; });
@@ -135,7 +143,7 @@ test("chat isolates accounts, bounds provider calls and only charges completed g
     respond = () => new Response(null, { status: 429 });
     assert.equal((await ask("a", "Explain DFS")).status, 503);
     const attempts = requests.length;
-    assert.equal(attempts, 8);
+    assert.equal(attempts, 7);
     assert.equal((await ask("a", "Explain DFS")).status, 503);
     assert.equal((await ask("a", "Explain BFS")).cached, true);
     assert.equal(requests.length, attempts);

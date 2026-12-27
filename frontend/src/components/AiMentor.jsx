@@ -424,6 +424,33 @@ function AppleHello({ hasMessages, animKey }) {
   );
 }
 
+function CampusActions({ message, viewer, onClose, ask, loading }) {
+  if (!Array.isArray(message.actions)) return null;
+  const target = message.target;
+  const links = {
+    leaderboard: ["Leaderboard", "/#leaderboard"],
+    dashboard: ["Dashboard", "/dashboard"],
+    profile: target && ["View profile", "/student/" + encodeURIComponent(target)],
+    compare: viewer && target && viewer !== target && [
+      "Compare students", "/compare?" + new URLSearchParams({ left: viewer, right: target })
+    ]
+  };
+  return (
+    <div className="mentor-shortcuts">
+      {message.actions.map(action => {
+        if (action === "sync") return (
+          <button type="button" key={action} disabled={loading} onClick={() => ask("When did my stats last sync?")}>
+            Sync status
+          </button>
+        );
+        if (!Object.hasOwn(links, action) || !links[action]) return null;
+        const [label, path] = links[action];
+        return <NavLink key={action} to={path} onClick={onClose}>{label}</NavLink>;
+      })}
+    </div>
+  );
+}
+
 export default function AiMentor(props) {
   const { isAuthenticated, user } = useAuth();
   const id = isAuthenticated && (user?.id || user?._id || user?.sicId);
@@ -505,9 +532,9 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
     if (isOpen) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading, isOpen, errorMsg]);
 
-  const handleSend = async () => {
-    const query = input.trim();
-    if (!isAuthenticated || !query || active.current || credits.remainingCredits <= 0) return;
+  const handleSend = async (prompt = input) => {
+    const query = prompt.trim();
+    if (!isAuthenticated || !query || active.current) return;
     const controller = new AbortController();
     creditRequest.current?.abort();
     active.current = controller;
@@ -517,13 +544,14 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
     setPending(query);
 
     try {
-      const history = messages.slice(-8).map(({ role, text }) => ({
-        role, text: text.slice(0, role === "model" ? 2400 : 1500)
+      const history = messages.slice(-8).map(({ role, text, target, local }) => ({
+        role, target, local, text: text.slice(0, role === "model" ? 2400 : 1500)
       }));
       const res = await aiApi.chat({ message: query, history, signal: controller.signal });
       if (active.current !== controller) return;
       if (!res?.reply) throw new Error("No reply received. Please try again.");
-      setMessages([...messages, { role: "user", text: query }, { role: "model", text: res.reply }].slice(-40));
+      const { reply, local, target, actions } = res;
+      setMessages([...messages, { role: "user", text: query }, { role: "model", text: reply, local, target, actions }].slice(-40));
       if (typeof res.remainingCredits === "number") {
         const { dailyLimit, remainingCredits, isAdmin, resetsAt } = res;
         setCredits({ dailyLimit, remainingCredits, isAdmin, resetsAt });
@@ -629,6 +657,24 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
           }
         }
 
+        .mentor-shortcuts {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-top: 9px;
+        }
+        .mentor-shortcuts > :is(a,button) {
+          border: 1px solid #354566;
+          border-radius: 8px;
+          padding: 6px 9px;
+          font: inherit;
+          font-size: 12px;
+          color: #bfdbfe;
+          background: #152139;
+          cursor: pointer;
+          text-decoration: none;
+        }
+        .mentor-shortcuts > :is(a,button):hover { background: #203761; }
         .mentor-action {
           cursor: pointer;
           color: #93c5fd;
@@ -824,7 +870,7 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
                   ? "AI Mentor"
                   : credits.dailyLimit >= 9999 || credits.isAdmin
                   ? "Admin Access"
-                  : `${credits.remainingCredits}/${credits.dailyLimit} left`}
+                  : credits.remainingCredits ? `${credits.remainingCredits}/${credits.dailyLimit} left` : "Free stats only"}
               </span>
 
               {isAuthenticated && hasMessages && (
@@ -976,9 +1022,13 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
               </div>
             ) : (
               <>
-                {
-                  // Conversation Messages
-                }
+                {!hasMessages && (
+                  <div className="mentor-shortcuts" style={{ justifyContent: "center" }}>
+                    {["My branch rank", "Who is above me?", "My progress this week", "Which platform should I focus on?"].map(q => (
+                      <button key={q} type="button" onClick={() => handleSend(q)}>{q}</button>
+                    ))}
+                  </div>
+                )}
                 {displayed.map((m, idx) => {
                   const isUser = m.role === "user";
                   return (
@@ -1005,6 +1055,8 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
                         }}
                       >
                         {isUser ? m.text : renderFormattedMessage(m.text)}
+                        {!isUser && <CampusActions message={m} viewer={user?.sicId} ask={handleSend}
+                          loading={loading} onClose={() => setIsOpen(false)} />}
                       </div>
                     </div>
                   );
@@ -1049,12 +1101,17 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
                     }}
                   >
                     <span role="alert">{errorMsg}</span>{" "}
-                    <button type="button" className="mentor-action" onClick={handleSend}>Retry</button>
+                    <button type="button" className="mentor-action" onClick={() => handleSend()}>Retry</button>
                   </div>
                 )}
               </>
             )}
 
+            {isAuthenticated && credits.remainingCredits === 0 && (
+              <div role="status" style={{ color: "#bfdbfe", fontSize: 12, padding: "8px 0" }}>
+                AI credits reset at midnight IST. Ranks, comparisons and progress are still free.
+              </div>
+            )}
             <div ref={messagesEndRef} />
           </div>
 
@@ -1098,17 +1155,6 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
                   <ArrowRight size={12} />
                 </NavLink>
               </div>
-            ) : credits.dailyLimit < 9999 && !credits.isAdmin && credits.remainingCredits <= 0 ? (
-              <div
-                style={{
-                  textAlign: "center",
-                  padding: "8px",
-                  fontSize: "12px",
-                  color: "#94a3b8"
-                }}
-              >
-                Daily limit reached ({credits.dailyLimit} questions). Resets at midnight IST.
-              </div>
             ) : (
               <div
                 style={{
@@ -1124,7 +1170,7 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
                 <input
                   ref={inputRef}
                   type="text"
-                  placeholder="Ask a question..."
+                  placeholder={credits.remainingCredits ? "Ask a question..." : "Ask about ranks or progress..."}
                   value={input}
                   onChange={(e) => { setInput(e.target.value); setErrorMsg(""); }}
                   onKeyDown={handleKeyDown}
@@ -1141,7 +1187,7 @@ function MentorSession({ isOpen, setIsOpen, storageKey }) {
                   }}
                 />
                 <button
-                  onClick={handleSend}
+                  onClick={() => handleSend()}
                   disabled={loading || !input.trim()}
                   type="button"
                   aria-label="Send"
