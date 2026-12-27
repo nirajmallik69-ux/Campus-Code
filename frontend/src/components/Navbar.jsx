@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { List as Menu, X, SignOut as LogOut } from "@phosphor-icons/react";
 import { useAuth } from "../context/AuthContext";
+import { useNavigationSplash } from "../context/NavigationSplashContext";
 import Avatar from "./Avatar";
 import ThemeToggle from "./ThemeToggle";
 
@@ -32,6 +33,20 @@ export default function Navbar({ onOpenMentor }) {
   };
 
   const closeMenu = () => setOpen(false);
+  const { triggerSplash } = useNavigationSplash();
+
+  function handlePublicLink(e, link) {
+    closeMenu();
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (link.to === "/about" && location.pathname !== link.to) triggerSplash(link.label);
+    if (link.to === "/" && location.pathname === "/") {
+      const board = document.getElementById("leaderboard");
+      if (board) {
+        e.preventDefault();
+        board.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  }
 
   return (
     <header className={`navbar ${scrolled ? "navbar-scrolled" : ""}`}>
@@ -51,16 +66,7 @@ export default function Navbar({ onOpenMentor }) {
               to={link.to}
               end={link.end}
               className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
-              onClick={(e) => {
-                closeMenu();
-                if (link.to === "/" && window.location.pathname === "/") {
-                  const el = document.getElementById("leaderboard");
-                  if (el) {
-                    e.preventDefault();
-                    el.scrollIntoView({ behavior: "smooth" });
-                  }
-                }
-              }}
+              onClick={(e) => handlePublicLink(e, link)}
             >
               {link.label}
             </NavLink>
@@ -113,16 +119,7 @@ export default function Navbar({ onOpenMentor }) {
               to={link.to}
               end={link.end}
               className="nav-link"
-              onClick={(e) => {
-                closeMenu();
-                if (link.to === "/" && window.location.pathname === "/") {
-                  const el = document.getElementById("leaderboard");
-                  if (el) {
-                    e.preventDefault();
-                    el.scrollIntoView({ behavior: "smooth" });
-                  }
-                }
-              }}
+              onClick={(e) => handlePublicLink(e, link)}
             >
               {link.label}
             </NavLink>

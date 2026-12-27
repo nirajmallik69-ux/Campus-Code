@@ -122,7 +122,7 @@ export default function About() {
           <Elias
             name={{ first: "CAMPUS", last: "CODE" }}
             showNavbar={false}
-            showSplash={true}
+            showSplash={false}
           />
         </div>
       </div>

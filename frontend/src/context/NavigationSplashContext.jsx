@@ -12,7 +12,8 @@ export function NavigationSplashProvider({ children }) {
     timersRef.current = [];
   };
 
-  const triggerSplash = useCallback((text, duration = 2000) => {
+  const triggerSplash = useCallback((text) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     clearTimers();
 
     // Lock background scroll
@@ -23,18 +24,16 @@ export function NavigationSplashProvider({ children }) {
 
     setSplashState({ text, fading: false });
 
-    // Begin ease fade away 600ms before unmount (at 1400ms for a 2000ms duration)
     const fadeTimer = setTimeout(() => {
       setSplashState((prev) => (prev ? { ...prev, fading: true } : null));
-    }, Math.max(duration - 600, 1000));
+    }, 450);
     timersRef.current.push(fadeTimer);
 
-    // Completely dismiss splash after duration (2s)
     const endTimer = setTimeout(() => {
       setSplashState(null);
       document.body.style.overflow = savedOverflowRef.current ?? "";
       savedOverflowRef.current = null;
-    }, duration);
+    }, 700);
     timersRef.current.push(endTimer);
   }, []);
 

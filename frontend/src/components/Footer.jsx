@@ -41,10 +41,7 @@ export default function Footer() {
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
 
-    // Trigger splash screen with typewriter animation for the link's title
-    if (triggerSplash && !isReducedMotion) {
-      triggerSplash(label, 2000);
-    }
+    if (location.pathname !== to) triggerSplash(label);
 
     if (location.pathname === to) {
       window.scrollTo({

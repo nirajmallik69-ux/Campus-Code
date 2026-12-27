@@ -23,6 +23,6 @@ For a separate frontend origin, add it to `FRONTEND_URL` on the API server. This
 | [Square mark](public/apple-touch-icon.png) | Home screen icon. Keep the compact C and blue dot for small spaces. |
 | [16 px](public/favicon-16x16.png), [32 px](public/favicon-32x32.png) and [ICO](public/favicon.ico) | Browser tabs. Check the icon links in [index.html](index.html). |
 
-The animated introduction uses [separate letter assets](public/splash_elements/). Replacing the navigation logo alone leaves that animation unchanged.
+The introduction reuses the navigation logo. If the lettering changes, adjust the crop boundaries in [SplashScreen.jsx](src/components/SplashScreen.jsx).
 
 Before publishing a branding update, check both themes, a narrow phone viewport and the tab icon. Confirm that the README still displays the same wordmark as the homepage and that the page description names all five platforms.

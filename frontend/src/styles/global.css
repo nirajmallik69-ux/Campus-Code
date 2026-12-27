@@ -3303,11 +3303,11 @@ img {
   background: var(--bg);
   opacity: 1;
   pointer-events: auto;
-  transition: opacity 0.4s ease-out;
+  transition: opacity 0.25s ease-out 0.15s;
   user-select: none;
 }
 
-.splash-overlay.splash-fading {
+.splash-overlay.is-dissolving {
   opacity: 0;
   pointer-events: none;
 }
@@ -3349,6 +3349,8 @@ img {
 
 .splash-logo-piece {
   position: absolute;
+  inset: 0;
+  width: 100%;
   object-fit: contain;
   pointer-events: none;
   user-select: none;
@@ -3359,7 +3361,7 @@ img {
 }
 
 .splash-overlay.is-dissolving .splash-logo-piece {
-  animation: splashLetterFade 0.65s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+  animation: splashLetterFade 0.3s cubic-bezier(0.25, 1, 0.5, 1) forwards;
   animation-delay: var(--delay);
 }
 
@@ -3372,7 +3374,7 @@ img {
   100% {
     opacity: 0;
     transform: translate3d(var(--dx), var(--dy), 0);
-    filter: blur(var(--blur));
+    filter: blur(4px);
   }
 }
 
@@ -3399,7 +3401,7 @@ img {
   background: var(--bg);
   opacity: 1;
   pointer-events: auto;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.25s ease;
   user-select: none;
 }
 
@@ -3431,11 +3433,11 @@ img {
 }
 
 .nav-splash-text.nav-splash-text-slide {
-  animation: navSplashSlideIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: navSplashSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .nav-splash-text.nav-splash-text-fade {
-  animation: navSplashEaseFade 0.6s ease forwards;
+  animation: navSplashEaseFade 0.25s ease forwards;
 }
 
 .nav-splash-regular {

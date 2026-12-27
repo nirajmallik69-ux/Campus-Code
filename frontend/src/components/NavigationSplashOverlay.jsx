@@ -1,7 +1,7 @@
 import { useNavigationSplash } from "../context/NavigationSplashContext";
 
 // Renders a full-screen transition splash screen when triggered (e.g. clicking footer links).
-// Displays a 2-second transition with smooth slide-up animation where the last 1/3 of the text
+// Displays a transition with smooth slide-up animation where the last 1/3 of the text
 // is accented in blue (--accent) per the Campus Code theme, followed by an ease fade away transition.
 export default function NavigationSplashOverlay() {
   const { splashState } = useNavigationSplash();
