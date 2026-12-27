@@ -50,7 +50,7 @@ Select [Compare Students](https://campus-code-switch.vercel.app/compare) to comp
 
 ### Campus Bot
 
-Ask about your rank, the gap to the top 10 or your progress over the past week. On mobile, open **Campus Bot** from the navigation menu.
+Ask about your rank, the gap to the top 10 or your progress over the past week. On mobile, open **Campus Bot** from the navigation menu. On desktop, select the robot and expand the chat for more space to read code.
 
 <p align="center">
   <img width="358" src="docs/images/campus-bot.png" alt="Campus Bot showing a student's rank, profile and sync shortcuts, and the points for three Medium solves">
@@ -84,7 +84,9 @@ Campus Code checks for updates every two hours. If a solve is still missing afte
 
 Campus Bot uses synced scores and daily snapshots for supported ranking, comparison and progress questions. These answers cost no AI credits and remain available after you reach your daily limit.
 
-Coding help and personalized study plans use Gemini. Students get 10 AI credits per day by default. Credits reset at midnight IST.
+Coding help and personalized study plans use Gemini. Students get 10 AI credits per day by default. Credits reset at midnight IST. Regenerating a completed AI answer uses one credit.
+
+Chat history and feedback stay in the current browser tab until you sign out or close the tab. You can keep up to 12 conversations with the latest 20 exchanges in each. For AI requests, Campus Bot sends your question and up to four recent exchanges to Gemini. Personalized study plans also include a summary of your coding stats.
 
 </details>
 

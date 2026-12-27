@@ -88,6 +88,35 @@ async function parseBody(res) {
   }
 }
 
+async function readChatStream(res, onDelta) {
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  let reply = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = (pending + value).split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line);
+        if (event.error) throw new ApiError(event.error, { data: event });
+        if (event.done && reply.trim()) return { ...event, reply: reply.trim() };
+        if (event.text) {
+          reply += event.text;
+          onDelta(reply);
+        }
+      }
+    }
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+  } finally {
+    reader.releaseLock();
+  }
+  throw new ApiError("The connection closed before the reply finished. Please retry.");
+}
+
 // @param {string} path        e.g. "/auth/send-otp"
 // @param {object} options
 // @param {string} options.method
@@ -97,7 +126,7 @@ async function parseBody(res) {
 // @param {boolean} options.isRetry    internal - prevents infinite refresh loops
 export async function request(
   path,
-  { method = "GET", body, formData, auth = true, signal, isRetry = false } = {}
+  { method = "GET", body, formData, auth = true, signal, onDelta, isRetry = false } = {}
 ) {
   const headers = {};
   let requestBody;
@@ -131,7 +160,7 @@ export async function request(
   if ((res.status === 401 || res.status === 403) && auth && token && !isRetry) {
     const refreshResult = await performRefresh();
     if (refreshResult.ok) {
-      return request(path, { method, body, formData, auth, signal, isRetry: true });
+      return request(path, { method, body, formData, auth, signal, onDelta, isRetry: true });
     }
     // Only wipe stored session if the refresh token was explicitly rejected or missing
     if (refreshResult.reason === "EXPIRED" || refreshResult.reason === "NO_TOKEN") {
@@ -143,6 +172,9 @@ export async function request(
     throw new ApiError("Unable to connect to Campus Code. Check your connection and try again.", { status: 503 });
   }
 
+  if (res.ok && onDelta && res.headers.get("content-type")?.includes("application/x-ndjson")) {
+    return readChatStream(res, onDelta);
+  }
   const data = await parseBody(res);
 
   if (!res.ok) {
@@ -293,6 +325,6 @@ export const adminApi = {
 
 export const aiApi = {
   getCredits: (signal) => request("/ai/credits", { signal }),
-  chat: ({ message, history = [], signal }) =>
-    request("/ai/chat", { signal, method: "POST", body: { message, history } })
+  chat: ({ message, history = [], signal, onDelta, regenerate }) =>
+    request("/ai/chat", { signal, onDelta, method: "POST", body: { message, history, stream: Boolean(onDelta), regenerate } })
 };

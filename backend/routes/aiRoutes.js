@@ -84,6 +84,22 @@ router.post("/chat", authenticateToken, asyncHandler(async (req, res) => {
     const controller = new AbortController();
     const cancel = () => controller.abort();
     res.once("close", cancel);
+    const onDelta = req.body.stream === true ? text => {
+        if (res.destroyed) return;
+        if (!res.headersSent) {
+            res.set({
+                "Content-Type": "application/x-ndjson; charset=utf-8",
+                "Cache-Control": "no-store, no-transform",
+                "X-Accel-Buffering": "no"
+            });
+        }
+        res.write(JSON.stringify({ text }) + "\n");
+    } : undefined;
+    const complete = data => {
+        if (!res.headersSent) return res.json(data);
+        const { reply, ...summary } = data;
+        return res.end(JSON.stringify({ done: true, ...summary }) + "\n");
+    };
     try {
         const date = getTodayISTString();
         const account = await accountStatus(userId, date);
@@ -106,15 +122,21 @@ router.post("/chat", authenticateToken, asyncHandler(async (req, res) => {
         if (res.destroyed) return;
         let result;
         try {
-            result = await askGeminiMentor({ userId, message: question, history: aiHistory.slice(lastLocal + 1), context, signal: controller.signal });
+            result = await askGeminiMentor({
+                userId, message: question, history: aiHistory.slice(lastLocal + 1), context,
+                signal: controller.signal, onDelta, regenerate: req.body.regenerate === true
+            });
         } catch {
             if (res.destroyed) return;
+            if (res.headersSent) {
+                return res.end(JSON.stringify({ error: "Reply interrupted. No credit was used." }) + "\n");
+            }
             return res.status(503).json({
                 message: "Campus Bot is busy. No credit was used. Please try again in a moment."
             });
         }
         if (res.destroyed) return;
-        if (credits.isAdmin || result.cached) return res.json({ ...credits, ...result });
+        if (credits.isAdmin || result.cached) return complete({ ...credits, ...result });
 
         // Enforce the cap on the database write too, including across server instances.
         let usage;
@@ -126,9 +148,10 @@ router.post("/chat", authenticateToken, asyncHandler(async (req, res) => {
             );
         } catch (err) {
             if (err.code !== 11000) throw err;
+            if (res.headersSent) return res.end(JSON.stringify({ error: "Daily limit reached.", code: "DAILY_LIMIT", ...creditInfo(false, DAILY_LIMIT) }) + "\n");
             return dailyLimit(res, creditInfo(false, DAILY_LIMIT));
         }
-        return res.json({ ...creditInfo(false, usage.count), ...result });
+        return complete({ ...creditInfo(false, usage.count), ...result });
     } finally {
         res.off("close", cancel);
         pending.delete(userId);

@@ -79,8 +79,43 @@ function getKeyPool() {
     return list;
 }
 
+function visibleText(candidate) {
+    return candidate?.content?.parts?.filter(p => !p.thought && typeof p.text === "string")
+        .map(p => p.text).join("") || "";
+}
+
+// Gemini SSE events can cross network chunks, including inside UTF-8 characters.
+async function readStream(body, onDelta) {
+    let buffer = "";
+    let reply = "";
+    let finished = false;
+    for await (const chunk of body.pipeThrough(new TextDecoderStream())) {
+        buffer += chunk;
+        const events = buffer.split(/\r?\n\r?\n/);
+        buffer = events.pop();
+        for (const event of events) {
+            const data = event.split(/\r?\n/).filter(line => line.startsWith("data:"))
+                .map(line => line.slice(5).trimStart()).join("\n");
+            if (!data || data === "[DONE]") continue;
+            const packet = JSON.parse(data);
+            if (packet.error) throw new Error("Provider error");
+            const candidate = packet.candidates?.[0];
+            if (!candidate) continue;
+            if (candidate.finishReason && candidate.finishReason !== "STOP") throw new Error("Incomplete response");
+            const text = visibleText(candidate);
+            if (text) {
+                reply += text;
+                onDelta(text);
+            }
+            if (candidate.finishReason === "STOP") finished = true;
+        }
+    }
+    if (!finished || buffer.trim() || !reply.trim()) throw new Error("Incomplete response");
+    return reply.trim();
+}
+
 let keyIndex = 0;
-async function askGeminiMentor({ userId, message, history, context, signal }) {
+async function askGeminiMentor({ userId, message, history, context, signal, onDelta, regenerate }) {
     if (!userId || !message?.trim()) throw new Error("Missing chat details");
     const contents = recentHistory(history).map(({ role, text }) => ({ role, parts: [{ text }] }));
     const question = context ? JSON.stringify(context) + "\n\n" + message : message;
@@ -89,8 +124,8 @@ async function askGeminiMentor({ userId, message, history, context, signal }) {
     // Include the account, exact casing and complete prompt. Never reuse live statistics.
     const hash = crypto.createHash("sha256").update(JSON.stringify([String(userId), contents])).digest("hex");
     const cached = answers.get(hash);
-    if (!context && cached?.expires > Date.now()) return { reply: cached.reply, cached: true };
-    answers.delete(hash);
+    if (!regenerate && !context && cached?.expires > Date.now()) return { reply: cached.reply, cached: true };
+    if (cached && cached.expires <= Date.now()) answers.delete(hash);
 
     const keys = getKeyPool();
     if (!keys.length || Date.now() < cooldownUntil) throw new Error("Unavailable");
@@ -104,7 +139,8 @@ async function askGeminiMentor({ userId, message, history, context, signal }) {
     if (Date.now() < cooldownUntil) throw new Error("Busy");
 
     // One provider request per question. Never retry a quota failure on another key.
-    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent", {
+    const method = onDelta ? ":streamGenerateContent?alt=sse" : ":generateContent";
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + method, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         signal: deadline,
@@ -122,11 +158,15 @@ async function askGeminiMentor({ userId, message, history, context, signal }) {
         if (res.status === 401 || res.status === 403) keyIndex++;
         throw new Error("Provider unavailable");
     }
-    const candidate = (await res.json())?.candidates?.[0];
-    const reply = candidate?.content?.parts?.filter(p => !p.thought && typeof p.text === "string")
-        .map(p => p.text).join("").trim();
-    if (!reply || (candidate.finishReason && candidate.finishReason !== "STOP")) {
-        throw new Error("Incomplete response");
+    let reply;
+    if (onDelta && res.headers.get("content-type")?.includes("text/event-stream")) {
+        reply = await readStream(res.body, onDelta);
+    } else {
+        const candidate = (await res.json())?.candidates?.[0];
+        reply = visibleText(candidate).trim();
+        if (!reply || (candidate.finishReason && candidate.finishReason !== "STOP")) {
+            throw new Error("Incomplete response");
+        }
     }
     deadline.throwIfAborted();
     if (!context && reply.length <= 12000) {
