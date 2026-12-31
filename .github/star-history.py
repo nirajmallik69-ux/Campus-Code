@@ -4,6 +4,8 @@ from datetime import date, timedelta
 import json
 import math
 import os
+import sys
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -12,14 +14,24 @@ def star_days():
     headers = {
         "Accept": "application/vnd.github.star+json",
         "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+        "User-Agent": repo,
+        "X-GitHub-Api-Version": "2022-11-28",
     }
     days = Counter()
     page = 1
     while True:
         url = f"https://api.github.com/repos/{repo}/stargazers?per_page=100&page={page}"
-        with urlopen(Request(url, headers=headers), timeout=20) as response:
-            rows = json.load(response)
-        days.update(date.fromisoformat(row["starred_at"][:10]) for row in rows)
+        try:
+            with urlopen(Request(url, headers=headers), timeout=20) as response:
+                rows = json.load(response)
+        except HTTPError as err:
+            body = err.read().decode("utf-8", errors="replace")
+            print(f"GitHub stargazers API failed ({err.code}): {body}", file=sys.stderr)
+            raise
+        for row in rows:
+            starred_at = row.get("starred_at")
+            if starred_at:
+                days[date.fromisoformat(starred_at[:10])] += 1
         if len(rows) < 100:
             return days
         page += 1
