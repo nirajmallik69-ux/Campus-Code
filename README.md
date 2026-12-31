@@ -172,7 +172,7 @@ Built by [Niraj Mallik](https://linkedin.com/in/nirajmallik) · Powered by [SWIT
 ## Star History
 
 <a href="https://github.com/nirajmallik69-ux/Campus-Code/stargazers">
-  <img width="100%" alt="Campus Code star history on GitHub" src="https://raw.githubusercontent.com/nirajmallik69-ux/Campus-Code/star-history/stars.svg">
+  <img width="100%" alt="Campus Code star history on GitHub" src="https://nirajmallik69-ux.github.io/Campus-Code/stars.svg">
 </a>
 
 <sub>The [daily chart](.github/workflows/star-history.yml) groups current [GitHub stargazers](https://github.com/nirajmallik69-ux/Campus-Code/stargazers) by the date they starred the repository (UTC).</sub>

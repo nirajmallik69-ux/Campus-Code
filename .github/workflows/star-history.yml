@@ -8,6 +8,8 @@ on:
       - .github/workflows/star-history.yml
   schedule:
     - cron: "17 2 * * *"
+  watch:
+    types: [started]
   workflow_dispatch:
 
 permissions:
