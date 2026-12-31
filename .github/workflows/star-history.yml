@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: campus-code-star-history
 
@@ -21,23 +21,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - name: Read public star dates
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Generate the star chart
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 .github/star-history.py > "$RUNNER_TEMP/stars.svg"
-      - name: Publish only the chart on its own branch
         run: |
-          if git ls-remote --exit-code --heads origin refs/heads/star-history; then
-            git fetch --depth=1 origin refs/heads/star-history
-            git switch --detach FETCH_HEAD
-          else
-            git switch --orphan star-history
-          fi
-          cp "$RUNNER_TEMP/stars.svg" stars.svg
-          git add stars.svg
-          if git diff --cached --quiet; then exit 0; fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh Campus Code star history"
-          git push origin HEAD:refs/heads/star-history
+          mkdir _site
+          python3 .github/star-history.py > _site/stars.svg
+          printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Campus Code star history</title><img src="stars.svg" width="100%" alt="Campus Code star history on GitHub"></html>' > _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: chart
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: publish
