@@ -27,6 +27,15 @@ def star_days():
         except HTTPError as err:
             body = err.read().decode("utf-8", errors="replace")
             print(f"GitHub stargazers API failed ({err.code}): {body}", file=sys.stderr)
+            if page == 1:
+                repo_url = f"https://api.github.com/repos/{repo}"
+                repo_headers = {"Accept": "application/vnd.github+json", "User-Agent": repo}
+                with urlopen(Request(repo_url, headers=repo_headers), timeout=20) as response:
+                    info = json.load(response)
+                count = int(info.get("stargazers_count", 0))
+                if count > 0:
+                    days[date.today()] = count
+                return days
             raise
         for row in rows:
             starred_at = row.get("starred_at")
